@@ -13,6 +13,7 @@ import variants from '../data/variants.json';
 
 export const WATER_SOURCES = ['canal', 'tubewell', 'borewell', 'pond', 'rainfed'] as const;
 export type ContentWaterSource = (typeof WATER_SOURCES)[number];
+export const NOTICE_VERSION = privacyNotice.version;
 
 export const contentData = {
   agroRegions,

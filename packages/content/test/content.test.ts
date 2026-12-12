@@ -1,23 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import {
-  CURRENT_NOTICE_VERSION,
   agroRegion,
   careTemplate,
-  cropStage,
+  contentBundle,
+  crop,
+  cropRegionVariant,
   district,
+  localUnit,
   localized,
-  monthDayWindow,
   playbook,
   riskCalendarEntry,
   scheme,
-  season,
   soilType,
   stateId,
-  tolerance,
+  waterSource,
 } from '@anvaddya/shared';
 import {
-  WATER_SOURCES,
+  NOTICE_VERSION,
   agroRegions,
   careTemplates,
   crops,
@@ -32,41 +32,24 @@ import {
   variants,
 } from '../src';
 
-const waterSourceC2 = z.enum(WATER_SOURCES);
-
-const cropC2 = z.object({
-  id: z.string().min(1),
-  name: localized,
-  family: z.string().optional(),
-  art: z.string().min(1),
-  waterNeed: tolerance,
-  supportedWaterSources: z.array(waterSourceC2).min(1),
-  floodTolerance: tolerance,
-  heatTolerance: tolerance,
-  frostTolerance: tolerance,
-  soils: z.array(soilType).min(1),
+const cropWithMeta = crop.extend({
+  supportedWaterSources: z.array(waterSource).min(1),
   _placeholderNote: z.string().includes('PLACEHOLDER'),
 });
 
-const variantC2 = z.object({
-  id: z.string().min(1),
-  cropId: z.string().min(1),
-  agroRegionId: z.string().min(1),
-  season,
-  sowingWindow: monthDayWindow,
-  varieties: z.array(z.string().min(1)).min(1),
-  durationDays: z.number().int().positive(),
-  costPerAcreRs: z.number().int().positive(),
-  typicalYieldQtlPerAcre: z.number().positive(),
-  stages: z.array(cropStage).min(2),
-  careTemplateId: z.string().min(1),
+const variantWithMeta = cropRegionVariant.extend({
   _placeholderNote: z.string().includes('PLACEHOLDER'),
 });
 
-const thresholdsC2 = z.object({
+const districtWithMeta = district.extend({
+  localLandUnit: localUnit,
+  lgdCode: z.string().includes('PLACEHOLDER'),
+});
+
+const thresholdsSchema = z.object({
   _placeholderNote: z.string().includes('PLACEHOLDER'),
   heavyRainMm: z.number().positive(),
-  extremeRainMm: z.number().positive(),
+  veryHeavyRainMm: z.number().positive(),
   highWindKmh: z.number().positive(),
   heatC: z.number(),
   coldC: z.number(),
@@ -74,10 +57,27 @@ const thresholdsC2 = z.object({
   dryDays: z.number().int().positive(),
 });
 
-describe('C2 content data', () => {
+describe('C2 content data (aligned with S1 @anvaddya/shared)', () => {
+  it('validates the full ContentBundle schema from @anvaddya/shared', () => {
+    const bundle = contentBundle.parse({
+      version: '2026-12-12.1',
+      publishedAt: '2026-12-12T00:00:00Z',
+      crops,
+      variants,
+      careTemplates,
+      playbooks,
+      riskCalendar,
+      schemes,
+      agroRegions,
+      districts,
+    });
+    expect(bundle.crops).toHaveLength(20);
+    expect(bundle.districts).toHaveLength(3);
+  });
+
   it('validates agroRegions and the 3 launch districts (Ballia UP, Karnal HR, Nagpur MH)', () => {
     const parsedRegions = z.array(agroRegion).parse(agroRegions);
-    const parsedDistricts = z.array(district).parse(districts);
+    const parsedDistricts = z.array(districtWithMeta).parse(districts);
 
     expect(parsedDistricts.map((d) => [d.id, d.stateId])).toEqual([
       ['up-ballia', 'UP'],
@@ -91,8 +91,8 @@ describe('C2 content data', () => {
     }
   });
 
-  it('has 20 starter crops using the C2 waterSource enum and valid soil types', () => {
-    const parsed = z.array(cropC2).parse(crops);
+  it('has 20 starter crops using S1 waterSource enum and valid soil types', () => {
+    const parsed = z.array(cropWithMeta).parse(crops);
     expect(parsed).toHaveLength(20);
     const ids = new Set(parsed.map((c) => c.id));
     expect(ids.size).toBe(20);
@@ -123,7 +123,7 @@ describe('C2 content data', () => {
   });
 
   it('has valid regional variants in integer rupees (costPerAcreRs) covering all 20 crops with contiguous stages', () => {
-    const parsedVariants = z.array(variantC2).parse(variants);
+    const parsedVariants = z.array(variantWithMeta).parse(variants);
     const cropIds = new Set(crops.map((c) => c.id));
     const regionIds = new Set(agroRegions.map((r) => r.id));
     const careIds = new Set(careTemplates.map((t) => t.id));
@@ -133,9 +133,9 @@ describe('C2 content data', () => {
       expect(cropIds.has(v.cropId)).toBe(true);
       expect(regionIds.has(v.agroRegionId)).toBe(true);
       expect(careIds.has(v.careTemplateId)).toBe(true);
+      expect(v.costPerAcreRs).toBeGreaterThan(0);
       coveredCrops.add(v.cropId);
 
-      // Stages must start at 0, be contiguous, and end at durationDays.
       expect(v.stages[0]?.fromDay).toBe(0);
       expect(v.stages[v.stages.length - 1]?.toDay).toBe(v.durationDays);
       for (let i = 1; i < v.stages.length; i++) {
@@ -170,7 +170,7 @@ describe('C2 content data', () => {
     ] as const) {
       expect(threats.has(t)).toBe(true);
     }
-    thresholdsC2.parse(thresholds);
+    thresholdsSchema.parse(thresholds);
   });
 
   it('validates risk calendars for all 3 launch districts', () => {
@@ -223,7 +223,7 @@ describe('C2 content data', () => {
     });
     const parsedNotice = z
       .object({
-        version: z.literal(CURRENT_NOTICE_VERSION),
+        version: z.literal('2026-12-v1'),
         effectiveDate: z.string(),
         _placeholderNote: z.string().includes('PLACEHOLDER'),
         grievanceContact: z.object({
@@ -236,6 +236,7 @@ describe('C2 content data', () => {
         en: noticeLang,
       })
       .parse(privacyNotice);
+    expect(NOTICE_VERSION).toBe('2026-12-v1');
     expect(parsedNotice.hi.sections.length).toBe(parsedNotice.en.sections.length);
 
     expect(mandiPlaceholders._placeholderNote).toContain('PLACEHOLDER');

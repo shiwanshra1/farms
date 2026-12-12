@@ -1,7 +1,7 @@
 {
   "_placeholderNote": "PLACEHOLDER — founder to verify weather risk thresholds per district/IMD",
   "heavyRainMm": 64.5,
-  "extremeRainMm": 115.6,
+  "veryHeavyRainMm": 115.6,
   "highWindKmh": 40,
   "heatC": 40,
   "coldC": 4,
