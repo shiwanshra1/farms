@@ -56,6 +56,8 @@ export function encodeFields(data: Record<string, unknown>): Record<string, FsVa
   return m.mapValue.fields ?? {};
 }
 
+type RawDoc = { name: string; fields?: Record<string, FsValue> };
+
 export interface FsDoc<T = Record<string, unknown>> {
   id: string;
   path: string;
@@ -93,7 +95,7 @@ export class Firestore {
     const res = await this.req(`${this.base}/${path}`);
     if (res.status === 404) return null;
     if (!res.ok) throw new Error(`Firestore get ${path}: ${res.status} ${await res.text()}`);
-    return this.toDoc<T>(await res.json());
+    return this.toDoc<T>((await res.json()) as RawDoc);
   }
 
   /** Create or replace. Pass `merge: true` to update only the given fields. */
@@ -115,7 +117,7 @@ export class Firestore {
       body: JSON.stringify({ fields: encodeFields(data) }),
     });
     if (!res.ok) throw new Error(`Firestore add ${collectionPath}: ${res.status} ${await res.text()}`);
-    return this.toDoc(await res.json()).id;
+    return this.toDoc((await res.json()) as RawDoc).id;
   }
 
   /** Creates only if absent; returns false when the document already exists. */

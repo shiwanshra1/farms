@@ -5,10 +5,12 @@
   "type": "module",
   "scripts": {
     "dev": "wrangler dev --port 8787",
-    "typecheck": "tsc -p .",
+    "typecheck": "tsc -p . && tsc -p scripts",
     "test": "vitest run",
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
-    "deploy:dry": "wrangler deploy --dry-run --outdir dist"
+    "deploy:dry": "wrangler deploy --dry-run --outdir dist",
+    "make-admin": "tsx scripts/make-admin.ts",
+    "test:emulator": "vitest run --config vitest.emulator.config.ts"
   },
   "dependencies": {
     "@anvaddya/server": "workspace:*",
@@ -19,6 +21,8 @@
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261210.1",
+    "@types/node": "^22.20.8",
+    "tsx": "^4.23.15",
     "typescript": "~5.9.3",
     "vitest": "^5.1.2",
     "wrangler": "~4.173.1"

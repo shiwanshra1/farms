@@ -211,3 +211,30 @@ describe('Auth emulator tokens', () => {
     expect(r.status).toBe(500);
   });
 });
+
+describe('B2 routes: checks before any Firebase call', () => {
+  const post = async (url: string, t: string | null, body: unknown) =>
+    call(url, {
+      method: 'POST',
+      headers: { ...(t ? { authorization: `Bearer ${t}` } : {}), 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  it('bootstrap needs a signed-in user', async () => {
+    expect((await post('/v1/auth/bootstrap', null, {})).status).toBe(401);
+  });
+  it('bootstrap validates the language', async () => {
+    expect((await post('/v1/auth/bootstrap', await token(), { language: 'xx' })).status).toBe(400);
+  });
+  it('only admins can set roles', async () => {
+    const r = await post('/v1/admin/staff/u-2/role', await token({ role: 'zone_manager' }), { role: 'agent', zones: ['z'] });
+    expect(r.status).toBe(403);
+  });
+  it('agents and zone managers need a zone', async () => {
+    const r = await post('/v1/admin/staff/u-2/role', await token({ role: 'admin' }), { role: 'zone_manager' });
+    expect(r).toMatchObject({ status: 400, body: { error: { code: 'zones_required' } } });
+  });
+  it('an admin cannot demote themselves', async () => {
+    const r = await post('/v1/admin/staff/u-1/role', await token({ sub: 'u-1', role: 'admin' }), { role: 'farmer' });
+    expect(r).toMatchObject({ status: 409, body: { error: { code: 'self_demotion' } } });
+  });
+});

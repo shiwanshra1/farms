@@ -2,6 +2,8 @@ import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import type { AppEnv, Env } from './env';
 import { ApiError, errorBody } from './lib/errors';
+import { admin } from './routes/admin';
+import { auth } from './routes/auth';
 import { health } from './routes/health';
 
 export function createApp(): Hono<AppEnv> {
@@ -23,6 +25,8 @@ export function createApp(): Hono<AppEnv> {
   );
 
   app.route('/v1/health', health);
+  app.route('/v1/auth', auth);
+  app.route('/v1/admin', admin);
 
   app.notFound((c) => c.json(errorBody('not_found', 'No such route.'), 404));
   app.onError((err, c) => {
