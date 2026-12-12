@@ -3,12 +3,13 @@
     "app": {
       "agent": "Claude Code",
       "branch": "track/app",
-      "owns": ["apps/mobile/", "coordination/status/app.md"]
-    },
-    "api": {
-      "agent": "OpenAI Codex",
-      "branch": "track/api",
-      "owns": ["apps/api/", "packages/server/", "firebase/", "coordination/status/api.md"]
+      "owns": [
+        "apps/mobile/",
+        "apps/api/",
+        "packages/server/",
+        "firebase/",
+        "coordination/status/app.md"
+      ]
     },
     "console": {
       "agent": "Google Antigravity",
@@ -23,9 +24,11 @@
       ]
     }
   },
-  "anyTrack": ["pnpm-lock.yaml"],
+  "anyTrack": [
+    "pnpm-lock.yaml"
+  ],
   "founderGatedWarnOnly": {
-    "api": [
+    "app": [
       "packages/shared/",
       "package.json",
       "pnpm-workspace.yaml",

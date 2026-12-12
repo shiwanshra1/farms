@@ -5,7 +5,7 @@ set -euo pipefail
 repo="$(git rev-parse --show-toplevel)"
 parent="$(dirname "$repo")"
 git -C "$repo" fetch origin
-for pair in "farms-claude:track/app" "farms-codex:track/api" "farms-antigravity:track/console"; do
+for pair in "farms-claude:track/app" "farms-antigravity:track/console"; do
   folder="${pair%%:*}"; branch="${pair#*:}"; path="$parent/$folder"
   if [ -e "$path" ]; then echo "$path already exists, skipping."; continue; fi
   if git -C "$repo" show-ref --verify --quiet "refs/heads/$branch"; then

@@ -2,7 +2,7 @@
 
 Android app for Indian farmers plus a web admin console. Phase 1 base app target: Tuesday 15 December 2026.
 
-**New here? Read [`START_HERE.md`](START_HERE.md).** It explains how three coding agents (Claude Code, OpenAI Codex, Google Antigravity) work in parallel without touching each other's files.
+**New here? Read [`START_HERE.md`](START_HERE.md).** It explains how two coding agents (Claude Code and Google Antigravity) work in parallel without touching each other's files.
 
 | Path | What |
 |---|---|

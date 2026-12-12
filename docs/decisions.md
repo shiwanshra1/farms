@@ -11,3 +11,4 @@
 | 2026-12-12 | Work split: Codex on Track B, Claude Code on Track A (suggested) | Founder has both; no Max plan |
 | 2026-12-12 | Three agents in parallel: Claude Code = app, Codex = api (Worker, Firebase, shared models), Antigravity = console (console, content data, tokens, legal page); one git worktree and track branch each; lanes enforced by `pnpm check:lane` in CI | Build faster without agents overwriting each other |
 | 2026-12-12 | `packages/shared` changes need the founder's OK; Codex makes them | Shared models are where clashes happen |
+| 2026-12-12 | Codex dropped (ChatGPT Go too limited). Two agents: Claude Code = app + API + Firebase + shared models on `track/app`; Antigravity = console track. No VS Code: Claude Code runs from the Claude desktop app | Founder's choice; simpler |

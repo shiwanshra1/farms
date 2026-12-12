@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# After you merge a step into main: brings the latest main into all three agent folders.
+# After you merge a step into main: brings the latest main into both agent folders.
 set -uo pipefail
 repo="$(git rev-parse --show-toplevel)"; parent="$(dirname "$repo")"
 git -C "$repo" checkout main && git -C "$repo" pull origin main
-for folder in farms-claude farms-codex farms-antigravity; do
+for folder in farms-claude farms-antigravity; do
   path="$parent/$folder"; [ -d "$path" ] || continue
   echo "=== $folder ==="
   if [ -n "$(git -C "$path" status --porcelain)" ]; then echo "Uncommitted changes, skipped."; continue; fi

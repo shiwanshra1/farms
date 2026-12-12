@@ -2,9 +2,8 @@
 
 You are building **Anvaddya Farms**, an Android app for Indian farmers plus a web admin console. The founder (Shiwansh) builds solo, part-time, with no credit card. These rules apply to every task in this repository.
 
-**Three agents work here at the same time, each in its own folder (git worktree), its own branch and its own lane of folders.** Find your lane in the section "Three agents: who owns what" at the bottom before you do anything.
-- **Claude Code** reads `CLAUDE.md` (which imports this file). It is the **app** agent.
-- **OpenAI Codex** reads this file. If you are Codex, you are the **api** agent.
+**Two agents work here at the same time, each in its own folder (git worktree), its own branch and its own lane of folders.** Find your lane in the section "Two agents: who owns what" at the bottom before you do anything.
+- **Claude Code** reads `CLAUDE.md` (which imports this file). It is the **app** agent: the Android app **and** the API, Firebase and shared models.
 - **Google Antigravity** reads this file plus `.agents/rules/lane.md`. It is the **console** agent.
 
 ## Read first, every session
@@ -33,7 +32,7 @@ You are building **Anvaddya Farms**, an Android app for Indian farmers plus a we
 - **Coming soon features** (Crop Doctor, photos/uploads, assistant, partner app, drones, payment gateway, abroad) get only the Coming soon screen. Do not build their back ends.
 
 ## How to work
-- Work on your track branch (`track/app`, `track/api` or `track/console`) in your own worktree. One build-plan step at a time; commit messages start with the step id, e.g. `A5: mark land screen`. Stop after each step so the founder can merge it.
+- Work on your track branch (`track/app` or `track/console`) in your own worktree. One build-plan step at a time; commit messages start with the step id, e.g. `A5: mark land screen`. Stop after each step so the founder can merge it.
 - Before each step run `git fetch origin && git merge origin/main` so you build on the latest merged work.
 - Before coding a step: restate its acceptance criteria, list files you will touch, note read/write costs.
 - After coding: run `pnpm typecheck && pnpm lint && pnpm test` (and `pnpm test:rules` if rules changed). Fix failures before saying a step is done. Then run `pnpm check:lane` and fix any file outside your lane. Tick the step in **your** `coordination/status/<track>.md` (never in `docs/BUILD_PLAN.md`) only when every acceptance criterion passes, and say how you verified each one.
@@ -70,25 +69,24 @@ You are building **Anvaddya Farms**, an Android app for Indian farmers plus a we
 - New decisions proposed under "Proposed decisions" in your status file.
 - `pnpm check:lane` passes.
 
-## Three agents: who owns what
+## Two agents: who owns what
 
 The founder (Shiwansh) is the orchestrator. Each agent works only in its own lane. `pnpm check:lane` and CI enforce it; the machine-readable version is `coordination/lanes.json`.
 
 | Track | Agent | Branch | Worktree folder | Owns (may edit) |
 |---|---|---|---|---|
-| **app** | Claude Code | `track/app` | `farms-claude` | `apps/mobile/`, `coordination/status/app.md` |
-| **api** | OpenAI Codex | `track/api` | `farms-codex` | `apps/api/`, `packages/server/`, `firebase/`, `coordination/status/api.md` |
+| **app** | Claude Code | `track/app` | `farms-claude` | `apps/mobile/`, `apps/api/`, `packages/server/`, `firebase/`, `coordination/status/app.md` |
 | **console** | Google Antigravity | `track/console` | `farms-antigravity` | `apps/console/`, `apps/legal/`, `packages/content/`, `packages/tokens/`, `packages/i18n/`, `coordination/status/console.md` |
 
 **Founder-gated (no agent edits these unless the founder says so in the chat for this step):** `packages/shared/` (data models and API contracts), root config (`package.json`, `pnpm-workspace.yaml`, `turbo.json`, `tsconfig.base.json`, `.npmrc`, `.gitignore`), `docs/`, `coordination/STEPS.md`, `coordination/lanes.json`, `AGENTS.md`, `CLAUDE.md`, `.agents/`, `scripts/`, `.github/`.
-- The **api** agent (Codex) is the one that normally makes `packages/shared` and root-config changes, and only after the founder says OK. Steps S0–S2 are pre-approved for it. `pnpm check:lane` prints a warning for these files so the founder checks them before merging.
+- The **app** agent (Claude Code) is the one that makes `packages/shared` and root-config changes, and only after the founder says OK. Steps S0b, S1 and S2 are pre-approved for it. `pnpm check:lane` prints a warning for these files so the founder checks them before merging.
 - `pnpm-lock.yaml` may change on any track when a dependency is added. On a merge conflict in it, take `main`'s version and run `pnpm install`.
 
-### Rules that keep the three agents out of each other's way
+### Rules that keep the two agents out of each other's way
 1. **Never edit a file outside your lane.** If you need something there (a new type, a token, an API route, a string), stop and write it under "Requests to other tracks" in your status file, then tell the founder in one line. Mock what you need inside your own lane until it is merged.
-2. **Contracts first.** API request/response schemas live in `packages/shared/src/api.ts`. The api agent adds or changes a schema there (with founder OK), it gets merged to `main`, and only then do the app and console use it.
+2. **Contracts first.** API request/response schemas live in `packages/shared/src/api.ts`. The app agent adds or changes a schema there (with founder OK), it gets merged to `main`, and only then does the console use it.
 3. **Do only your own steps,** in the order listed in `coordination/STEPS.md`. Never start a step owned by another track, even if it looks unstarted.
 4. **One step, then stop.** Finish one step, run the checks, tick it in your status file, commit, push your track branch (`git push origin track/<name>`), and stop. The founder merges it into `main`.
 5. **Pull `main` before every step** (`git fetch origin && git merge origin/main`), then `pnpm install` if `pnpm-lock.yaml` changed, then `pnpm typecheck`.
 6. **Hand-off notes:** at the end of a session, add 3–5 lines at the bottom of your own status file (what was done, what is next, anything blocked).
-7. **Ports** so three dev servers can run at once: mobile Metro `8081`, console `3000`, api `8787`, Firebase emulators on their defaults (only the api agent starts them; the others connect to them).
+7. **Ports** so three dev servers can run at once: mobile Metro `8081`, console `3000`, api `8787`, Firebase emulators on their defaults (only the app agent starts them; the console connects to them).

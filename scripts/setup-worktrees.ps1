@@ -7,7 +7,6 @@ git -C $repo fetch origin
 
 $agents = @(
   @{ Folder = 'farms-claude';      Branch = 'track/app' },
-  @{ Folder = 'farms-codex';       Branch = 'track/api' },
   @{ Folder = 'farms-antigravity'; Branch = 'track/console' }
 )
 
@@ -25,4 +24,4 @@ foreach ($a in $agents) {
 }
 
 git -C $repo worktree list
-Write-Host "`nDone. Open farms-claude in VS Code (Claude Code), farms-codex in VS Code (Codex), farms-antigravity in Antigravity."
+Write-Host "`nDone. Open farms-claude in the Claude desktop app (Code tab) and farms-antigravity in Antigravity."

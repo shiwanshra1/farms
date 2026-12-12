@@ -1,12 +1,12 @@
-# After you merge a step into main on GitHub: brings the latest main into all three agent folders.
-# Run only when all three agents are idle (between steps).
+# After you merge a step into main on GitHub: brings the latest main into both agent folders.
+# Run only when both agents are idle (between steps).
 # Run from the main repo folder:  powershell -ExecutionPolicy Bypass -File scripts\sync-all.ps1
 $ErrorActionPreference = 'Stop'
 $repo = (git rev-parse --show-toplevel).Trim()
 $parent = Split-Path $repo -Parent
 git -C $repo checkout main
 git -C $repo pull origin main
-foreach ($folder in 'farms-claude', 'farms-codex', 'farms-antigravity') {
+foreach ($folder in 'farms-claude', 'farms-antigravity') {
   $path = Join-Path $parent $folder
   if (-not (Test-Path $path)) { continue }
   Write-Host "`n=== $folder ==="
