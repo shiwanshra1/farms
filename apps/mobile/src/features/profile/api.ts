@@ -12,7 +12,10 @@ export async function saveFarmer(farmerId: string, data: ReturnType<typeof farme
   });
 }
 
-/** 1 read. Used once per device; afterwards a flag on the phone answers. */
-export async function hasFarmerProfile(farmerId: string): Promise<boolean> {
-  return (await getDoc(doc(firestore(), path.farmer(farmerId)))).exists();
+/** 1 read. Used once per device; afterwards a flag on the phone answers. Returns the state, or null. */
+export async function farmerState(farmerId: string): Promise<string | null> {
+  const snap = await getDoc(doc(firestore(), path.farmer(farmerId)));
+  if (!snap.exists()) return null;
+  const state: unknown = snap.data()?.stateId;
+  return typeof state === 'string' ? state : '';
 }

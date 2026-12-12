@@ -33,11 +33,17 @@ export async function isMarkedConsented(uid: string): Promise<boolean> {
 
 const PROFILE = (uid: string) => `anvaddya.profile.${uid}`;
 
-/** Remembers on this device that this user's farmer profile (F04) exists. */
-export async function markProfiled(uid: string): Promise<void> {
-  await AsyncStorage.setItem(PROFILE(uid), '1');
+/** Remembers on this device that this user's farmer profile (F04) exists, and its state (for land units). */
+export async function markProfiled(uid: string, stateId: string): Promise<void> {
+  await AsyncStorage.setItem(PROFILE(uid), stateId);
 }
 
 export async function isMarkedProfiled(uid: string): Promise<boolean> {
-  return (await AsyncStorage.getItem(PROFILE(uid))) === '1';
+  return (await AsyncStorage.getItem(PROFILE(uid))) !== null;
+}
+
+/** The farmer's state as saved on this device, if known. */
+export async function profileState(uid: string): Promise<string | undefined> {
+  const v = await AsyncStorage.getItem(PROFILE(uid));
+  return v && v !== '1' ? v : undefined;
 }
