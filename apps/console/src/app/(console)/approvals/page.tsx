@@ -3,8 +3,8 @@
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
-import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { RecommendationsQueue } from '@/features/approvals/components/RecommendationsQueue';
+import { RiskAlertsQueue } from '@/features/approvals/components/RiskAlertsQueue';
 
 export default function ApprovalsPage() {
   const { t } = useTranslation();
@@ -36,16 +36,7 @@ export default function ApprovalsPage() {
         </div>
       </div>
 
-      {tab === 'recommendations' ? (
-        <RecommendationsQueue />
-      ) : (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t('approvals.tabRiskAlerts')}</CardTitle>
-            <CardDescription>{t('approvals.riskTabComingInC6')}</CardDescription>
-          </CardHeader>
-        </Card>
-      )}
+      {tab === 'recommendations' ? <RecommendationsQueue /> : <RiskAlertsQueue />}
     </div>
   );
 }
