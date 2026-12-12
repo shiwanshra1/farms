@@ -77,6 +77,10 @@ const env: Env = {
   FIRESTORE_EMULATOR_HOST: fsHost,
   ALLOWED_ORIGINS: vars.ALLOWED_ORIGINS ?? 'http://localhost:3000',
   DATA_GOV_IN_API_KEY: vars.DATA_GOV_IN_API_KEY,
+  RESEND_API_KEY: vars.RESEND_API_KEY,
+  REQUEST_EMAIL_TO: vars.REQUEST_EMAIL_TO,
+  REQUEST_EMAIL_FROM: vars.REQUEST_EMAIL_FROM,
+  CONSOLE_BASE_URL: vars.CONSOLE_BASE_URL ?? 'http://localhost:3000',
 };
 
 const app = createApp();

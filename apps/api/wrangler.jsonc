@@ -5,13 +5,17 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   "observability": { "enabled": true },
-  // TRD §10 cron jobs (UTC). 13:00 UTC = 18:30 IST: mandiImport.
-  "triggers": { "crons": ["0 13 * * *"] },
+  // TRD §10 cron jobs (UTC). 13:00 UTC = 18:30 IST: mandiImport; 21:00 UTC = 02:30 IST: daily.
+  "triggers": { "crons": ["0 13 * * *", "0 21 * * *"] },
   "vars": {
     "FIREBASE_PROJECT_ID": "anvaddya-farms",
     "ALLOWED_ORIGINS": "http://localhost:3000",
     "WHATSAPP_TEMPLATES_ENABLED": "false",
-    "MET_USER_AGENT": "AnvaddyaFarms/1.0 (+https://anvaddya.in)"
+    "MET_USER_AGENT": "AnvaddyaFarms/1.0 (+https://anvaddya.in)",
+    // B11. Set the real console origin and a verified sender before launch; REQUEST_EMAIL_TO and
+    // RESEND_API_KEY are secrets (`wrangler secret put`).
+    "CONSOLE_BASE_URL": "http://localhost:3000",
+    "REQUEST_EMAIL_FROM": "onboarding@resend.dev"
   },
   // IDs are placeholders until the founder creates them: `wrangler kv namespace create KV` and
   // `wrangler d1 create anvaddya`. Local dev (`wrangler dev`) works without real IDs.
