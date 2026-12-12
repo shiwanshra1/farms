@@ -1,0 +1,140 @@
+import { z } from 'zod';
+import {
+  contentBundle,
+  crop,
+  district,
+  localUnit,
+  localized,
+  scheme,
+  soilType,
+  stateId,
+  waterSource,
+} from '@anvaddya/shared';
+
+/**
+ * The bundle the app downloads (B3): the shared `contentBundle` plus the fields C2 added.
+ * PROPOSED for packages/shared (founder-gated): until it moves there, the app validates the
+ * shared part only.
+ */
+const thresholds = z.object({
+  heavyRainMm: z.number().positive(),
+  veryHeavyRainMm: z.number().positive(),
+  highWindKmh: z.number().positive(),
+  heatC: z.number(),
+  coldC: z.number(),
+  frostC: z.number(),
+  dryDays: z.number().int().positive(),
+});
+
+const districtSoil = z.object({
+  byDistrict: z.array(
+    z.object({
+      districtId: z.string(),
+      stateId,
+      defaultSoil: soilType,
+      alternatives: z.array(soilType),
+      note: localized.optional(),
+    }),
+  ),
+  byStateFallback: z.record(z.string(), soilType),
+});
+
+const mandis = z.object({
+  mandis: z.array(z.object({ id: z.string(), districtId: z.string(), stateId, name: localized })),
+  medianRsPerQtlByCrop: z.record(z.string(), z.unknown()),
+});
+
+export const fullBundle = contentBundle.extend({
+  crops: z.array(crop.extend({ supportedWaterSources: z.array(waterSource).min(1) })),
+  districts: z.array(district.extend({ localLandUnit: localUnit })),
+  schemes: z.array(
+    scheme.extend({
+      documentsNeeded: z.array(localized).default([]),
+      eligibilitySummary: localized.optional(),
+    }),
+  ),
+  thresholds,
+  districtSoil,
+  mandis,
+});
+export type FullBundle = z.infer<typeof fullBundle>;
+
+/** The source files in packages/content/data. */
+export interface ContentFiles {
+  crops: unknown[];
+  variants: unknown[];
+  careTemplates: unknown[];
+  playbooks: unknown[];
+  riskCalendar: unknown[];
+  schemes: unknown[];
+  agroRegions: unknown[];
+  districts: unknown[];
+  thresholds: unknown;
+  districtSoil: unknown;
+  mandiPlaceholders: unknown;
+}
+
+/** Files whose records hold agronomic numbers, costs, dates or rules the founder must verify. */
+const AGRONOMIC_LISTS = ['crops', 'variants', 'careTemplates', 'playbooks', 'riskCalendar', 'schemes'] as const;
+const AGRONOMIC_OBJECTS = ['thresholds', 'districtSoil', 'mandiPlaceholders'] as const;
+
+const marked = (rec: unknown): boolean => {
+  const r = rec as Record<string, unknown> | null;
+  if (!r || typeof r !== 'object') return false;
+  if (typeof r._verifiedBy === 'string' && r._verifiedBy.length > 0) return true;
+  return typeof r._placeholderNote === 'string' && r._placeholderNote.includes('PLACEHOLDER');
+};
+
+/**
+ * AGENTS.md: never invent agronomy. Every agronomic record carries a `PLACEHOLDER` note until the
+ * founder verifies it (then `_verifiedBy` replaces the note). Returns the records that have neither.
+ */
+export function unmarkedRecords(files: ContentFiles): string[] {
+  const out: string[] = [];
+  for (const key of AGRONOMIC_LISTS) {
+    files[key].forEach((rec, i) => {
+      if (!marked(rec)) out.push(`${key}[${i}]${(rec as { id?: string }).id ? ` (${(rec as { id: string }).id})` : ''}`);
+    });
+  }
+  for (const key of AGRONOMIC_OBJECTS) if (!marked(files[key])) out.push(key);
+  return out;
+}
+
+export class ContentError extends Error {}
+
+async function sha256Hex(text: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/**
+ * Validates the files and builds the bundle. The version is a hash of the content, so the same
+ * data always gives the same version (and ETag), and any change gives a new one.
+ */
+export async function buildBundle(files: ContentFiles, now: Date): Promise<{ bundle: FullBundle; json: string }> {
+  const unmarked = unmarkedRecords(files);
+  if (unmarked.length) throw new ContentError(`Not marked PLACEHOLDER or verified: ${unmarked.join(', ')}`);
+  const content = {
+    crops: files.crops,
+    variants: files.variants,
+    careTemplates: files.careTemplates,
+    playbooks: files.playbooks,
+    riskCalendar: files.riskCalendar,
+    schemes: files.schemes,
+    agroRegions: files.agroRegions,
+    districts: files.districts,
+    thresholds: files.thresholds,
+    districtSoil: files.districtSoil,
+    mandis: files.mandiPlaceholders,
+  };
+  const checked = fullBundle.safeParse({ version: 'pending', publishedAt: now.toISOString(), ...content });
+  if (!checked.success) throw new ContentError(z.prettifyError(checked.error));
+  const { version: _v, publishedAt: _p, ...body } = checked.data;
+  const version = (await sha256Hex(JSON.stringify(body))).slice(0, 16);
+  const bundle: FullBundle = { ...checked.data, version };
+  return { bundle, json: JSON.stringify(bundle) };
+}
+
+/** Workers KV keys. The version is read alone for a 304, so it lives in its own key. */
+export const CONTENT_VERSION_KEY = 'content:version';
+export const CONTENT_BUNDLE_KEY = 'content:bundle';

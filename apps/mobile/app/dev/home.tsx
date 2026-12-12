@@ -8,6 +8,7 @@ import { useT } from '@/i18n/context';
 import { BigButton } from '@/components';
 import { useSession } from '@/features/auth/session';
 import { signOut } from '@/features/auth/api';
+import { loadContent } from '@/features/content/api';
 
 type Status = { kind: 'idle' } | { kind: 'checking' } | { kind: 'ok'; ms: number } | { kind: 'error'; message: string };
 
@@ -19,6 +20,16 @@ export default function DevHome() {
   const { t } = useT();
   const session = useSession();
   const [status, setStatus] = useState<Status>({ kind: 'idle' });
+  const [contentLine, setContentLine] = useState<string | null>(null);
+
+  async function checkContent() {
+    try {
+      const { bundle, from } = await loadContent();
+      setContentLine(t('dev.contentOk', { version: bundle.version, crops: bundle.crops.length, schemes: bundle.schemes.length, from }));
+    } catch (e) {
+      setContentLine(t('dev.contentFailed', { error: e instanceof Error ? e.message : String(e) }));
+    }
+  }
 
   async function check() {
     setStatus({ kind: 'checking' });
@@ -68,6 +79,14 @@ export default function DevHome() {
               ✕ {t('dev.failed', { error: status.message })}
             </Text>
           )}
+        </View>
+        <View className="gap-2 rounded-card bg-surface p-4">
+          <BigButton testID="check-content" label={t('dev.checkContent')} icon="book-open-variant" variant="secondary" onPress={() => void checkContent()} />
+          {contentLine ? (
+            <Text testID="content-result" className="font-sans text-body text-ink">
+              {contentLine}
+            </Text>
+          ) : null}
         </View>
         <Link href="/dev/kitchen-sink" asChild>
           <Pressable

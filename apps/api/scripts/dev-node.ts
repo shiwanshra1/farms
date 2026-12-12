@@ -6,13 +6,16 @@
  *   pnpm emulators            # in another terminal
  *   pnpm --filter @anvaddya/api dev:node
  *
- * KV is in memory; D1 is node:sqlite in memory with every migration applied.
+ * KV is in memory (the content bundle is built from packages/content at start); D1 is node:sqlite
+ * in memory with every migration applied.
  */
 import { createServer } from 'node:http';
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import { createApp } from '../src/app';
 import type { Env } from '../src/env';
+import { CONTENT_BUNDLE_KEY, CONTENT_VERSION_KEY } from '../src/content/bundle';
+import { buildFromPackage } from './content';
 
 const PORT = Number(process.env.PORT ?? 8787);
 
@@ -72,6 +75,11 @@ const env: Env = {
 };
 
 const app = createApp();
+
+// Same as `content:publish`, into the in-memory KV.
+const { bundle, json } = await buildFromPackage();
+await env.KV.put(CONTENT_BUNDLE_KEY, json);
+await env.KV.put(CONTENT_VERSION_KEY, bundle.version);
 
 createServer(async (req, res) => {
   try {
