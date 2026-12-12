@@ -40,6 +40,7 @@ Only the app agent edits this file.
 - [ ] A18
 
 ## Requests to other tracks
+- **Founder — BLOCKING B11 (service request email):** a free Resend account (resend.com, sign up with email; no card) → API Keys → create a key with "Sending access". Put in `apps/api/.dev.vars` (git-ignored): `RESEND_API_KEY=...`, `REQUEST_EMAIL_TO=` the email you signed up with, `REQUEST_EMAIL_FROM=onboarding@resend.dev`. Resend's test sender only delivers to the account owner's own address, which is enough for B11's check; a verified domain is needed later for other recipients. Production: `wrangler secret put RESEND_API_KEY`.
 - **Founder — B9 production:** put the data.gov.in key in with `wrangler secret put DATA_GOV_IN_API_KEY` when Cloudflare is set up (it is in local `.dev.vars` already).
 - **Console track (C20) / content:** the crop → Agmarknet commodity names (`CROP_COMMODITIES` in `packages/server/src/mandi.ts`) are PROPOSED for the content bundle so the founder can edit them; the mandi route schemas in `apps/api/src/routes/mandi.ts` are PROPOSED for `packages/shared/src/api.ts`.
 - **Founder (packages/shared, A6):** add `districtSoil` (and the other bundle extras the API's `fullBundle` has: crop `supportedWaterSources`, district `localLandUnit`, `thresholds`, `mandis`) to the shared `contentBundle` schema. Until then the app reads `districtSoil` from the raw bundle with its own copy of the schema (`apps/mobile/src/features/farm/farm.ts`).
@@ -111,3 +112,4 @@ Only the app agent edits this file.
 - 13 Dec: A8 done. The local Node API must be restarted after API changes (`pnpm dev:node` does not watch). To approve plans locally I created a test admin `zone.admin@example.test` on the Auth emulator (emulator only). Next: B9.
 - 13 Dec: **Stopped before B9: it needs the data.gov.in API key** (see Requests). Everything up to A8 is merged. Next once the key is in `apps/api/.dev.vars`: B9, then B11, A9.
 - 13 Dec: B9 done. Key in `apps/api/.dev.vars`. A local import needs `POST /v1/mandi/import` as an admin (the dev API's D1 is in memory). Next: B11.
+- 13 Dec: B9 merged (#25). **Stopped before B11: it needs a Resend API key** (see Requests). Next once it is in `.dev.vars`: B11, then A9.
