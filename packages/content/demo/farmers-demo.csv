@@ -1,0 +1,21 @@
+name,phone,language,stateId,districtId,villageName,hasSmartphone,channels,isAdultConfirmed,consentMethod,consentNote,whatsappAlerts
+Rameshwar Yadav,+919000000001,hi,UP,up-ballia,Bansdih,true,app|whatsapp,true,agent_verbal,Verbal consent recorded at Bansdih chaupal (PLACEHOLDER),false
+Sunita Devi,+919000000002,hi,UP,up-ballia,Reoti,false,whatsapp|voice,true,agent_verbal,Verbal consent witnessed by field team (PLACEHOLDER),true
+Mahendra Singh,+919000000003,hi,UP,up-ballia,Rasra,true,app|whatsapp,true,agent_verbal,Verbal consent at Rasra demo camp (PLACEHOLDER),false
+Kamlesh Chauhan,+919000000004,hi,UP,up-ballia,Sikanderpur,false,voice,true,agent_verbal,Verbal consent over village visit (PLACEHOLDER),false
+Geeta Pandey,+919000000005,hi,UP,up-ballia,Bairia,true,app,true,agent_verbal,Verbal consent at Bairia panchayat (PLACEHOLDER),false
+Shivraj Verma,+919000000006,hi,UP,up-ballia,Belthara Road,true,app|whatsapp,true,agent_verbal,Verbal consent during flood prep drive (PLACEHOLDER),true
+Anita Kushwaha,+919000000007,hi,UP,up-ballia,Phephna,false,whatsapp|voice,true,agent_verbal,Verbal consent at Phephna haat (PLACEHOLDER),false
+Harpreet Singh,+919000000008,pa,HR,hr-karnal,Nilokheri,true,app|whatsapp,true,agent_verbal,Verbal consent at Nilokheri mandi (PLACEHOLDER),true
+Rajbir Malik,+919000000009,hi,HR,hr-karnal,Gharaunda,true,app|whatsapp,true,agent_verbal,Verbal consent at Gharaunda FPO meet (PLACEHOLDER),false
+Kavita Hooda,+919000000010,hi,HR,hr-karnal,Assandh,true,app,true,agent_verbal,Verbal consent at Assandh farm visit (PLACEHOLDER),false
+Sukhbir Gill,+919000000011,pa,HR,hr-karnal,Indri,false,whatsapp|voice,true,agent_verbal,Verbal consent recorded at Indri (PLACEHOLDER),true
+Narender Sharma,+919000000012,hi,HR,hr-karnal,Taraori,true,app|whatsapp,true,agent_verbal,Verbal consent at Taraori seed centre (PLACEHOLDER),false
+Meenakshi Devi,+919000000013,hi,HR,hr-karnal,Nissing,false,voice,true,agent_verbal,Verbal consent during village survey (PLACEHOLDER),false
+Prakash Deshmukh,+919000000014,mr,MH,mh-nagpur,Katol,true,app|whatsapp,true,agent_verbal,Verbal consent at Katol orange cluster (PLACEHOLDER),true
+Savita Wankhede,+919000000015,mr,MH,mh-nagpur,Kalmeshwar,true,app|whatsapp,true,agent_verbal,Verbal consent at Kalmeshwar FPO (PLACEHOLDER),false
+Vilasrao Patil,+919000000016,mr,MH,mh-nagpur,Saoner,false,whatsapp|voice,true,agent_verbal,Verbal consent at Saoner gram sabha (PLACEHOLDER),true
+Archana Meshram,+919000000017,mr,MH,mh-nagpur,Hingna,true,app,true,agent_verbal,Verbal consent at Hingna farm visit (PLACEHOLDER),false
+Dnyaneshwar Raut,+919000000018,mr,MH,mh-nagpur,Ramtek,true,app|whatsapp,true,agent_verbal,Verbal consent at Ramtek demo plot (PLACEHOLDER),false
+Sanjay Thakre,+919000000019,mr,MH,mh-nagpur,Umred,false,voice,true,agent_verbal,Verbal consent recorded at Umred (PLACEHOLDER),false
+Rekha Bawankule,+919000000020,en,MH,mh-nagpur,Narkhed,true,app|whatsapp,true,agent_verbal,Verbal consent at Narkhed citrus meet (PLACEHOLDER),true

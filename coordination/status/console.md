@@ -11,7 +11,8 @@ Only the console agent edits this file.
   Verified 12 Dec: `pnpm typecheck` passes across all 5 packages, `pnpm lint` clean, `pnpm test` passes 66/66 tests (9 in `@anvaddya/content` incl. S1 `contentBundle`, 45 in `@anvaddya/shared`, 8 in `@anvaddya/tokens`, 4 in `@anvaddya/server`), and `pnpm check:lane` passes.
 - [x] C3 — Built `apps/console` Next.js 16.5 static export (`output: 'export'`) with Tailwind 4 (`@anvaddya/tokens/console.css`), shadcn/ui primitives (`button`, `badge`, `card`, `input`), Firebase JS Auth + `RoleGuard` (`admin` / `zone_manager` only; others see "No access"), `ConsoleShell` (zone picker, global search, `en`/`hi` toggle, Phase 1 routes `/dashboard`, `/approvals`, `/farmers`, `/farmers/detail`), `C01` `/login`, and all 21 later-phase sidebar links greyed with `Soon` badges opening static `/coming-soon/[feature]` pages.
   Verified 12 Dec: `pnpm --filter @anvaddya/console build` generated all 29/29 static pages; `pnpm typecheck` passes across all 6 packages; `pnpm lint` clean; `pnpm test` passes 71/71 tests (5/5 in `@anvaddya/console` covering role guard `admin`/`zone_manager`/`farmer`/`agent`/unassigned, all 21 Coming soon slugs, and `en`/`hi` parity); `pnpm check:lane` passes.
-- [ ] C4
+- [x] C4 — Implemented `C05` Farmers list (`/farmers` with `@tanstack/react-table` 9.3, 25-row pagination, state/district/village/last-active/zone/search filters), Add farmer panel (`agent_verbal` consent + note, 18+ confirmation, `phoneIndex` prep), CSV import with validation report, 20-row launch demo CSV ([farmers-demo.csv](packages/content/demo/farmers-demo.csv) across Ballia UP, Karnal HR, Nagpur MH), and `C06` Farmer 360 page (`/farmers/detail?id=` with profile, consents, plots, crop plans, recommendations, and service requests with editable status). Includes local demo-store fallback when Firebase web keys are absent.
+  Verified 12 Dec: `pnpm --filter @anvaddya/console build` passed (29/29 static pages); `pnpm typecheck` passes across all 6 packages; `pnpm lint` clean; `pnpm test` passes 76/76 tests (10/10 in `@anvaddya/console` incl. 20-row CSV validation, `phoneIndex` entries, duplicate/under-18/non-verbal rejections, filters, and service request status update); `pnpm check:lane` passes.
 - [ ] C5
 - [ ] C6
 - [ ] C7
@@ -19,6 +20,7 @@ Only the console agent edits this file.
 
 ## Requests to other tracks
 - **To `app` (`packages/shared` B3):** C2 data matches S1 `contentBundle` (`costPerAcreRs`, `waterSource`, `localUnit`, `Thresholds`). In B3, please extend `contentBundle` (or validate alongside it) for `thresholds.json`, `districtSoil.json`, `privacyNotice.json`, `mandiPlaceholders.json`, `crops.supportedWaterSources`, `districts` (`localLandUnit`, `lgdCode`), `schemes` (`kharifDeadline`, `rabiDeadline`, `documentsNeeded`, `eligibilitySummary`), and optional `_placeholderNote`.
+- **To `app` (S2 / B1 / B12):** C4 (`C05` add farmer & CSV import) writes `farmers/{id}`, `consents/{id}`, and `phoneIndex/{e164}` (`farmerId` set, `uid` unset). Since TRD §8 marks `phoneIndex` Worker-only, please either allow staff `create` on `phoneIndex` when `uid` is absent in S2 rules or expose batch `POST /v1/farmers` in Worker so WhatsApp verification attaches cleanly in B12.
 
 ## Proposed decisions
 - Expose the console's Tailwind 4 theme as `@anvaddya/tokens/console.css` (`:root` shadcn/ui CSS variables + `@theme` brand/typography/radius/shadow tokens + `@theme inline` utility bridges) alongside the existing Tailwind 3 mobile preset (`@anvaddya/tokens/tailwind-preset`).
@@ -30,4 +32,5 @@ Only the console agent edits this file.
 ## Hand-off notes
 - 2026-12-12: Completed C1 (`packages/tokens` review, Tailwind 4 `console.css` theme, WCAG AA & TS/CSS parity tests).
 - 2026-12-12: Completed C2 (`packages/content/data/` with 20 crops, variants/stages, 20 care templates, 7 playbooks, thresholds, risk calendars for Ballia UP / Karnal HR / Nagpur MH, central+state schemes, privacy notice `2026-12-v1` hi/en, district→soil table, mandi placeholders, and 9 Zod/integrity tests).
-- 2026-12-12: Completed C3 (`apps/console` Next.js 16 static export shell, C01 login, `admin`/`zone_manager` role guard, `en`/`hi` i18n, 21 greyed `Soon` sidebar routes). Note: live `apps/console/.env.local` Firebase web keys are not set yet (C01 displays a setup notice; build & tests pass). Next step: C4.
+- 2026-12-12: Completed C3 (`apps/console` Next.js 16 static export shell, C01 login, `admin`/`zone_manager` role guard, `en`/`hi` i18n, 21 greyed `Soon` sidebar routes). Note: live `apps/console/.env.local` Firebase web keys are not set yet (C01 displays a setup notice; build & tests pass).
+- 2026-12-12: Completed C4 (`C05` farmers list/add/CSV import, `C06` farmer detail with editable service request status, and 20-row launch demo CSV). Next step: C5 (recommendation approval queue).
