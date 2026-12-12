@@ -8,6 +8,8 @@ export interface ContentResult {
   bundle: ContentBundle;
   /** 'network' = new version downloaded; 'cache' = server said not modified, or offline. */
   from: 'network' | 'cache';
+  /** The bundle JSON as served, for fields the shared schema does not list yet (e.g. districtSoil). */
+  raw: string;
 }
 
 async function cached(): Promise<{ raw: string; bundle: ContentBundle } | null> {
@@ -28,14 +30,14 @@ export async function loadContent(fetchImpl: typeof fetch = fetch): Promise<Cont
     const res = await fetchImpl(`${API}/v1/content/bundle`, {
       headers: have ? { 'if-none-match': `"${have.bundle.version}"` } : {},
     });
-    if (res.status === 304 && have) return { bundle: have.bundle, from: 'cache' };
+    if (res.status === 304 && have) return { bundle: have.bundle, from: 'cache', raw: have.raw };
     if (!res.ok) throw new Error(`content ${res.status}`);
     const raw = await res.text();
     const bundle = contentBundle.parse(JSON.parse(raw));
     await AsyncStorage.setItem(CACHE_KEY, raw);
-    return { bundle, from: 'network' };
+    return { bundle, from: 'network', raw };
   } catch (e) {
-    if (have) return { bundle: have.bundle, from: 'cache' };
+    if (have) return { bundle: have.bundle, from: 'cache', raw: have.raw };
     throw e;
   }
 }

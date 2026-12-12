@@ -3,7 +3,14 @@ import { Redirect, type Href } from 'expo-router';
 import { useT } from '@/i18n/context';
 import { useSession } from '@/features/auth/session';
 import { bootstrap, currentFarmerId, hasCurrentConsent } from '@/features/auth/api';
-import { isMarkedConsented, isMarkedProfiled, markConsented, markProfiled } from '@/features/onboarding/storage';
+import {
+  isFarmDone,
+  isMarkedConsented,
+  isMarkedProfiled,
+  markConsented,
+  markFarmDone,
+  markProfiled,
+} from '@/features/onboarding/storage';
 import { farmerState } from '@/features/profile/api';
 import { hasSavedPlots } from '@/features/plots/api';
 import { loadDrafts } from '@/features/plots/drafts';
@@ -12,7 +19,7 @@ import { View } from 'react-native';
 
 /**
  * Start-up gate: language (F01) → consent (F02) → sign in (F03) → about you (F04) → mark land (F05)
- * → home. A signed-in farmer is checked against the current notice, for a profile and for land:
+ * → soil, water, history, alerts (F06–F09) → home. A signed-in farmer is checked against the current notice, for a profile and for land:
  * flags or drafts on the device, otherwise 1 read each (newest consent, farmer doc, one plot).
  */
 export default function Gate() {
@@ -29,8 +36,10 @@ export default function Gate() {
     (async () => {
       const consented = await isMarkedConsented(user.uid);
       const profiled = await isMarkedProfiled(user.uid);
-      const hasLand = (await loadDrafts(user.uid)).length > 0;
-      if (consented && profiled && hasLand) return '/dev/home' as const;
+      const farmDone = await isFarmDone(user.uid);
+      const hasDrafts = (await loadDrafts(user.uid)).length > 0;
+      if (consented && profiled && farmDone) return '/dev/home' as const;
+      if (consented && profiled && hasDrafts) return '/onboarding/farm' as const;
       const farmerId = (await currentFarmerId(user)) ?? (await bootstrap(user, lang)).farmerId;
       if (!farmerId) return '/onboarding/consent' as const;
       if (!consented) {
@@ -42,7 +51,10 @@ export default function Gate() {
         if (state === null) return '/onboarding/about' as const;
         await markProfiled(user.uid, state);
       }
-      if (!hasLand && !(await hasSavedPlots(farmerId))) return '/onboarding/land' as const;
+      if (farmDone) return '/dev/home' as const;
+      if (hasDrafts) return '/onboarding/farm' as const;
+      if (!(await hasSavedPlots(farmerId))) return '/onboarding/land' as const;
+      await markFarmDone(user.uid);
       return '/dev/home' as const;
     })()
       .catch(() => '/onboarding/consent' as const)
