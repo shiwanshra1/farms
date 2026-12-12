@@ -16,6 +16,7 @@
     "content:publish": "tsx scripts/content.ts publish"
   },
   "dependencies": {
+    "@anvaddya/i18n": "workspace:*",
     "@anvaddya/server": "workspace:*",
     "@anvaddya/shared": "workspace:*",
     "hono": "~5.0.2",
