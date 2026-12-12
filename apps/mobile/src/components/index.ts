@@ -9,5 +9,6 @@ export { IconWord } from './IconWord';
 export { OfflineBanner, useOffline } from './OfflineBanner';
 export { Skeleton, SkeletonBlock } from './Skeleton';
 export { SpeakerButton } from './SpeakerButton';
+export { SwitchRow } from './SwitchRow';
 export { StatusTimeline, type TimelineStep } from './StatusTimeline';
 export { tap } from './tap';

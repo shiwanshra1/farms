@@ -1,5 +1,5 @@
 import { getApp } from '@react-native-firebase/app';
-import { connectAuthEmulator, getAuth } from '@react-native-firebase/auth';
+import { connectAuthEmulator, getAuth, type Auth } from '@react-native-firebase/auth';
 import {
   connectFirestoreEmulator,
   initializeFirestore,
@@ -16,8 +16,8 @@ export const usingEmulators = __DEV__ && process.env.EXPO_PUBLIC_USE_EMULATORS !
 
 let db: Firestore | undefined;
 
-/** Firestore, set up once. Emulators must be connected before the first read or write. */
-export function firestore(): Firestore {
+/** Sets up Firestore and Auth once. Emulators must be connected before the first call. */
+function init(): Firestore {
   if (db) return db;
   db = initializeFirestore(getApp(), { persistence: true, cacheSizeBytes: CACHE_BYTES });
   if (usingEmulators) {
@@ -25,6 +25,15 @@ export function firestore(): Firestore {
     connectAuthEmulator(getAuth(), `http://${EMULATOR_HOST}:9099`);
   }
   return db;
+}
+
+export function firestore(): Firestore {
+  return init();
+}
+
+export function auth(): Auth {
+  init();
+  return getAuth();
 }
 
 export { EMULATOR_HOST };

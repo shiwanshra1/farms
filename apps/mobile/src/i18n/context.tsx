@@ -1,22 +1,62 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
-import { t as translate } from './index';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { languageCode, type LanguageCode } from '@anvaddya/shared';
+import { i18n, t as translate } from './index';
 
-export type AppLanguage = 'en' | 'hi';
+/** Any launch language (PRD F01). Packs for languages other than hi/en fall back to Hindi. */
+export type AppLanguage = LanguageCode;
+
+/** Saved on the device before login (PRD F01); not personal data. */
+export const LANGUAGE_KEY = 'anvaddya.language';
 
 interface I18n {
+  /** Current UI language (Hindi until the farmer picks one). */
   lang: AppLanguage;
+  /** True once the farmer has picked a language on this device. */
+  chosen: boolean;
+  /** False until the saved choice has been read from storage. */
+  ready: boolean;
   setLang: (lang: AppLanguage) => void;
   t: (key: string, vars?: Record<string, string | number>) => string;
 }
 
 const I18nContext = createContext<I18n | null>(null);
 
-/** Current language for the UI. A3 replaces the lookup with i18next and keeps this hook's shape. */
-export function I18nProvider({ children, initial = 'hi' }: { children: ReactNode; initial?: AppLanguage }) {
-  const [lang, setLang] = useState<AppLanguage>(initial);
+export function I18nProvider({ children, initial }: { children: ReactNode; initial?: AppLanguage }) {
+  const [lang, setLangState] = useState<AppLanguage>(initial ?? 'hi');
+  const [chosen, setChosen] = useState(!!initial);
+  const [ready, setReady] = useState(!!initial);
+
+  useEffect(() => {
+    if (initial) return;
+    let live = true;
+    AsyncStorage.getItem(LANGUAGE_KEY)
+      .then((saved) => {
+        const parsed = languageCode.safeParse(saved);
+        if (live && parsed.success) {
+          setLangState(parsed.data);
+          setChosen(true);
+        }
+      })
+      .finally(() => live && setReady(true));
+    return () => {
+      live = false;
+    };
+  }, [initial]);
+
+  useEffect(() => {
+    void i18n.changeLanguage(lang);
+  }, [lang]);
+
+  const setLang = useCallback((next: AppLanguage) => {
+    setLangState(next);
+    setChosen(true);
+    void AsyncStorage.setItem(LANGUAGE_KEY, next);
+  }, []);
+
   const value = useMemo<I18n>(
-    () => ({ lang, setLang, t: (key, vars) => translate(key, vars, lang) }),
-    [lang],
+    () => ({ lang, chosen, ready, setLang, t: (key, vars) => translate(key, vars, lang) }),
+    [lang, chosen, ready, setLang],
   );
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }
@@ -27,5 +67,5 @@ export function useT(): I18n {
   return ctx;
 }
 
-/** BCP-47 tag for text-to-speech. */
-export const speechLanguage = (lang: AppLanguage): string => (lang === 'hi' ? 'hi-IN' : 'en-IN');
+/** BCP-47 tag for text-to-speech, e.g. hi-IN. */
+export const speechLanguage = (lang: AppLanguage): string => `${lang}-IN`;

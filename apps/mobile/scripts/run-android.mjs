@@ -3,7 +3,7 @@
 // On some Windows PCs (8.3 short names in TEMP) Java's NIO selector fails with
 // "Unable to establish loopback connection", which breaks Gradle. This avoids it.
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const tmp = fileURLToPath(new URL('../.java-tmp', import.meta.url));
@@ -23,6 +23,19 @@ if (!sdk || sdk.includes(' ')) {
     env.ANDROID_SDK_ROOT = alias;
   } else if (sdk) {
     console.warn('Android SDK path has spaces; native builds may fail. See apps/mobile/README.md.');
+  }
+}
+// android/ is generated once; expo run:android does not refresh google-services.json after that.
+// Keep it in step with the config app.config.ts picks (real file if present, else the demo one),
+// or Firestore ends up on a different project than Auth and the API.
+const appDir = fileURLToPath(new URL('..', import.meta.url));
+const gsSource = existsSync(`${appDir}/google-services.json`) ? 'google-services.json' : 'google-services.demo.json';
+const gsTarget = `${appDir}/android/app/google-services.json`;
+if (existsSync(`${appDir}/android/app`)) {
+  const want = readFileSync(`${appDir}/${gsSource}`, 'utf8');
+  if (!existsSync(gsTarget) || readFileSync(gsTarget, 'utf8') !== want) {
+    copyFileSync(`${appDir}/${gsSource}`, gsTarget);
+    process.stdout.write(`Updated android/app/google-services.json from ${gsSource}.\n`);
   }
 }
 // Pin the SDK and the newest CMake (3.31+ ships ninja 1.12, which handles Windows long paths;
