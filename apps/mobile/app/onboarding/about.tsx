@@ -77,7 +77,7 @@ export default function AboutScreen() {
       const farmerId = await currentFarmerId(user);
       if (!farmerId) throw new Error('no farmerId');
       await saveFarmer(farmerId, farmerDoc(farmerId, form, { uid: user.uid, email: user.email }, lang, districts));
-      await markProfiled(user.uid);
+      await markProfiled(user.uid, form.stateId ?? '');
       router.replace('/');
     } catch {
       setSaveFailed(true);

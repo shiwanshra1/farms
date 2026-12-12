@@ -32,6 +32,15 @@ const config: ExpoConfig = {
     '@react-native-firebase/auth',
     '@react-native-firebase/messaging',
     '@react-native-google-signin/google-signin',
+    '@maplibre/maplibre-react-native',
+    [
+      'expo-location',
+      {
+        // F05 walk mode: only while the app is open. No background location.
+        locationWhenInUsePermission: 'Anvaddya Farms uses your location to mark your field on the map.',
+        isAndroidBackgroundLocationEnabled: false,
+      },
+    ],
     [
       'expo-build-properties',
       {
