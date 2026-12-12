@@ -24,5 +24,7 @@ export const DIALECTS = [
 export type LanguageCode = (typeof LANGUAGES)[number]['code'];
 export type DialectCode = (typeof DIALECTS)[number]['code'];
 
-export const languageCode = z.enum(LANGUAGES.map((l) => l.code) as [LanguageCode, ...LanguageCode[]]);
+export const languageCode = z.enum(
+  LANGUAGES.map((l) => l.code) as [LanguageCode, ...LanguageCode[]],
+);
 export const dialectCode = z.enum(DIALECTS.map((d) => d.code) as [DialectCode, ...DialectCode[]]);

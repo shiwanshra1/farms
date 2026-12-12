@@ -1,11 +1,21 @@
 import { z } from 'zod';
+import { area as turfArea } from '@turf/area';
+import { centroid as turfCentroid } from '@turf/centroid';
+import { kinks } from '@turf/kinks';
+import { polygon } from '@turf/helpers';
+import { latLngToCell } from 'h3-js';
+import ngeohash from 'ngeohash';
 import type { LanguageCode } from './languages';
+import type { LatLng } from './primitives';
 
 /**
- * Geography is national from day one: state -> district -> block -> zone.
- * IDs follow LGD (Local Government Directory) codes where they exist, so data
- * from government sources joins cleanly. States use ISO 3166-2:IN suffixes.
+ * Geography is national: state -> district -> village. District and village
+ * lists come from the content bundle; state IDs are ISO 3166-2:IN suffixes.
  */
+export const stateId = z.string().min(1).max(8);
+export type StateId = z.infer<typeof stateId>;
+
+/** States we know a default language and land unit for. Others fall back to Hindi and acres. */
 export const STATES = [
   { id: 'PB', name: 'Punjab', defaultLanguage: 'pa' },
   { id: 'HR', name: 'Haryana', defaultLanguage: 'hi' },
@@ -23,52 +33,134 @@ export const STATES = [
   { id: 'CT', name: 'Chhattisgarh', defaultLanguage: 'hi' },
 ] as const satisfies ReadonlyArray<{ id: string; name: string; defaultLanguage: LanguageCode }>;
 
-export type StateId = (typeof STATES)[number]['id'];
-export const stateId = z.enum(STATES.map((s) => s.id) as [StateId, ...StateId[]]);
-
-export function defaultLanguageForState(state: StateId | undefined): LanguageCode {
+export function defaultLanguageForState(state: string | undefined): LanguageCode {
   return STATES.find((s) => s.id === state)?.defaultLanguage ?? 'hi';
 }
 
+// ---------------------------------------------------------------- land units
+
+export const LOCAL_UNITS = ['acre', 'bigha', 'killa', 'guntha', 'katha'] as const;
+export const localUnit = z.enum(LOCAL_UNITS);
+export type LocalUnit = z.infer<typeof localUnit>;
+
 /**
- * Local land units. A bigha differs by state (and sometimes by district), so
- * conversions are per state and the console can override them per district.
- * Values are acres per unit.
+ * Acres per local unit. Bigha and katha differ by state (and by district);
+ * the console will override them per district later.
  */
-export const LAND_UNITS = {
-  acre: { label: 'acre', acres: 1 },
-  hectare: { label: 'hectare', acres: 2.47105 },
-  killa: { label: 'killa', acres: 1 }, // Punjab, Haryana
-  kanal: { label: 'kanal', acres: 0.125 },
-  guntha: { label: 'guntha', acres: 0.025 }, // Maharashtra, Gujarat
-  bigha_up: { label: 'bigha', acres: 0.625 }, // UP (pucca bigha, varies)
-  bigha_br: { label: 'bigha', acres: 0.625 }, // Bihar (varies by district)
-  bigha_as: { label: 'bigha', acres: 0.33 }, // Assam
-  bigha_gj: { label: 'bigha', acres: 0.4 }, // Gujarat
-  bigha_wb: { label: 'bigha', acres: 0.33 }, // West Bengal
-} as const;
+const ACRES_PER_UNIT: Record<LocalUnit, { base: number; byState?: Record<string, number> }> = {
+  acre: { base: 1 },
+  guntha: { base: 1 / 40 }, // 40 guntha = 1 acre
+  killa: { base: 1 }, // PLACEHOLDER — founder to verify (Punjab/Haryana)
+  // PLACEHOLDER — founder to verify every bigha value
+  bigha: { base: 0.625, byState: { UP: 0.625, BR: 0.625, AS: 0.33, GJ: 0.4, WB: 0.33 } },
+  // PLACEHOLDER — founder to verify (taken as 1/20 bigha)
+  katha: { base: 0.625 / 20, byState: { BR: 0.625 / 20, AS: 0.33 / 5, WB: 0.33 / 20 } },
+};
 
-export type LandUnit = keyof typeof LAND_UNITS;
-export const landUnit = z.enum(Object.keys(LAND_UNITS) as [LandUnit, ...LandUnit[]]);
-
-export const DEFAULT_LAND_UNIT: Partial<Record<StateId, LandUnit>> = {
+const DEFAULT_UNIT: Record<string, LocalUnit> = {
   PB: 'killa',
   HR: 'killa',
-  UP: 'bigha_up',
-  BR: 'bigha_br',
-  AS: 'bigha_as',
-  GJ: 'bigha_gj',
-  WB: 'bigha_wb',
+  UP: 'bigha',
+  BR: 'bigha',
+  AS: 'bigha',
+  GJ: 'bigha',
+  WB: 'bigha',
   MH: 'guntha',
 };
 
-export function acresToUnit(acres: number, unit: LandUnit): number {
-  return acres / LAND_UNITS[unit].acres;
+export function defaultLocalUnit(state: string | undefined): LocalUnit {
+  return (state && DEFAULT_UNIT[state]) || 'acre';
 }
 
-export function unitToAcres(value: number, unit: LandUnit): number {
-  return value * LAND_UNITS[unit].acres;
+export function acresPerUnit(unit: LocalUnit, state?: string): number {
+  const u = ACRES_PER_UNIT[unit];
+  return (state && u.byState?.[state]) || u.base;
 }
 
-/** H3 resolution for weather cells and zones (res 7 is about 5 km²). */
-export const H3_WEATHER_RES = 7;
+export function acresToLocal(acres: number, unit: LocalUnit, state?: string): number {
+  return acres / acresPerUnit(unit, state);
+}
+
+export function localToAcres(value: number, unit: LocalUnit, state?: string): number {
+  return value * acresPerUnit(unit, state);
+}
+
+// ---------------------------------------------------------------- plot geometry
+
+export const SQ_M_PER_ACRE = 4046.8564224;
+/** H3 resolution for weather cells and zones (about 5 km²). */
+export const H3_RES = 7;
+export const GEOHASH_PRECISION = 7;
+export const MIN_PLOT_ACRES = 0.01;
+export const MAX_PLOT_ACRES = 500;
+/** Request locations are stored to 5 decimals (about 1 m). */
+export const COORD_DECIMALS = 5;
+
+function toPolygon(boundary: LatLng[]) {
+  const ring = boundary.map((p) => [p.lng, p.lat]);
+  ring.push([boundary[0]!.lng, boundary[0]!.lat]);
+  return polygon([ring]);
+}
+
+/** Plot area in acres. The boundary is an open ring (first point not repeated). */
+export function areaAcres(boundary: LatLng[]): number {
+  if (boundary.length < 3) return 0;
+  return turfArea(toPolygon(boundary)) / SQ_M_PER_ACRE;
+}
+
+export function centroidOf(boundary: LatLng[]): LatLng {
+  const [lng, lat] = turfCentroid(toPolygon(boundary)).geometry.coordinates as [number, number];
+  return { lat, lng };
+}
+
+export type PlotProblem = 'too_few_points' | 'self_intersecting' | 'too_small' | 'too_large';
+
+/** Checks a boundary before saving (TRD §10.3). Returns the first problem found, or null. */
+export function plotProblem(boundary: LatLng[]): PlotProblem | null {
+  if (boundary.length < 3) return 'too_few_points';
+  if (kinks(toPolygon(boundary)).features.length > 0) return 'self_intersecting';
+  const acres = areaAcres(boundary);
+  if (acres < MIN_PLOT_ACRES) return 'too_small';
+  if (acres > MAX_PLOT_ACRES) return 'too_large';
+  return null;
+}
+
+export function h3CellFor(p: LatLng): string {
+  return latLngToCell(p.lat, p.lng, H3_RES);
+}
+
+export function geohashFor(p: LatLng): string {
+  return ngeohash.encode(p.lat, p.lng, GEOHASH_PRECISION);
+}
+
+export function roundCoord(n: number, decimals = COORD_DECIMALS): number {
+  const f = 10 ** decimals;
+  return Math.round(n * f) / f;
+}
+
+export interface PlotGeometry {
+  areaAcres: number;
+  areaLocal: number;
+  localUnit: LocalUnit;
+  centroid: LatLng;
+  h3Cell: string;
+  geohash: string;
+}
+
+/** Everything a plot document derives from its boundary. Call after `plotProblem` returns null. */
+export function plotGeometry(
+  boundary: LatLng[],
+  state?: string,
+  unit = defaultLocalUnit(state),
+): PlotGeometry {
+  const acres = areaAcres(boundary);
+  const centroid = centroidOf(boundary);
+  return {
+    areaAcres: acres,
+    areaLocal: acresToLocal(acres, unit, state),
+    localUnit: unit,
+    centroid,
+    h3Cell: h3CellFor(centroid),
+    geohash: geohashFor(centroid),
+  };
+}

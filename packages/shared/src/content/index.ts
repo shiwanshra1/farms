@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { i18nText, rupees } from '../primitives';
 import { languageCode } from '../languages';
 import { stateId } from '../geo';
 
@@ -8,10 +9,8 @@ import { stateId } from '../geo';
  * so it costs zero Firestore reads.
  */
 
-/** Text in every supported language; `hi` and `en` are required. */
-export const localized = z
-  .object({ hi: z.string(), en: z.string() })
-  .catchall(z.string());
+/** Text in every supported language; `hi` and `en` are required. Same as `i18nText`. */
+export const localized = i18nText;
 export type Localized = z.infer<typeof localized>;
 
 export const season = z.enum(['kharif', 'rabi', 'zaid']);
@@ -31,7 +30,7 @@ export const soilType = z.enum([
 ]);
 export type SoilType = z.infer<typeof soilType>;
 
-export const waterSource = z.enum(['canal', 'tubewell', 'pond', 'rain_only', 'river', 'drip']);
+export const waterSource = z.enum(['canal', 'tubewell', 'borewell', 'pond', 'rainfed']);
 export type WaterSource = z.infer<typeof waterSource>;
 
 export const tolerance = z.enum(['low', 'medium', 'high']);
@@ -53,7 +52,17 @@ export const cropStage = z.object({
 });
 export type CropStage = z.infer<typeof cropStage>;
 
-export const careTaskKind = z.enum(['weed', 'spray', 'irrigate', 'feed', 'sow', 'transplant', 'harvest', 'inspect', 'protect']);
+export const careTaskKind = z.enum([
+  'weed',
+  'spray',
+  'irrigate',
+  'feed',
+  'sow',
+  'transplant',
+  'harvest',
+  'inspect',
+  'protect',
+]);
 export type CareTaskKind = z.infer<typeof careTaskKind>;
 
 export const careTaskTemplate = z.object({
@@ -93,7 +102,7 @@ export const cropRegionVariant = z.object({
   sowingWindow: monthDayWindow,
   varieties: z.array(z.string()),
   durationDays: z.number().int().positive(),
-  costPerAcrePaise: z.number().int(),
+  costPerAcreRs: rupees,
   typicalYieldQtlPerAcre: z.number(),
   stages: z.array(cropStage),
   careTemplateId: z.string(),
@@ -107,7 +116,17 @@ export const careTemplate = z.object({
 });
 export type CareTemplate = z.infer<typeof careTemplate>;
 
-export const threat = z.enum(['heavy_rain', 'flood', 'hail', 'cyclone', 'frost', 'heatwave', 'dry_spell', 'high_wind', 'pest']);
+export const threat = z.enum([
+  'heavy_rain',
+  'flood',
+  'hail',
+  'cyclone',
+  'frost',
+  'heatwave',
+  'dry_spell',
+  'high_wind',
+  'pest',
+]);
 export type Threat = z.infer<typeof threat>;
 
 /** Local risk calendar per district: when each threat tends to strike. */
