@@ -1,0 +1,72 @@
+export interface Phase1NavItem {
+  id: string;
+  href: string;
+  titleKey: 'dashboard' | 'approvals' | 'farmers';
+  screenId: string;
+}
+
+export interface LaterNavItem {
+  slug: string;
+  titleKey:
+    | 'supportInbox'
+    | 'plotsMap'
+    | 'zonesStaff'
+    | 'cropLibrary'
+    | 'careBuilder'
+    | 'rulesBench'
+    | 'riskCalendars'
+    | 'weatherCentre'
+    | 'broadcasts'
+    | 'templatesVoice'
+    | 'bookingsDispatch'
+    | 'partners'
+    | 'rateCards'
+    | 'setupPipeline'
+    | 'mandiBuyers'
+    | 'schemesDesk'
+    | 'insuranceDesk'
+    | 'privacyOperations'
+    | 'translations'
+    | 'cropDoctor'
+    | 'settingsAudit';
+  screenId: string;
+  phase: 'phase2' | 'phase3' | 'later';
+}
+
+export const PHASE1_NAV_ITEMS: readonly Phase1NavItem[] = [
+  { id: 'dashboard', href: '/dashboard', titleKey: 'dashboard', screenId: 'C02' },
+  { id: 'approvals', href: '/approvals', titleKey: 'approvals', screenId: 'C03' },
+  { id: 'farmers', href: '/farmers', titleKey: 'farmers', screenId: 'C05' },
+];
+
+/**
+ * Every later-phase console page from PRD §4A ("Everything else stays visible
+ * in the interface as Coming soon") + §7 settings & audit log.
+ */
+export const LATER_NAV_ITEMS: readonly LaterNavItem[] = [
+  { slug: 'support-inbox', titleKey: 'supportInbox', screenId: 'C04', phase: 'phase2' },
+  { slug: 'plots-map', titleKey: 'plotsMap', screenId: 'C07', phase: 'phase2' },
+  { slug: 'zones-staff', titleKey: 'zonesStaff', screenId: 'C08', phase: 'phase2' },
+  { slug: 'crop-library', titleKey: 'cropLibrary', screenId: 'C09', phase: 'phase2' },
+  { slug: 'care-builder', titleKey: 'careBuilder', screenId: 'C10', phase: 'phase2' },
+  { slug: 'rules-bench', titleKey: 'rulesBench', screenId: 'C11', phase: 'phase2' },
+  { slug: 'risk-calendars', titleKey: 'riskCalendars', screenId: 'C12', phase: 'phase2' },
+  { slug: 'weather-centre', titleKey: 'weatherCentre', screenId: 'C13', phase: 'phase2' },
+  { slug: 'broadcasts', titleKey: 'broadcasts', screenId: 'C14', phase: 'phase2' },
+  { slug: 'templates-voice', titleKey: 'templatesVoice', screenId: 'C15', phase: 'phase2' },
+  { slug: 'bookings-dispatch', titleKey: 'bookingsDispatch', screenId: 'C16', phase: 'phase3' },
+  { slug: 'partners', titleKey: 'partners', screenId: 'C17', phase: 'phase3' },
+  { slug: 'rate-cards', titleKey: 'rateCards', screenId: 'C18', phase: 'phase3' },
+  { slug: 'setup-pipeline', titleKey: 'setupPipeline', screenId: 'C19', phase: 'phase3' },
+  { slug: 'mandi-buyers', titleKey: 'mandiBuyers', screenId: 'C20', phase: 'phase3' },
+  { slug: 'schemes-desk', titleKey: 'schemesDesk', screenId: 'C21', phase: 'phase3' },
+  { slug: 'insurance-desk', titleKey: 'insuranceDesk', screenId: 'C22', phase: 'phase3' },
+  { slug: 'privacy-operations', titleKey: 'privacyOperations', screenId: 'C23', phase: 'phase2' },
+  { slug: 'translations', titleKey: 'translations', screenId: 'C24', phase: 'phase2' },
+  { slug: 'settings-audit', titleKey: 'settingsAudit', screenId: 'C25', phase: 'phase2' },
+  { slug: 'crop-doctor', titleKey: 'cropDoctor', screenId: 'C26', phase: 'later' },
+];
+
+export function findLaterNavItem(slug: string): LaterNavItem | undefined {
+  return LATER_NAV_ITEMS.find((item) => item.slug === slug);
+}
