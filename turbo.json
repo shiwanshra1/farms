@@ -13,7 +13,6 @@
     "test": {
       "dependsOn": ["^typecheck"]
     },
-    "lint": {},
     "dev": {
       "cache": false,
       "persistent": true

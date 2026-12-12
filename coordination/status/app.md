@@ -5,7 +5,8 @@ Only the app agent edits this file.
 ## Steps
 (Tick a step here only when every acceptance criterion passes. Write how you verified each one.)
 
-- [ ] S0b
+- [x] S0b — ESLint 10 + typescript-eslint flat config (`eslint.config.mjs`), Prettier `endOfLine: auto`, root scripts from AGENTS.md (unbuilt ones print which step wires them).
+  Verified 12 Dec: `pnpm lint` clean over 33 files and flags a probe `any`; typecheck passes in all 4 packages; 13/13 tests pass; `pnpm dev:api`/`seed` print their placeholder; `pnpm check:lane` passes (founder-check warnings only for root files).
 - [ ] S1
 - [ ] A1
 - [ ] S2
