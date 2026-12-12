@@ -88,6 +88,15 @@ export default function DevHome() {
             </Text>
           ) : null}
         </View>
+        <Link href="/farm" asChild>
+          <Pressable
+            testID="open-farm"
+            accessibilityRole="button"
+            className="min-h-tap items-center justify-center rounded-pill bg-primary px-6"
+          >
+            <Text className="font-bold text-body text-ink-inverse">{t('tabs.farm')}</Text>
+          </Pressable>
+        </Link>
         <Link href="/dev/kitchen-sink" asChild>
           <Pressable
             testID="open-kitchen-sink"

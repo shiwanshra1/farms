@@ -1,11 +1,13 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
+import { router } from 'expo-router';
 import LandScreen from '../land';
 import { I18nProvider } from '@/i18n/context';
 import { loadDrafts } from '@/features/plots/drafts';
 
-jest.mock('expo-router', () => ({ router: { replace: jest.fn(), push: jest.fn() } }));
+let mockParams: Record<string, string> = {};
+jest.mock('expo-router', () => ({ router: { replace: jest.fn(), push: jest.fn() }, useLocalSearchParams: () => mockParams }));
 jest.mock('@/features/auth/session', () => ({ useSession: () => ({ status: 'signedIn', user: { uid: 'u1' } }) }));
 jest.mock('@/features/auth/api', () => ({ currentFarmerId: jest.fn(async () => 'f1') }));
 jest.mock('@/features/profile/api', () => ({ farmerState: jest.fn(async () => 'UP') }));
@@ -54,6 +56,7 @@ async function open() {
 const tapMap = (lngLat: [number, number]) => fireEvent.press(screen.getByTestId('land-map'), { nativeEvent: { lngLat } });
 
 beforeEach(async () => {
+  mockParams = {};
   await AsyncStorage.clear();
   jest.clearAllMocks();
 });
@@ -110,5 +113,15 @@ describe('F05 Mark land screen', () => {
     await fireEvent.press(screen.getByTestId('land-save'));
     expect(await loadDrafts('u1')).toEqual([expect.objectContaining({ mode: 'walk', boundary: expect.any(Array) })]);
     expect((await loadDrafts('u1'))[0]!.boundary).toHaveLength(4);
+  });
+
+  it('from My Farm: names the plot after the saved ones; Next goes to soil and water only', async () => {
+    mockParams = { add: '1', count: '2' };
+    await open();
+    for (const c of corners) await tapMap(c);
+    await fireEvent.press(screen.getByTestId('land-save'));
+    expect((await loadDrafts('u1'))[0]!.name).toBe('Field 3');
+    await fireEvent.press(screen.getByTestId('land-next'));
+    expect(router.replace).toHaveBeenCalledWith({ pathname: '/onboarding/farm', params: { add: '1' } });
   });
 });

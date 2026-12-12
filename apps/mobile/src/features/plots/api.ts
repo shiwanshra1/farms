@@ -1,8 +1,61 @@
-import { collection, getDocs, limit, query } from '@react-native-firebase/firestore';
-import { path } from '@anvaddya/shared';
+import { collection, doc, getDocs, limit, query, serverTimestamp, updateDoc, where } from '@react-native-firebase/firestore';
+import { historyEntry, path, plot, type SoilType, type WaterSource } from '@anvaddya/shared';
 import { firestore } from '@/lib/firebase';
 
 /** 1 read (limit 1): does this farmer have any saved plot? Used once per device. */
 export async function hasSavedPlots(farmerId: string): Promise<boolean> {
   return !(await getDocs(query(collection(firestore(), path.plots(farmerId)), limit(1)))).empty;
+}
+
+const plotFields = plot.omit({ createdAt: true, updatedAt: true });
+export type SavedPlot = ReturnType<typeof plotFields.parse> & { id: string };
+const historyFields = historyEntry.omit({ createdAt: true, updatedAt: true });
+export type SavedHistory = ReturnType<typeof historyFields.parse>;
+
+/** F13: one read per plot (a farmer has a few). Served from the phone's cache when offline. */
+export async function loadPlots(farmerId: string): Promise<SavedPlot[]> {
+  const snap = await getDocs(collection(firestore(), path.plots(farmerId)));
+  return snap.docs.flatMap((d) => {
+    const p = plotFields.safeParse(d.data());
+    return p.success ? [{ ...p.data, id: d.id }] : [];
+  });
+}
+
+/** F14: the plot's past seasons, one read per entry (two from F08, more later). */
+export async function loadHistory(farmerId: string, plotId: string): Promise<SavedHistory[]> {
+  const snap = await getDocs(query(collection(firestore(), path.history(farmerId)), where('plotId', '==', plotId)));
+  return snap.docs
+    .flatMap((d) => {
+      const h = historyFields.safeParse(d.data());
+      return h.success ? [h.data] : [];
+    })
+    .sort((a, b) => b.year - a.year);
+}
+
+/** Running crops by plot: one query for all plots, one read per active crop plan. */
+export async function activeCropsByPlot(farmerId: string): Promise<Record<string, string[]>> {
+  const snap = await getDocs(query(collection(firestore(), path.cropPlans(farmerId)), where('status', '==', 'active')));
+  const out: Record<string, string[]> = {};
+  for (const d of snap.docs) {
+    const { plotId, cropId } = d.data() as { plotId?: unknown; cropId?: unknown };
+    if (typeof plotId === 'string' && typeof cropId === 'string') (out[plotId] ??= []).push(cropId);
+  }
+  return out;
+}
+
+export interface SoilWater {
+  soilType: SoilType;
+  waterSources: WaterSource[];
+  floodProne: boolean;
+}
+
+/** F14 Edit soil/water: 1 write; queued by Firestore when offline. The farmer's own answer. */
+export function saveSoilWater(farmerId: string, plotId: string, v: SoilWater): Promise<void> {
+  return updateDoc(doc(firestore(), path.plot(farmerId, plotId)), {
+    soilType: v.soilType,
+    soilSource: 'farmer',
+    waterSources: v.waterSources,
+    floodProne: v.floodProne,
+    updatedAt: serverTimestamp(),
+  });
 }

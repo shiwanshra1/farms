@@ -13,12 +13,13 @@ export async function farmerInfo(farmerId: string): Promise<FarmerInfo | null> {
 export interface FarmWrite {
   plots: { id: string; data: ReturnType<typeof plotDoc> }[];
   history: ReturnType<typeof historyDocs>;
-  channels: Channel[];
+  /** Left out when plots are added later: the farmer's channels stay as they are. */
+  channels?: Channel[];
 }
 
 /**
- * Writes every plot, the history entries and the alert channels in one batch: plots + history +
- * 1 writes. Firestore applies it to the phone's cache at once and sends it when online, so this
+ * Writes every plot, the history entries and the alert channels in one batch: plots + history
+ * (+ 1 for channels) writes. Firestore applies it to the phone's cache at once and sends it when online, so this
  * works offline. Resolves `queued` if the server has not confirmed within `waitMs`; the returned
  * `synced` promise settles when it does.
  */
@@ -28,7 +29,7 @@ export function saveFarm(farmerId: string, w: FarmWrite, waitMs = 2500): { synce
   const meta = { createdAt: serverTimestamp(), updatedAt: serverTimestamp() };
   for (const p of w.plots) batch.set(doc(db, path.plot(farmerId, p.id)), { ...p.data, ...meta });
   for (const h of w.history) batch.set(doc(db, `${path.history(farmerId)}/${h.id}`), { ...h.data, ...meta });
-  batch.update(doc(db, path.farmer(farmerId)), { channels: w.channels, updatedAt: serverTimestamp() });
+  if (w.channels) batch.update(doc(db, path.farmer(farmerId)), { channels: w.channels, updatedAt: serverTimestamp() });
   const synced = batch.commit();
   const settled = Promise.race([
     synced.then(() => 'synced' as const),

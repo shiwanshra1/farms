@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { fallbackChain } from '@anvaddya/i18n';
 import { HISTORY_PROBLEMS, waterSource, type Channel, type Crop, type District, type SoilType } from '@anvaddya/shared';
@@ -49,6 +49,8 @@ const istToday = () => new Date(Date.now() + 5.5 * 3600_000).toISOString().slice
  */
 export default function FarmScreen() {
   const { t, lang } = useT();
+  // Plots added later from My Farm: no alerts step, and the alert channels stay as they are.
+  const adding = useLocalSearchParams<{ add?: string }>().add === '1';
   const session = useSession();
   const user = session.status === 'signedIn' ? session.user : null;
   const uid = user?.uid ?? null;
@@ -131,13 +133,15 @@ export default function FarmScreen() {
   const soilName = (s: SoilType) => t(`farm.soil_${s}`);
   const header = t('farm.plotOf', { n: index + 1, total: data.drafts.length, name: draft.name });
 
-  const nextPlotOrAlerts = () => {
+  /** `latest`: answers changed in the same tap (Skip), which state does not show yet. */
+  const nextPlotOrAlerts = (latest: PlotAnswers[] = answers) => {
     setProblem(null);
     if (index + 1 < data.drafts.length) {
       setIndex(index + 1);
       setShowOthers(!data.guess);
       setStage('soil');
-    } else setStage('alerts');
+    } else if (adding) void finish(latest);
+    else setStage('alerts');
   };
 
   const pickSoil = (soil: SoilType, source: PlotAnswers['soilSource']) => {
@@ -145,7 +149,7 @@ export default function FarmScreen() {
     setStage('water');
   };
 
-  const finish = async () => {
+  const finish = async (all: PlotAnswers[] = answers) => {
     if (!channels.length) return setProblem(t('farm.channelNeedOne'));
     if (!uid) return;
     setSaving(true);
@@ -153,10 +157,10 @@ export default function FarmScreen() {
     try {
       const plots = data.drafts.map((d, i) => ({
         id: d.id,
-        data: { ...plotDoc(d, answers[i]!, data.farmer, data.districts), ...(floodProne[i] ? { floodProne: true } : {}) },
+        data: { ...plotDoc(d, all[i]!, data.farmer, data.districts), ...(floodProne[i] ? { floodProne: true } : {}) },
       }));
-      const history = data.drafts.flatMap((d, i) => historyDocs(d.id, answers[i]!.history));
-      const { synced, settled } = saveFarm(data.farmerId, { plots, history, channels });
+      const history = data.drafts.flatMap((d, i) => historyDocs(d.id, all[i]!.history));
+      const { synced, settled } = saveFarm(data.farmerId, { plots, history, ...(adding ? {} : { channels }) });
       // The drafts stay until the server confirms, so nothing is lost if the write is refused.
       synced.then(() => clearDrafts(uid)).catch(() => undefined);
       const how = await settled;
@@ -165,7 +169,7 @@ export default function FarmScreen() {
         setNotice(t('farm.savedOffline'));
         await new Promise((r) => setTimeout(r, 1500));
       }
-      router.replace('/');
+      router.replace(adding ? '/farm' : '/');
     } catch {
       setProblem(t('farm.saveFailed'));
     } finally {
@@ -318,15 +322,23 @@ export default function FarmScreen() {
               </View>
             ))}
             <View className="gap-3">
-              <BigButton testID="history-save" label={t('common.save')} icon="content-save" onPress={nextPlotOrAlerts} />
+              {adding && problem ? (
+                <AppText tone="danger" testID="farm-problem">
+                  {problem}
+                </AppText>
+              ) : null}
+              {adding && notice ? <AppText testID="farm-notice">{notice}</AppText> : null}
+              <BigButton testID="history-save" label={t('common.save')} icon="content-save" loading={saving} disabled={saving} onPress={() => nextPlotOrAlerts()} />
               <BigButton
                 testID="history-skip"
                 label={t('common.skip')}
                 icon="skip-next"
                 variant="secondary"
                 onPress={() => {
-                  setA({ history: a.history.map((h) => ({ ...h, cropId: '' })) });
-                  nextPlotOrAlerts();
+                  const cleared = { ...a, history: a.history.map((h) => ({ ...h, cropId: '' })) };
+                  const all = answers.map((x, i) => (i === index ? cleared : x));
+                  setAnswers(all);
+                  nextPlotOrAlerts(all);
                 }}
               />
             </View>
@@ -361,7 +373,7 @@ export default function FarmScreen() {
               </AppText>
             ) : null}
             {notice ? <AppText testID="farm-notice">{notice}</AppText> : null}
-            <BigButton testID="farm-finish" label={saving ? t('farm.saving') : t('onboarding.finish')} icon="check-circle" loading={saving} disabled={saving} onPress={finish} />
+            <BigButton testID="farm-finish" label={saving ? t('farm.saving') : t('onboarding.finish')} icon="check-circle" loading={saving} disabled={saving} onPress={() => void finish()} />
           </>
         ) : null}
       </ScrollView>

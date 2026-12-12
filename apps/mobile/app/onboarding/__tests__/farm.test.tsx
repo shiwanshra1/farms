@@ -8,7 +8,8 @@ import { checkPlot } from '@/features/plots/draw';
 import { isFarmDone } from '@/features/onboarding/storage';
 import { saveFarm } from '@/features/farm/api';
 
-jest.mock('expo-router', () => ({ router: { replace: jest.fn(), push: jest.fn() } }));
+let mockParams: Record<string, string> = {};
+jest.mock('expo-router', () => ({ router: { replace: jest.fn(), push: jest.fn() }, useLocalSearchParams: () => mockParams }));
 jest.mock('@/features/auth/session', () => ({ useSession: () => ({ status: 'signedIn', user: { uid: 'u1' } }) }));
 jest.mock('@/features/auth/api', () => ({ currentFarmerId: jest.fn(async () => 'f1') }));
 jest.mock('@/features/content/api', () => {
@@ -47,6 +48,7 @@ async function open() {
 const press = (id: string) => fireEvent.press(screen.getByTestId(id));
 
 beforeEach(async () => {
+  mockParams = {};
   await AsyncStorage.clear();
   jest.clearAllMocks();
   mockSettle = 'synced';
@@ -122,5 +124,24 @@ describe('F06–F09 farm screen', () => {
     expect(await screen.findByTestId('farm-notice')).toHaveTextContent(/^Saved on your phone/);
     expect((saveFarm as jest.Mock).mock.calls[0][1].plots[0].data).toMatchObject({ soilType: 'unknown', waterSources: ['pond'] });
     expect(await isFarmDone('u1')).toBe(true);
+  });
+
+  it('adding a plot from My Farm: no alerts step, channels untouched, back to My Farm', async () => {
+    mockParams = { add: '1' };
+    await draft('p3', 'Field 3', 0);
+    await open();
+    await press('soil-yes');
+    await press('water-borewell');
+    await press('water-next');
+    // A crop picked, then Skip: nothing is saved for history.
+    await press('season-0-crop-wheat');
+    await press('history-skip');
+    expect(saveFarm).toHaveBeenCalledTimes(1);
+    const w = (saveFarm as jest.Mock).mock.calls[0][1];
+    expect(w).not.toHaveProperty('channels');
+    expect(w.history).toEqual([]);
+    expect(w.plots[0]).toMatchObject({ id: 'p3', data: { waterSources: ['borewell'] } });
+    expect(screen.queryByTestId('channel-app')).toBeNull();
+    expect(router.replace).toHaveBeenCalledWith('/farm');
   });
 });

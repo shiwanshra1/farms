@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Location from 'expo-location';
 import { Camera, GeoJSONSource, Layer, Map } from '@maplibre/maplibre-react-native';
@@ -27,6 +27,10 @@ const LOCATE_TIMEOUT_MS = 15_000;
  */
 export default function LandScreen() {
   const { t } = useT();
+  // From My Farm (F13 Add plot): name after the saved plots, then soil and water only.
+  const params = useLocalSearchParams<{ add?: string; count?: string }>();
+  const adding = params.add === '1';
+  const savedBefore = Number(params.count ?? 0) || 0;
   const session = useSession();
   const user = session.status === 'signedIn' ? session.user : null;
   const uid = user?.uid ?? null;
@@ -65,7 +69,7 @@ export default function LandScreen() {
   useEffect(() => () => watch.current?.remove(), []);
 
   const area = liveArea(points, stateId);
-  const defaultName = t('land.defaultName', { n: saved.length + 1 });
+  const defaultName = t('land.defaultName', { n: savedBefore + saved.length + 1 });
 
   const centerOnMe = useCallback(async () => {
     setNotice(null);
@@ -225,7 +229,7 @@ export default function LandScreen() {
             <AppText testID="land-saved-count" tone="success">
               {t('land.savedCount', { count: saved.length })}
             </AppText>
-            <BigButton testID="land-next" label={t('land.next')} icon="arrow-right" onPress={() => router.replace('/')} />
+            <BigButton testID="land-next" label={t('land.next')} icon="arrow-right" onPress={() => router.replace(adding ? { pathname: '/onboarding/farm', params: { add: '1' } } : '/')} />
           </>
         ) : null}
       </ScrollView>
