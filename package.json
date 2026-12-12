@@ -7,7 +7,7 @@
   },
   "scripts": {
     "dev": "pnpm -r --parallel run dev",
-    "dev:mobile": "node -e \"console.log('dev:mobile: not set up yet, comes in step A1')\"",
+    "dev:mobile": "pnpm --filter @anvaddya/mobile dev",
     "dev:console": "node -e \"console.log('dev:console: not set up yet, comes in step C3')\"",
     "dev:api": "node -e \"console.log('dev:api: not set up yet, comes in step B1')\"",
     "emulators": "node -e \"console.log('emulators: not set up yet, comes in step S2')\"",
