@@ -1,0 +1,211 @@
+/**
+ * Anvaddya Farms — Tailwind CSS v4 theme for the admin console (apps/console).
+ * Brand tokens mirror packages/tokens/src/{colors,typography,layout}.ts with
+ * dense console typography and shadcn/ui semantic CSS variables.
+ */
+
+:root {
+  --background: #fbf7ee;
+  --foreground: #2a211a;
+
+  --card: #ffffff;
+  --card-foreground: #2a211a;
+
+  --popover: #ffffff;
+  --popover-foreground: #2a211a;
+
+  --primary: #3b712d;
+  --primary-foreground: #ffffff;
+
+  --secondary: #f5eedf;
+  --secondary-foreground: #2a211a;
+
+  --muted: #fffdf8;
+  --muted-foreground: #6e5641;
+
+  --accent: #f1f7ee;
+  --accent-foreground: #274820;
+
+  --destructive: #b32d21;
+  --destructive-foreground: #ffffff;
+
+  --border: #ebe0c8;
+  --input: #dccdbe;
+  --ring: #3b712d;
+  --radius: 12px;
+
+  --sidebar: #fffdf8;
+  --sidebar-foreground: #2a211a;
+  --sidebar-primary: #3b712d;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f1f7ee;
+  --sidebar-accent-foreground: #274820;
+  --sidebar-border: #ebe0c8;
+  --sidebar-ring: #3b712d;
+
+  --chart-1: #3b712d;
+  --chart-2: #2b74ae;
+  --chart-3: #e3a615;
+  --chart-4: #8a6d52;
+  --chart-5: #6ba757;
+}
+
+@theme {
+  /* Leaf green (primary) */
+  --color-leaf-50: #f1f7ee;
+  --color-leaf-100: #ddedd5;
+  --color-leaf-200: #bcdaae;
+  --color-leaf-300: #93c27f;
+  --color-leaf-400: #6ba757;
+  --color-leaf-500: #4c8c3a;
+  --color-leaf-600: #3b712d;
+  --color-leaf-700: #2f5a25;
+  --color-leaf-800: #274820;
+  --color-leaf-900: #1f3a1b;
+  --color-leaf-950: #0f2010;
+
+  /* Warm cream (canvas & surfaces) */
+  --color-cream-50: #fffdf8;
+  --color-cream-100: #fbf7ee;
+  --color-cream-200: #f5eedf;
+  --color-cream-300: #ebe0c8;
+  --color-cream-400: #ddcca8;
+
+  /* Soil brown (ink & borders) */
+  --color-soil-100: #efe7de;
+  --color-soil-200: #dccdbe;
+  --color-soil-300: #c9b29a;
+  --color-soil-400: #a88b6e;
+  --color-soil-500: #8a6d52;
+  --color-soil-600: #6e5641;
+  --color-soil-700: #574433;
+  --color-soil-800: #3f3226;
+  --color-soil-900: #2a211a;
+
+  /* Turmeric (to-dos & pending states) */
+  --color-turmeric-50: #fff8e1;
+  --color-turmeric-100: #ffedb3;
+  --color-turmeric-200: #ffe083;
+  --color-turmeric-300: #fcd35a;
+  --color-turmeric-400: #f5be2a;
+  --color-turmeric-500: #e3a615;
+  --color-turmeric-600: #c08a0c;
+  --color-turmeric-700: #946a0b;
+
+  /* Sky blue (weather) */
+  --color-sky-50: #eef6fc;
+  --color-sky-100: #d6eaf8;
+  --color-sky-200: #b3d8f2;
+  --color-sky-300: #8cc3ea;
+  --color-sky-400: #5ea8de;
+  --color-sky-500: #3b8fd0;
+  --color-sky-600: #2b74ae;
+  --color-sky-700: #235d8b;
+  --color-sky-800: #1c4a6e;
+  --color-sky-900: #14354f;
+
+  /* Danger (red only for real danger) */
+  --color-danger-50: #fdeeec;
+  --color-danger-100: #fad5d0;
+  --color-danger-500: #d33a2c;
+  --color-danger-600: #b32d21;
+  --color-danger-700: #8e2419;
+
+  /* Semantic roles matching packages/tokens/src/colors.ts */
+  --color-surface: #ffffff;
+  --color-surface-muted: #fffdf8;
+  --color-surface-sunken: #f5eedf;
+  --color-border-strong: #dccdbe;
+
+  --color-ink: #2a211a;
+  --color-ink-muted: #6e5641;
+  --color-ink-subtle: #a88b6e;
+  --color-ink-inverse: #ffffff;
+
+  --color-primary-pressed: #2f5a25;
+  --color-primary-soft: #f1f7ee;
+  --color-primary-fg: #ffffff;
+
+  --color-todo: #f5be2a;
+  --color-todo-soft: #fff8e1;
+  --color-todo-fg: #2a211a;
+
+  --color-weather: #2b74ae;
+  --color-weather-soft: #eef6fc;
+  --color-weather-fg: #ffffff;
+
+  --color-danger: #b32d21;
+  --color-danger-soft: #fdeeec;
+  --color-danger-fg: #ffffff;
+
+  --color-success: #4c8c3a;
+  --color-success-soft: #f1f7ee;
+  --color-success-fg: #ffffff;
+
+  /* Typography — Noto Sans + dense console scale */
+  --font-sans: var(--font-noto-sans), 'Noto Sans', 'Noto Sans Devanagari', system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 13px;
+  --text-sm--line-height: 18px;
+  --text-base: 14px;
+  --text-base--line-height: 20px;
+  --text-lg: 16px;
+  --text-lg--line-height: 24px;
+  --text-xl: 20px;
+  --text-xl--line-height: 28px;
+  --text-2xl: 24px;
+  --text-2xl--line-height: 32px;
+
+  /* Layout, radius, shadows & motion */
+  --spacing-tap: 56px;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-card: 20px;
+  --radius-xl: 24px;
+  --radius-pill: 999px;
+
+  --shadow-card: 0 4px 12px rgba(42, 33, 26, 0.06);
+  --shadow-raised: 0 8px 20px rgba(42, 33, 26, 0.1);
+
+  --ease-anvaddya: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+}
