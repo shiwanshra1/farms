@@ -117,7 +117,7 @@ Navigation: bottom tabs **Aaj (Today) · Mera Khet (My Farm) · Seva (Book help)
 | ID | Screen | Content | Buttons / inputs | Rules |
 |---|---|---|---|---|
 | F01 | Language | Tiles with audio, ordered by device location (state language first) | One tile per language; speaker on each | Saved locally before login; changeable later |
-| F02 | Privacy and consent | Short notice in chosen language with audio; list of purposes | Listen · Read in full · switches for optional purposes (WhatsApp alerts, Research, Offers), all OFF until the farmer turns them on · **I agree** | Cannot continue without agreeing to the core purpose. Writes a consent record (notice version, purposes, language, method=app, timestamp) after login |
+| F02 | Privacy and consent | Short notice in chosen language with audio; list of purposes | Listen · Read in full · switches for optional purposes (WhatsApp alerts ON suggested, Research OFF, Offers OFF) · **I agree** | Cannot continue without agreeing to the core purpose. Writes a consent record (notice version, purposes, language, method=app, timestamp) after login |
 | F03 | Sign in | Two large buttons | **Continue with Google** · **Verify on WhatsApp** | See §6.12 for flows |
 | F04 | About you | Name, state, district, village (searchable list), "I am 18 or older" checkbox | Next | Under-18 cannot proceed |
 | F05 | Mark land | Satellite map centred on GPS | **Use my location · Tap corners · Walk the boundary · Undo point · Clear · Save plot · Add another plot** | Area shown live in acre and the state's local unit. Min 3 points. Walk mode records a GPS point every 5 m or 3 s; accuracy shown. Polygon must not self-intersect |
