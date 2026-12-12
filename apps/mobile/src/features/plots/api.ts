@@ -33,12 +33,17 @@ export async function loadHistory(farmerId: string, plotId: string): Promise<Sav
 }
 
 /** Running crops by plot: one query for all plots, one read per active crop plan. */
-export async function activeCropsByPlot(farmerId: string): Promise<Record<string, string[]>> {
+export interface RunningCrop {
+  planId: string;
+  cropId: string;
+}
+
+export async function activeCropsByPlot(farmerId: string): Promise<Record<string, RunningCrop[]>> {
   const snap = await getDocs(query(collection(firestore(), path.cropPlans(farmerId)), where('status', '==', 'active')));
-  const out: Record<string, string[]> = {};
+  const out: Record<string, RunningCrop[]> = {};
   for (const d of snap.docs) {
     const { plotId, cropId } = d.data() as { plotId?: unknown; cropId?: unknown };
-    if (typeof plotId === 'string' && typeof cropId === 'string') (out[plotId] ??= []).push(cropId);
+    if (typeof plotId === 'string' && typeof cropId === 'string') (out[plotId] ??= []).push({ planId: d.id, cropId });
   }
   return out;
 }

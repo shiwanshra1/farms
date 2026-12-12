@@ -57,7 +57,7 @@ const p2: SavedPlot = { ...p1, id: 'p2', name: 'River field', waterSources: ['ra
 let mockWrite: Promise<void> = Promise.resolve();
 jest.mock('@/features/plots/api', () => ({
   loadPlots: jest.fn(async () => [mockP1, mockP2]),
-  activeCropsByPlot: jest.fn(async () => ({ p2: ['paddy'] })),
+  activeCropsByPlot: jest.fn(async () => ({ p2: [{ planId: 'cp1', cropId: 'paddy' }] })),
   loadHistory: jest.fn(async (_f: string, plotId: string) =>
     plotId === 'p1'
       ? [

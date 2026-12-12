@@ -3,12 +3,12 @@ import type { Crop } from '@anvaddya/shared';
 import { useSession } from '@/features/auth/session';
 import { currentFarmerId } from '@/features/auth/api';
 import { loadContent } from '@/features/content/api';
-import { activeCropsByPlot, loadPlots, type SavedPlot } from './api';
+import { activeCropsByPlot, loadPlots, type RunningCrop, type SavedPlot } from './api';
 
 export interface FarmData {
   farmerId: string;
   plots: SavedPlot[];
-  crops: Record<string, string[]>;
+  crops: Record<string, RunningCrop[]>;
   cropInfo: Crop[];
 }
 
