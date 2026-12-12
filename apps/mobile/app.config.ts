@@ -36,7 +36,12 @@ const config: ExpoConfig = {
       'expo-build-properties',
       {
         // The emulators on 10.0.2.2 speak plain HTTP; only dev builds allow it.
-        android: { usesCleartextTraffic: isDev },
+        android: {
+          usesCleartextTraffic: isDev,
+          // Firebase Android libraries (BoM used by RN Firebase 27.2) are built with Kotlin 2.4;
+          // Expo SDK 58 defaults to 2.2, which cannot read them. 2.3 can.
+          kotlinVersion: '2.3.21',
+        },
       },
     ],
   ],
