@@ -10,6 +10,8 @@ export interface Env {
   /** Secret (PEM; `\n` escapes are accepted). */
   FIREBASE_PRIVATE_KEY?: string;
   FIREBASE_WEB_API_KEY?: string;
+  /** Secret: data.gov.in key for the Agmarknet mandi prices (B9). */
+  DATA_GOV_IN_API_KEY?: string;
   /** Comma-separated console origins for CORS. */
   ALLOWED_ORIGINS?: string;
   /** Local development only (`.dev.vars`): loopback host:port of the emulators. */
