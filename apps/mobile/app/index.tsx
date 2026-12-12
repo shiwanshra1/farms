@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Link } from 'expo-router';
 import { doc, getDocFromServer, serverTimestamp, setDoc } from '@react-native-firebase/firestore';
 import { EMULATOR_HOST, firestore, usingEmulators } from '@/lib/firebase';
 import { t } from '@/i18n';
@@ -63,6 +64,15 @@ export default function DevHome() {
             </Text>
           )}
         </View>
+        <Link href="/dev/kitchen-sink" asChild>
+          <Pressable
+            testID="open-kitchen-sink"
+            accessibilityRole="button"
+            className="min-h-tap items-center justify-center rounded-pill border-2 border-primary px-6"
+          >
+            <Text className="font-bold text-body text-primary">{t('dev.openKitchenSink')}</Text>
+          </Pressable>
+        </Link>
       </View>
     </SafeAreaView>
   );
