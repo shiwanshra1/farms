@@ -1,0 +1,38 @@
+[
+  {
+    "id": "up-ballia",
+    "stateId": "UP",
+    "name": {
+      "hi": "बलिया",
+      "en": "Ballia"
+    },
+    "agroRegionId": "middle-gangetic-up",
+    "defaultLanguage": "hi",
+    "localLandUnit": "bigha",
+    "lgdCode": "PLACEHOLDER — founder to verify"
+  },
+  {
+    "id": "hr-karnal",
+    "stateId": "HR",
+    "name": {
+      "hi": "करनाल",
+      "en": "Karnal"
+    },
+    "agroRegionId": "trans-gangetic-hr",
+    "defaultLanguage": "hi",
+    "localLandUnit": "killa",
+    "lgdCode": "PLACEHOLDER — founder to verify"
+  },
+  {
+    "id": "mh-nagpur",
+    "stateId": "MH",
+    "name": {
+      "hi": "नागपुर",
+      "en": "Nagpur"
+    },
+    "agroRegionId": "vidarbha-mh",
+    "defaultLanguage": "mr",
+    "localLandUnit": "guntha",
+    "lgdCode": "PLACEHOLDER — founder to verify"
+  }
+]

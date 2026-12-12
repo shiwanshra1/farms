@@ -1,0 +1,114 @@
+[
+  {
+    "districtId": "up-ballia",
+    "threat": "flood",
+    "window": { "from": "07-15", "to": "09-20" },
+    "annualProbability": 0.5,
+    "source": "public_data",
+    "_placeholderNote": "PLACEHOLDER — founder to verify Ballia Ganga/Ghaghara flood window"
+  },
+  {
+    "districtId": "up-ballia",
+    "threat": "heavy_rain",
+    "window": { "from": "07-01", "to": "09-15" },
+    "annualProbability": 0.65,
+    "source": "public_data",
+    "_placeholderNote": "PLACEHOLDER — founder to verify"
+  },
+  {
+    "districtId": "up-ballia",
+    "threat": "heatwave",
+    "window": { "from": "04-15", "to": "06-10" },
+    "annualProbability": 0.6,
+    "source": "public_data",
+    "_placeholderNote": "PLACEHOLDER — founder to verify"
+  },
+  {
+    "districtId": "up-ballia",
+    "threat": "frost",
+    "window": { "from": "12-20", "to": "01-25" },
+    "annualProbability": 0.25,
+    "source": "public_data",
+    "_placeholderNote": "PLACEHOLDER — founder to verify"
+  },
+  {
+    "districtId": "up-ballia",
+    "threat": "hail",
+    "window": { "from": "02-15", "to": "04-10" },
+    "annualProbability": 0.2,
+    "source": "public_data",
+    "_placeholderNote": "PLACEHOLDER — founder to verify"
+  },
+  {
+    "districtId": "hr-karnal",
+    "threat": "heatwave",
+    "window": { "from": "04-15", "to": "06-15" },
+    "annualProbability": 0.7,
+    "source": "public_data",
+    "_placeholderNote": "PLACEHOLDER — founder to verify"
+  },
+  {
+    "districtId": "hr-karnal",
+    "threat": "frost",
+    "window": { "from": "12-15", "to": "01-31" },
+    "annualProbability": 0.4,
+    "source": "public_data",
+    "_placeholderNote": "PLACEHOLDER — founder to verify"
+  },
+  {
+    "districtId": "hr-karnal",
+    "threat": "hail",
+    "window": { "from": "02-20", "to": "04-15" },
+    "annualProbability": 0.25,
+    "source": "public_data",
+    "_placeholderNote": "PLACEHOLDER — founder to verify"
+  },
+  {
+    "districtId": "hr-karnal",
+    "threat": "heavy_rain",
+    "window": { "from": "07-10", "to": "09-10" },
+    "annualProbability": 0.45,
+    "source": "public_data",
+    "_placeholderNote": "PLACEHOLDER — founder to verify"
+  },
+  {
+    "districtId": "hr-karnal",
+    "threat": "high_wind",
+    "window": { "from": "03-15", "to": "05-15" },
+    "annualProbability": 0.35,
+    "source": "public_data",
+    "_placeholderNote": "PLACEHOLDER — founder to verify"
+  },
+  {
+    "districtId": "mh-nagpur",
+    "threat": "dry_spell",
+    "window": { "from": "07-01", "to": "09-15" },
+    "annualProbability": 0.4,
+    "source": "public_data",
+    "_placeholderNote": "PLACEHOLDER — founder to verify Vidarbha dry-spell risk"
+  },
+  {
+    "districtId": "mh-nagpur",
+    "threat": "heatwave",
+    "window": { "from": "03-25", "to": "05-31" },
+    "annualProbability": 0.75,
+    "source": "public_data",
+    "_placeholderNote": "PLACEHOLDER — founder to verify"
+  },
+  {
+    "districtId": "mh-nagpur",
+    "threat": "heavy_rain",
+    "window": { "from": "07-01", "to": "09-15" },
+    "annualProbability": 0.5,
+    "source": "public_data",
+    "_placeholderNote": "PLACEHOLDER — founder to verify"
+  },
+  {
+    "districtId": "mh-nagpur",
+    "threat": "hail",
+    "window": { "from": "02-01", "to": "04-15" },
+    "annualProbability": 0.3,
+    "source": "public_data",
+    "_placeholderNote": "PLACEHOLDER — founder to verify"
+  }
+]

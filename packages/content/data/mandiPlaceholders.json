@@ -1,0 +1,45 @@
+{
+  "_placeholderNote": "PLACEHOLDER — founder to verify mandi medians (Rs/quintal) until B9 data.gov.in import is live",
+  "mandis": [
+    {
+      "id": "up-ballia-mandi",
+      "districtId": "up-ballia",
+      "stateId": "UP",
+      "name": { "hi": "बलिया कृषि मंडी (अनुमानित)", "en": "Ballia APMC Mandi (PLACEHOLDER)" }
+    },
+    {
+      "id": "hr-karnal-mandi",
+      "districtId": "hr-karnal",
+      "stateId": "HR",
+      "name": { "hi": "करनाल अनाज मंडी (अनुमानित)", "en": "Karnal Grain Mandi (PLACEHOLDER)" }
+    },
+    {
+      "id": "mh-nagpur-mandi",
+      "districtId": "mh-nagpur",
+      "stateId": "MH",
+      "name": { "hi": "नागपुर कलमना मंडी (अनुमानित)", "en": "Nagpur Kalamna Mandi (PLACEHOLDER)" }
+    }
+  ],
+  "medianRsPerQtlByCrop": {
+    "wheat": 2425,
+    "paddy": 2300,
+    "maize": 2225,
+    "mustard": 5650,
+    "sugarcane": 340,
+    "cotton": 7121,
+    "soybean": 4892,
+    "chana": 5440,
+    "arhar": 7550,
+    "moong": 8682,
+    "bajra": 2625,
+    "jowar": 3371,
+    "groundnut": 6783,
+    "potato": 1400,
+    "onion": 2100,
+    "tomato": 1800,
+    "ginger": 6500,
+    "tea": 18000,
+    "pineapple": 2800,
+    "orange": 4200
+  }
+}

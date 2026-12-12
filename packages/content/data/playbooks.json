@@ -1,0 +1,142 @@
+[
+  {
+    "id": "pb-heavy-rain",
+    "threat": "heavy_rain",
+    "stageKeys": ["germination", "vegetative", "flowering", "maturity"],
+    "_placeholderNote": "PLACEHOLDER — founder and agronomist to verify protection steps",
+    "steps": [
+      {
+        "hi": "खेत की मेड़ के निचले हिस्से से पानी निकलने की नाली पहले ही साफ कर दें।",
+        "en": "Clear field drainage channels at the lowest bund edge before rain arrives."
+      },
+      {
+        "hi": "भारी बारिश से 24 घंटे पहले व बाद में कोई भी छिड़काव या खाद न डालें।",
+        "en": "Postpone spraying and top-dressing 24 hours before and after heavy rain."
+      },
+      {
+        "hi": "यदि फसल पक चुकी है तो कटाई करके ऊँची व ढकी जगह पर सुरक्षित रखें।",
+        "en": "If the crop is mature, harvest early and store under raised, waterproof cover."
+      }
+    ]
+  },
+  {
+    "id": "pb-flood",
+    "threat": "flood",
+    "stageKeys": ["germination", "vegetative", "flowering", "maturity"],
+    "_placeholderNote": "PLACEHOLDER — founder and agronomist to verify protection steps",
+    "steps": [
+      {
+        "hi": "नदी या नाले के किनारे वाले खेत से कटी हुई उपज और औज़ार तुरंत ऊँचे स्थान पर ले जाएँ।",
+        "en": "Move harvested produce, seeds, and tools from low-lying plots to higher ground."
+      },
+      {
+        "hi": "खेत में जलभराव 48 घंटे से अधिक रहे तो निकासी नाली खोलकर पानी बाहर निकालें।",
+        "en": "Open surface drains to prevent standing water for more than 48 hours."
+      },
+      {
+        "hi": "बाढ़ से नुकसान होने पर 72 घंटे के भीतर फसल बीमा (PMFBY) क्लेम सहायता के लिए अनुरोध भेजें।",
+        "en": "If flood damage occurs, raise a crop insurance claim request within 72 hours."
+      }
+    ]
+  },
+  {
+    "id": "pb-dry-spell",
+    "threat": "dry_spell",
+    "stageKeys": ["germination", "vegetative", "flowering", "fruiting"],
+    "_placeholderNote": "PLACEHOLDER — founder and agronomist to verify protection steps",
+    "steps": [
+      {
+        "hi": "सिंचाई उपलब्ध हो तो सुबह या शाम के समय हल्की जीवन-रक्षक सिंचाई करें।",
+        "en": "Apply light life-saving irrigation during early morning or evening if water is available."
+      },
+      {
+        "hi": "मिट्टी की नमी बचाने के लिए कतारों के बीच सूखी घास या फसल अवशेष की मल्च बिछाएँ।",
+        "en": "Spread dry straw or crop residue mulch between rows to conserve soil moisture."
+      },
+      {
+        "hi": "सूखे के तनाव में यूरिया की अधिक मात्रा न डालें; नमी लौटने पर ही खाद दें।",
+        "en": "Avoid heavy nitrogen top-dressing during dry stress; wait until moisture recovers."
+      }
+    ]
+  },
+  {
+    "id": "pb-heatwave",
+    "threat": "heatwave",
+    "stageKeys": ["flowering", "fruiting", "grain_fill"],
+    "_placeholderNote": "PLACEHOLDER — founder and agronomist to verify protection steps",
+    "steps": [
+      {
+        "hi": "लू के दिनों में दोपहर की बजाय शाम या भोर में हल्की सिंचाई करके खेत का तापमान घटाएँ।",
+        "en": "Irrigate lightly at dawn or dusk instead of midday to cool the crop canopy."
+      },
+      {
+        "hi": "सब्ज़ी व फलों के बाग में जड़ों के पास पलवार (मल्चिंग) बढ़ाएँ।",
+        "en": "Add organic mulch around vegetable beds and orchard tree basins."
+      },
+      {
+        "hi": "तेज़ धूप में पत्ते पर रासायनिक छिड़काव न करें ताकि झुलसा न लगे।",
+        "en": "Avoid foliar chemical sprays during peak afternoon heat to prevent leaf scorch."
+      }
+    ]
+  },
+  {
+    "id": "pb-frost",
+    "threat": "frost",
+    "stageKeys": ["vegetative", "flowering", "fruiting"],
+    "_placeholderNote": "PLACEHOLDER — founder and agronomist to verify protection steps",
+    "steps": [
+      {
+        "hi": "पाला पड़ने की रात से पहले शाम को खेत में हल्की सिंचाई करें ताकि मिट्टी गर्म रहे।",
+        "en": "Give light evening irrigation before a frost night so moist soil retains warmth."
+      },
+      {
+        "hi": "आलू, टमाटर या नर्सरी को उत्तर-पश्चिम दिशा से सूखी पुआल या नेट से आंशिक ढकें।",
+        "en": "Shield sensitive nursery, potato, or tomato rows on the northwest side with straw or shade net."
+      },
+      {
+        "hi": "सुबह पाला हटने पर पत्तियों की जाँच करें और नुकसान दिखने पर टीम से मदद लें।",
+        "en": "Inspect leaves after sunrise and contact the team if frost injury appears."
+      }
+    ]
+  },
+  {
+    "id": "pb-hail",
+    "threat": "hail",
+    "stageKeys": ["flowering", "fruiting", "maturity"],
+    "_placeholderNote": "PLACEHOLDER — founder and agronomist to verify protection steps",
+    "steps": [
+      {
+        "hi": "ओलावृष्टि की चेतावनी पर पकी हुई फसल या सब्ज़ी की तुड़ाई पहले कर लें।",
+        "en": "Harvest ready vegetables, fruits, or mature grain ahead of a hail forecast."
+      },
+      {
+        "hi": "बागवानी फसलों (संतरा, टमाटर) पर संभव हो तो एंटी-हेल नेट या सहारा बाँध दें।",
+        "en": "Secure staking and hail nets on high-value orchard or trellised vegetable plots where available."
+      },
+      {
+        "hi": "ओले गिरने के बाद नुकसान की सूचना 72 घंटे में बीमा सहायता फ़ॉर्म से दर्ज करें।",
+        "en": "Log hail damage within 72 hours via the insurance claim help form."
+      }
+    ]
+  },
+  {
+    "id": "pb-high-wind",
+    "threat": "high_wind",
+    "stageKeys": ["vegetative", "flowering", "maturity"],
+    "_placeholderNote": "PLACEHOLDER — founder and agronomist to verify protection steps",
+    "steps": [
+      {
+        "hi": "तेज़ हवा के दौरान खड़ी फसल (जैसे गेहूँ या गन्ना) में भारी सिंचाई न करें ताकि फसल गिरे नहीं।",
+        "en": "Avoid heavy irrigation during high winds so tall crops like wheat or sugarcane do not lodge."
+      },
+      {
+        "hi": "गन्ना, केला व टमाटर के पौधों को समय पर बँधाई (प्रॉपिंग/स्टेकिंग) से सहारा दें।",
+        "en": "Tie or stake sugarcane, tomato, and orchard branches before strong gusts hit."
+      },
+      {
+        "hi": "तेज़ हवा चलते समय कोई भी कीटनाशक या ड्रोन छिड़काव न करें।",
+        "en": "Do not spray pesticides or run drone sprays while high winds are active."
+      }
+    ]
+  }
+]
