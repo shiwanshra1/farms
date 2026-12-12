@@ -10,6 +10,12 @@ export const fontFamily = {
   mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
 } as const;
 
+/** Web/console font stacks (CSS / Next.js font variable + Noto Sans fallback). */
+export const consoleFontFamily = {
+  sans: ['var(--font-noto-sans)', 'Noto Sans', 'Noto Sans Devanagari', 'system-ui', 'sans-serif'],
+  mono: fontFamily.mono,
+} as const;
+
 export const fontSize = {
   caption: { size: 14, lineHeight: 20 },
   label: { size: 15, lineHeight: 20 },
