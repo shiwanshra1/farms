@@ -6,7 +6,7 @@
   "scripts": {
     "typecheck": "tsc -p .",
     "emulators": "node scripts/firebase.mjs emulators:start --only auth,firestore",
-    "test:rules": "node scripts/firebase.mjs emulators:exec --only firestore --project demo-anvaddya-rules \"vitest run\"",
+    "test:rules": "node scripts/firebase.mjs emulators:exec --only auth,firestore --project demo-anvaddya-rules \"vitest run && pnpm --filter @anvaddya/server test:emulator\"",
     "seed": "tsx seed/seed.ts",
     "deploy:rules": "node scripts/firebase.mjs deploy --only firestore"
   },

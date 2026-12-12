@@ -1,9 +1,9 @@
-import { getAccessToken, type ServiceAccount, type TokenCache } from './google';
+import { bearer, firestoreBase, type FirebaseConfig } from './config';
 
 /**
  * A small Firestore REST client for Workers. It talks to
- * https://firestore.googleapis.com/v1 with the service account, so it
- * bypasses security rules: only Workers hold this key, never the app.
+ * https://firestore.googleapis.com/v1 with the service account (or the emulator with the
+ * `owner` token), so it bypasses security rules: only Workers hold this key, never the app.
  */
 
 type Json = null | boolean | number | string | Json[] | { [k: string]: Json };
@@ -69,16 +69,15 @@ export class Firestore {
   private readonly root: string;
 
   constructor(
-    private readonly sa: ServiceAccount,
-    private readonly cache?: TokenCache,
+    private readonly cfg: FirebaseConfig,
     databaseId = '(default)',
   ) {
-    this.root = `projects/${sa.project_id}/databases/${databaseId}/documents`;
-    this.base = `https://firestore.googleapis.com/v1/${this.root}`;
+    this.root = `projects/${cfg.projectId}/databases/${databaseId}/documents`;
+    this.base = `${firestoreBase(cfg)}/${this.root}`;
   }
 
   private async req(url: string, init: RequestInit = {}): Promise<Response> {
-    const token = await getAccessToken(this.sa, this.cache);
+    const token = await bearer(this.cfg, this.cfg.firestoreEmulatorHost);
     return fetch(url, {
       ...init,
       headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json', ...(init.headers ?? {}) },

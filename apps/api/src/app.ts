@@ -1,0 +1,36 @@
+import { Hono } from 'hono';
+import { cors } from 'hono/cors';
+import type { AppEnv, Env } from './env';
+import { ApiError, errorBody } from './lib/errors';
+import { health } from './routes/health';
+
+export function createApp(): Hono<AppEnv> {
+  const app = new Hono<AppEnv>();
+
+  app.use(
+    '/v1/*',
+    cors({
+      origin: (origin, c) => {
+        // cors() types `c` loosely, so name the bindings type here.
+        const list: string = (c.env as Env).ALLOWED_ORIGINS ?? '';
+        const allowed = list.split(',').map((o) => o.trim()).filter(Boolean);
+        return allowed.includes(origin) ? origin : null;
+      },
+      allowHeaders: ['authorization', 'content-type'],
+      allowMethods: ['GET', 'POST', 'OPTIONS'],
+      maxAge: 600,
+    }),
+  );
+
+  app.route('/v1/health', health);
+
+  app.notFound((c) => c.json(errorBody('not_found', 'No such route.'), 404));
+  app.onError((err, c) => {
+    if (err instanceof ApiError) return c.json(errorBody(err.code, err.message), err.status);
+    // Never log request bodies or tokens: they can hold personal data (AGENTS.md).
+    console.error('Unhandled error', err instanceof Error ? err.name : typeof err);
+    return c.json(errorBody('internal', 'Something went wrong. Try again.'), 500);
+  });
+
+  return app;
+}

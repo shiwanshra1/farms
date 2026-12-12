@@ -1,3 +1,4 @@
+export * from './config';
 export * from './google';
 export * from './firestore';
 export * from './firebase-auth';

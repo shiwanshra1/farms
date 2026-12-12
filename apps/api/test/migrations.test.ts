@@ -1,0 +1,40 @@
+import { describe, expect, it } from 'vitest';
+
+// D1 is SQLite. Apply every migration to Node's built-in SQLite so a broken migration fails CI
+// even where `wrangler d1 migrations apply --local` cannot run. This package is typed for
+// Workers, so the Node modules are loaded dynamically with the few members we use.
+interface SqliteDb {
+  exec(sql: string): void;
+  prepare(sql: string): { all(): { name: string }[] };
+}
+type NodeSqlite = { DatabaseSync: new (path: string) => SqliteDb };
+type NodeFs = { readdirSync(p: URL): string[]; readFileSync(p: URL, enc: 'utf8'): string };
+
+const TABLES = ['audit_log', 'job_runs', 'mandi_map', 'mandi_prices', 'message_log', 'weather_history'];
+
+describe('D1 migrations', () => {
+  it('apply cleanly, twice, and create the TRD §7.5 tables', async () => {
+    const { DatabaseSync } = (await import('node:sqlite' as string)) as NodeSqlite;
+    const fs = (await import('node:fs' as string)) as NodeFs;
+    const dir = new URL('../migrations/', import.meta.url);
+    const files = fs.readdirSync(dir).filter((f) => f.endsWith('.sql')).sort();
+    expect(files[0]).toBe('0001_init.sql');
+
+    const db = new DatabaseSync(':memory:');
+    for (let run = 0; run < 2; run++) {
+      for (const f of files) db.exec(fs.readFileSync(new URL(f, dir), 'utf8'));
+    }
+    const names = db
+      .prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")
+      .all()
+      .map((r) => r.name);
+    expect(names).toEqual(TABLES);
+  });
+
+  it('keeps phone numbers out of D1 (hash column only)', async () => {
+    const fs = (await import('node:fs' as string)) as NodeFs;
+    const sql = fs.readFileSync(new URL('../migrations/0001_init.sql', import.meta.url), 'utf8');
+    expect(sql).toMatch(/wa_id_hash/);
+    expect(sql).not.toMatch(/\b(phone|email|name)\s+TEXT/i);
+  });
+});
