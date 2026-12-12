@@ -30,3 +30,14 @@ export async function markConsented(uid: string): Promise<void> {
 export async function isMarkedConsented(uid: string): Promise<boolean> {
   return (await AsyncStorage.getItem(DONE(uid))) === NOTICE_VERSION;
 }
+
+const PROFILE = (uid: string) => `anvaddya.profile.${uid}`;
+
+/** Remembers on this device that this user's farmer profile (F04) exists. */
+export async function markProfiled(uid: string): Promise<void> {
+  await AsyncStorage.setItem(PROFILE(uid), '1');
+}
+
+export async function isMarkedProfiled(uid: string): Promise<boolean> {
+  return (await AsyncStorage.getItem(PROFILE(uid))) === '1';
+}
