@@ -1,0 +1,34 @@
+[
+  {
+    "id": "middle-gangetic-up",
+    "name": {
+      "hi": "मध्य गंगा मैदान (पूर्वी उत्तर प्रदेश)",
+      "en": "Middle Gangetic Plains (Eastern UP)"
+    },
+    "states": ["UP", "BR"]
+  },
+  {
+    "id": "trans-gangetic-hr",
+    "name": {
+      "hi": "ट्रांस-गंगा मैदान (हरियाणा / पंजाब)",
+      "en": "Trans-Gangetic Plains (Haryana / Punjab)"
+    },
+    "states": ["HR", "PB"]
+  },
+  {
+    "id": "vidarbha-mh",
+    "name": {
+      "hi": "विदर्भ और मध्य दक्कन (महाराष्ट्र)",
+      "en": "Vidarbha & Central Deccan (Maharashtra)"
+    },
+    "states": ["MH", "MP", "CT"]
+  },
+  {
+    "id": "northeast-hills",
+    "name": {
+      "hi": "पूर्वोत्तर पहाड़ियाँ और ब्रह्मपुत्र घाटी",
+      "en": "Northeast Hills & Brahmaputra Valley"
+    },
+    "states": ["AS", "ML", "MZ"]
+  }
+]

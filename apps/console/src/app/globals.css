@@ -1,0 +1,15 @@
+@import 'tailwindcss';
+@import '@anvaddya/tokens/console.css';
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "name": "@anvaddya/legal",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "jiti src/build.ts",
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@anvaddya/content": "workspace:*",
+    "@anvaddya/tokens": "workspace:*"
+  },
+  "devDependencies": {
+    "jiti": "^2.7.0",
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.2"
+  }
+}
