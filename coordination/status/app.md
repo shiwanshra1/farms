@@ -40,6 +40,7 @@ Only the app agent edits this file.
 - [ ] A18
 
 ## Requests to other tracks
+- **Founder — BLOCKING B9 (mandi import):** a free data.gov.in API key. Sign up at data.gov.in (Sign Up → verify email; no card), open "My Account" → generate the API key, and put it in `apps/api/.dev.vars` as `DATA_GOV_IN_API_KEY=...` (git-ignored). For production it goes in with `wrangler secret put DATA_GOV_IN_API_KEY` once Cloudflare is set up. B9's acceptance ("yesterday's prices present for launch districts") needs real data, so B9 waits for this key.
 - **Founder (packages/shared, A6):** add `districtSoil` (and the other bundle extras the API's `fullBundle` has: crop `supportedWaterSources`, district `localLandUnit`, `thresholds`, `mandis`) to the shared `contentBundle` schema. Until then the app reads `districtSoil` from the raw bundle with its own copy of the schema (`apps/mobile/src/features/farm/farm.ts`).
 - **Founder (A5 satellite map):** to get satellite imagery, create a free ArcGIS Location Platform account (check that no card is asked; if one is, we use ISRO Bhuvan instead, TRD §10.4), make an API key limited to basemaps, and put it in `apps/mobile/.env` as `EXPO_PUBLIC_ESRI_API_KEY`. Until then F05 uses OpenFreeMap street tiles (free, no key).
 - **Founder (root config, B3):** please OK pointing root `content:publish` to `pnpm --filter @anvaddya/api content:publish` and `bundle:build` to `pnpm --filter @anvaddya/api content:build`. Until then run those directly.
@@ -106,4 +107,5 @@ Only the app agent edits this file.
 - 13 Dec: A6 done. For A7 (Plots): adding a plot after onboarding must not go through the onboarding gate (it now goes home once the farm is done), must number new plots after the saved ones (F05 counts only phone drafts), and must not reset the alert channels (the A6 screen sets them). Next: A7.
 - 13 Dec: A7 done. Note: a plot whose farmer later gets a zone can no longer be edited by the farmer until the plot's `zoneId` copy is updated (rules: a plot's zone must match its farmer's); the console's zone assignment should copy the zone to the farmer's plots. Next: A8.
 - 13 Dec: A8 done. The local Node API must be restarted after API changes (`pnpm dev:node` does not watch). To approve plans locally I created a test admin `zone.admin@example.test` on the Auth emulator (emulator only). Next: B9.
+- 13 Dec: **Stopped before B9: it needs the data.gov.in API key** (see Requests). Everything up to A8 is merged. Next once the key is in `apps/api/.dev.vars`: B9, then B11, A9.
 
