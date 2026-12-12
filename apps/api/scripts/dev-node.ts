@@ -62,7 +62,11 @@ function d1(): D1Database {
     first: async () => db.prepare(sql).get(...args) ?? null,
     all: async () => ({ success: true, results: db.prepare(sql).all(...args) }),
   });
-  return { prepare: (sql: string) => stmt(sql) } as unknown as D1Database; // prepare/bind/run/first/all only
+  type Stmt = ReturnType<typeof stmt>;
+  return {
+    prepare: (sql: string) => stmt(sql),
+    batch: async (list: Stmt[]) => Promise.all(list.map((s) => s.run())),
+  } as unknown as D1Database; // prepare/bind/run/first/all/batch only
 }
 
 const env: Env = {
@@ -72,6 +76,7 @@ const env: Env = {
   FIREBASE_AUTH_EMULATOR_HOST: authHost,
   FIRESTORE_EMULATOR_HOST: fsHost,
   ALLOWED_ORIGINS: vars.ALLOWED_ORIGINS ?? 'http://localhost:3000',
+  DATA_GOV_IN_API_KEY: vars.DATA_GOV_IN_API_KEY,
 };
 
 const app = createApp();

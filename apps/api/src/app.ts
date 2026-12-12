@@ -6,6 +6,7 @@ import { admin } from './routes/admin';
 import { auth } from './routes/auth';
 import { content } from './routes/content';
 import { plans } from './routes/plans';
+import { mandi } from './routes/mandi';
 import { health } from './routes/health';
 
 export function createApp(): Hono<AppEnv> {
@@ -31,6 +32,7 @@ export function createApp(): Hono<AppEnv> {
   app.route('/v1/admin', admin);
   app.route('/v1/content', content);
   app.route('/v1/plans', plans);
+  app.route('/v1/mandi', mandi);
 
   app.notFound((c) => c.json(errorBody('not_found', 'No such route.'), 404));
   app.onError((err, c) => {
