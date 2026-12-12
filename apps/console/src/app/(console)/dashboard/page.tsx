@@ -1,17 +1,7 @@
 'use client';
 
-import { useTranslation } from 'react-i18next';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { DashboardView } from '@/features/dashboard/components/DashboardView';
 
 export default function DashboardPage() {
-  const { t } = useTranslation();
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t('pages.dashboardTitle')}</CardTitle>
-        <CardDescription>{t('pages.dashboardBody')}</CardDescription>
-      </CardHeader>
-      <CardContent />
-    </Card>
-  );
+  return <DashboardView />;
 }

@@ -17,7 +17,8 @@ Only the console agent edits this file.
   Verified 12 Dec: `pnpm --filter @anvaddya/console build` passed (29/29 static pages); `pnpm typecheck` passes across all 6 packages; `pnpm lint` clean; `pnpm test` passes 79/79 tests (13/13 in `@anvaddya/console` incl. mix sum validation, edit+approve push queue, and reject-requires-note); `pnpm check:lane` passes.
 - [x] C6 — Implemented weather risk alert approvals tab in `C03` (`/approvals`), displaying severity badges, threat, date window, H3 cells, affected farmer links, bilingual (`en`/`hi`) draft title & protection steps editor, per-type Auto-send switch (default off), and Approve / Edit & approve / Mark false alarm actions (calling `POST /v1/risk/:id/approve` when Worker API is configured, with Firestore & demo-store fallback until B8 merges).
   Verified 12 Dec: `pnpm --filter @anvaddya/console build` passed (29/29 static pages); `pnpm typecheck` passes across all 6 packages; `pnpm lint` clean; `pnpm test` passes 80/80 tests (14/14 in `@anvaddya/console` incl. risk draft edit+approve and false-alarm marking); `pnpm check:lane` passes.
-- [ ] C7
+- [x] C7 — Implemented `C02` analytics dashboard (`/dashboard`) with KPI tiles (farmers onboarded vs 50 target, weekly active, plots & acres, running crops by crop, pending/approved recommendations, sent/approved risk alerts, open/total service requests by type & status), MapLibre + `react-map-gl` plots map coloured by crop or risk (Esri World Imagery when `NEXT_PUBLIC_ESRI_API_KEY` is set, OSM street fallback otherwise), Spark/Workers free-tier limits widget, and Firestore `getCountFromServer`/`getAggregateFromServer` + bounded `limit()` queries capped at ≤ 50 reads per dashboard load (with demo-store fallback).
+  Verified 12 Dec: `pnpm --filter @anvaddya/console build` passed (29/29 static pages); `pnpm typecheck` passes across all 6 packages; `pnpm lint` clean; `pnpm test` passes 84/84 tests (18/18 in `@anvaddya/console` incl. KPI calculations, zone filtering, ≤ 50 read budget, Esri/OSM style fallback, and token marker colours); `pnpm check:lane` passes.
 - [ ] C8
 
 ## Requests to other tracks
@@ -39,4 +40,5 @@ Only the console agent edits this file.
 - 2026-12-12: Completed C3 (`apps/console` Next.js 16 static export shell, C01 login, `admin`/`zone_manager` role guard, `en`/`hi` i18n, 21 greyed `Soon` sidebar routes). Note: live `apps/console/.env.local` Firebase web keys are not set yet (C01 displays a setup notice; build & tests pass).
 - 2026-12-12: Completed C4 (`C05` farmers list/add/CSV import, `C06` farmer detail with editable service request status, and 20-row launch demo CSV).
 - 2026-12-12: Completed C5 (`C03` recommendation approval queue with Approve / Edit & approve / Reject with note + Auto-send toggle).
-- 2026-12-12: Completed C6 (`C03` weather risk alert approvals tab with bilingual draft editor and false-alarm action). Next step: C7 (C02 analytics dashboard + plots map).
+- 2026-12-12: Completed C6 (`C03` weather risk alert approvals tab with bilingual draft editor and false-alarm action).
+- 2026-12-12: Completed C7 (`C02` analytics dashboard with `count()`/`aggregate` ≤ 50-read budget, MapLibre plots map, and free-tier limits watchlist). Next step: C8 (privacy notice & terms static page in `apps/legal/`).
