@@ -71,7 +71,8 @@ export default function PlotDetailScreen() {
   const area = t('land.area', { acres: formatArea(plot.areaAcres), local: formatArea(plot.areaLocal), unit: t(`land.unit_${plot.localUnit}`) });
   const soil = t(`farm.soil_${plot.soilType}`);
   const water = plot.waterSources.map((w) => t(`farm.water_${w}`)).join(', ');
-  const running = (data.crops[plot.id] ?? []).map(cropName);
+  const runningCrops = data.crops[plot.id] ?? [];
+  const running = runningCrops.map((c) => cropName(c.cropId));
 
   const save = async () => {
     if (!edit || !farmerId) return;
@@ -183,6 +184,23 @@ export default function PlotDetailScreen() {
           <AppText tone={running.length ? 'ink' : 'muted'} testID="plot-crops">
             {running.length ? running.join(', ') : t('plots.noCrop')}
           </AppText>
+          {runningCrops.map((c, i) => (
+            <BigButton
+              key={c.planId}
+              testID={`plot-crop-${c.planId}`}
+              label={t('crop.open', { crop: running[i] ?? c.cropId })}
+              icon="sprout"
+              variant="secondary"
+              onPress={() => router.push({ pathname: '/crop/[planId]', params: { planId: c.planId } })}
+            />
+          ))}
+          <BigButton
+            testID="plot-add-crop"
+            label={t('crop.addRunning')}
+            icon="plus"
+            variant="secondary"
+            onPress={() => router.push({ pathname: '/crop/add', params: { plotId: plot.id } })}
+          />
         </Card>
 
         <BigButton

@@ -47,7 +47,7 @@ export default function PlotsScreen() {
           <EmptyState testID="plots-empty" icon="map-marker-plus" title={t('plots.none')} />
         ) : (
           data.plots.map((p) => {
-            const names = (data.crops[p.id] ?? []).map((id) => {
+            const names = (data.crops[p.id] ?? []).map(({ cropId: id }) => {
               const c = data.cropInfo.find((x) => x.id === id);
               return c ? localName(c.name, chain) : id;
             });
