@@ -14,6 +14,9 @@ export const hi: Messages = {
     failed: 'नहीं जुड़ा: {{error}}',
     hindiSample: 'हिन्दी: नमस्ते किसान',
     openKitchenSink: 'डिज़ाइन सिस्टम',
+    checkContent: 'सामग्री जाँचें',
+    contentOk: 'सामग्री {{version}}: {{crops}} फ़सलें, {{schemes}} योजनाएँ ({{from}})',
+    contentFailed: 'सामग्री नहीं मिली: {{error}}',
   },
   start: {
     languageHint: 'अपनी भाषा पर टैप करें। इसे बाद में बदल सकते हैं।',

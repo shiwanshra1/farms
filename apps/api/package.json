@@ -11,7 +11,9 @@
     "deploy:dry": "wrangler deploy --dry-run --outdir dist",
     "make-admin": "tsx scripts/make-admin.ts",
     "test:emulator": "vitest run --config vitest.emulator.config.ts",
-    "dev:node": "tsx scripts/dev-node.ts"
+    "dev:node": "tsx scripts/dev-node.ts",
+    "content:build": "tsx scripts/content.ts build",
+    "content:publish": "tsx scripts/content.ts publish"
   },
   "dependencies": {
     "@anvaddya/server": "workspace:*",
@@ -21,6 +23,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@anvaddya/content": "workspace:*",
     "@cloudflare/workers-types": "^5.20261210.1",
     "@types/node": "^22.20.8",
     "tsx": "^4.23.15",

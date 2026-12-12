@@ -1,0 +1,121 @@
+import { describe, expect, it } from 'vitest';
+import * as data from '@anvaddya/content';
+import { contentBundle } from '@anvaddya/shared';
+import { createApp } from '../src/app';
+import type { Env } from '../src/env';
+import {
+  buildBundle,
+  CONTENT_BUNDLE_KEY,
+  CONTENT_VERSION_KEY,
+  ContentError,
+  unmarkedRecords,
+  type ContentFiles,
+} from '../src/content/bundle';
+
+const files = (): ContentFiles =>
+  structuredClone({
+    crops: data.crops,
+    variants: data.variants,
+    careTemplates: data.careTemplates,
+    playbooks: data.playbooks,
+    riskCalendar: data.riskCalendar,
+    schemes: data.schemes,
+    agroRegions: data.agroRegions,
+    districts: data.districts,
+    thresholds: data.thresholds,
+    districtSoil: data.districtSoil,
+    mandiPlaceholders: data.mandiPlaceholders,
+  }) as ContentFiles;
+const now = new Date('2026-12-12T10:00:00Z');
+
+describe('content bundle (B3)', () => {
+  it('builds from packages/content and validates with Zod', async () => {
+    const { bundle, json } = await buildBundle(files(), now);
+    expect(bundle.crops).toHaveLength(20);
+    expect(bundle.thresholds.heavyRainMm).toBeGreaterThan(0);
+    // The app validates the shared part with the shared schema.
+    expect(contentBundle.safeParse(JSON.parse(json)).success).toBe(true);
+  });
+
+  it('every agronomic record in the data is marked PLACEHOLDER', () => {
+    expect(unmarkedRecords(files())).toEqual([]);
+  });
+
+  it('refuses a record without the PLACEHOLDER mark or a verification', async () => {
+    const f = files();
+    delete (f.variants[3] as Record<string, unknown>)._placeholderNote;
+    (f.thresholds as Record<string, unknown>)._placeholderNote = 'checked';
+    await expect(buildBundle(f, now)).rejects.toThrow(ContentError);
+    expect(unmarkedRecords(f)).toEqual([expect.stringMatching(/^variants\[3\]/), 'thresholds']);
+    (f.variants[3] as Record<string, unknown>)._verifiedBy = 'founder 2026-12-20';
+    (f.thresholds as Record<string, unknown>)._verifiedBy = 'founder 2026-12-20';
+    expect(unmarkedRecords(f)).toEqual([]);
+  });
+
+  it('refuses invalid data with a readable message', async () => {
+    const f = files();
+    (f.crops[0] as Record<string, unknown>).soils = ['moon dust'];
+    await expect(buildBundle(f, now)).rejects.toThrow(/soils/);
+  });
+
+  it('the version is a content hash: same data same version, any change a new one', async () => {
+    const a = await buildBundle(files(), now);
+    const b = await buildBundle(files(), new Date('2027-01-01T00:00:00Z'));
+    expect(a.bundle.version).toBe(b.bundle.version);
+    const f = files();
+    (f.thresholds as Record<string, number>).dryDays = 11;
+    expect((await buildBundle(f, now)).bundle.version).not.toBe(a.bundle.version);
+  });
+});
+
+describe('GET /v1/content/bundle', () => {
+  function env(store = new Map<string, string>()): Env {
+    let reads = 0;
+    const KV = {
+      get: async (k: string) => {
+        reads++;
+        return store.get(k) ?? null;
+      },
+      reads: () => reads,
+    };
+    return { KV: KV as unknown as KVNamespace, DB: {} as D1Database, FIREBASE_PROJECT_ID: 'demo' };
+  }
+  const reads = (e: Env) => (e.KV as unknown as { reads(): number }).reads();
+
+  async function published() {
+    const { bundle, json } = await buildBundle(files(), now);
+    return { version: bundle.version, store: new Map([[CONTENT_VERSION_KEY, bundle.version], [CONTENT_BUNDLE_KEY, json]]) };
+  }
+
+  it('serves the bundle with its version as ETag, no sign-in needed', async () => {
+    const { version, store } = await published();
+    const res = await createApp().request('/v1/content/bundle', {}, env(store));
+    expect(res.status).toBe(200);
+    expect(res.headers.get('etag')).toBe(`"${version}"`);
+    expect(res.headers.get('cache-control')).toContain('max-age');
+    const body = (await res.json()) as { version: string; crops: unknown[] };
+    expect(body.version).toBe(version);
+    expect(body.crops).toHaveLength(20);
+  });
+
+  it('answers 304 with one KV read when the phone has this version', async () => {
+    const { version, store } = await published();
+    const e = env(store);
+    const res = await createApp().request('/v1/content/bundle', { headers: { 'if-none-match': `"${version}"` } }, e);
+    expect(res.status).toBe(304);
+    expect(await res.text()).toBe('');
+    expect(reads(e)).toBe(1);
+  });
+
+  it('sends the new bundle when the phone has an older version', async () => {
+    const { store } = await published();
+    const res = await createApp().request('/v1/content/bundle', { headers: { 'if-none-match': '"old"' } }, env(store));
+    expect(res.status).toBe(200);
+  });
+
+  it('503 before anything is published', async () => {
+    const res = await createApp().request('/v1/content/bundle', {}, env());
+    expect(res.status).toBe(503);
+    expect(await res.json()).toMatchObject({ error: { code: 'content_unavailable' } });
+  });
+});

@@ -12,6 +12,9 @@ export const en = {
     failed: 'Not connected: {{error}}',
     hindiSample: 'हिन्दी: नमस्ते किसान',
     openKitchenSink: 'Design system',
+    checkContent: 'Check content',
+    contentOk: 'Content {{version}}: {{crops}} crops, {{schemes}} schemes ({{from}})',
+    contentFailed: 'No content: {{error}}',
   },
   start: {
     languageHint: 'Tap your language. You can change it later.',
