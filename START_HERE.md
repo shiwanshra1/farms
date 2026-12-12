@@ -71,7 +71,7 @@ Each tool reads its own instructions automatically: Claude reads `CLAUDE.md`, Co
    - console: https://github.com/shiwanshra1/farms/compare/main...track/console
 2. **Wait for the green tick.** CI runs typecheck, lint, tests and the **lane check**. A red lane check means the agent touched another agent's folder: tell it "Undo your changes outside your lane" and push again.
 3. **Read the "Files changed" tab.** If you see `packages/shared` or root config files, make sure you agreed to that change.
-4. Click **Merge pull request** (the repo only allows normal merge commits, which is right for long-lived track branches). Do **not** delete the branch.
+4. Click **Merge pull request** with the option **Create a merge commit** (not "Squash" or "Rebase": those break long-lived track branches). Do **not** delete the branch afterwards. Tip: in GitHub → Settings → General → Pull Requests, untick "Allow squash merging" and "Allow rebase merging" once, so you can't pick the wrong one.
 5. When the other agents are **between steps**, bring the new `main` into all three folders, from `C:\dev\farms`:
    ```powershell
    powershell -ExecutionPolicy Bypass -File scripts\sync-all.ps1
