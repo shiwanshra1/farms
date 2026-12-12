@@ -47,3 +47,14 @@ export async function profileState(uid: string): Promise<string | undefined> {
   const v = await AsyncStorage.getItem(PROFILE(uid));
   return v && v !== '1' ? v : undefined;
 }
+
+const FARM = (uid: string) => `anvaddya.farmDone.${uid}`;
+
+/** Remembers on this device that F06–F09 were answered and the plots are written (or queued). */
+export async function markFarmDone(uid: string): Promise<void> {
+  await AsyncStorage.setItem(FARM(uid), '1');
+}
+
+export async function isFarmDone(uid: string): Promise<boolean> {
+  return (await AsyncStorage.getItem(FARM(uid))) === '1';
+}

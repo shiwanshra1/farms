@@ -34,3 +34,8 @@ export async function addDraft(uid: string, draft: PlotDraft): Promise<PlotDraft
   await AsyncStorage.setItem(KEY(uid), JSON.stringify(all));
   return all;
 }
+
+/** After the plots are written (A6): the drafts are no longer needed. */
+export async function clearDrafts(uid: string): Promise<void> {
+  await AsyncStorage.removeItem(KEY(uid));
+}

@@ -3,7 +3,7 @@ import { color } from '@anvaddya/tokens';
 import { AppText } from './AppText';
 import { tap } from './tap';
 
-export interface TextFieldProps extends Pick<TextInputProps, 'value' | 'onChangeText' | 'placeholder' | 'autoCapitalize' | 'autoComplete' | 'maxLength'> {
+export interface TextFieldProps extends Pick<TextInputProps, 'value' | 'onChangeText' | 'placeholder' | 'autoCapitalize' | 'autoComplete' | 'maxLength' | 'keyboardType'> {
   label: string;
   /** Shown in red under the field. */
   error?: string;
