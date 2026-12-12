@@ -143,3 +143,18 @@ export async function deleteAuthUser(cfg: FirebaseConfig, uid: string): Promise<
   const res = await identityToolkit(cfg, 'delete', { localId: uid });
   if (!res.ok && res.status !== 400) throw new Error(`deleteAuthUser failed: ${res.status} ${await res.text()}`);
 }
+
+export interface AuthAccount {
+  localId: string;
+  email?: string;
+  displayName?: string;
+  customAttributes?: string;
+}
+
+/** Looks up a Firebase Auth account by email (for the one-off make-admin script). */
+export async function lookupUserByEmail(cfg: FirebaseConfig, email: string): Promise<AuthAccount | null> {
+  const res = await identityToolkit(cfg, 'lookup', { email: [email.trim().toLowerCase()] });
+  if (!res.ok) throw new Error(`lookupUserByEmail failed: ${res.status} ${await res.text()}`);
+  const body = (await res.json()) as { users?: AuthAccount[] };
+  return body.users?.[0] ?? null;
+}

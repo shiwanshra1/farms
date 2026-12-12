@@ -1,0 +1,72 @@
+import { Hono } from 'hono';
+import { setCustomClaims } from '@anvaddya/server';
+import {
+  SCHEMA_VERSION,
+  bootstrapReq,
+  col,
+  path,
+  user as userSchema,
+  type BootstrapRes,
+  type Farmer,
+  type User,
+} from '@anvaddya/shared';
+import type { AppEnv } from '../env';
+import { firebaseConfig, firestore } from '../lib/firebase';
+import { newFarmerId, normalizeClaims, sameClaims } from '../lib/claims';
+import { validateJson } from '../lib/validate';
+import { requireAuth } from '../middleware/auth';
+
+const PROVIDER: Record<string, User['providers'][number]> = { 'google.com': 'google', custom: 'whatsapp' };
+
+/**
+ * POST /v1/auth/bootstrap (TRD §6.1). Called after every sign-in. Creates or refreshes
+ * users/{uid} and emailIndex, attaches a farmer an agent created with the same email, and sets
+ * claims. A brand-new login becomes a `farmer` with a fresh farmerId (the profile itself is
+ * written by onboarding, which the rules allow once the claim is there).
+ * Cost: 1–2 reads (users, farmers-by-email when no farmer yet), 2–3 writes.
+ */
+export const auth = new Hono<AppEnv>().post('/bootstrap', requireAuth, validateJson(bootstrapReq), async (c) => {
+  const token = c.get('user');
+  const fs = firestore(c.env);
+  const now = new Date().toISOString();
+  const email = token.email?.trim().toLowerCase();
+
+  const existing = (await fs.get<User>(path.user(token.uid)))?.data;
+  const role = existing?.role ?? 'farmer';
+  let farmerId = existing?.farmerId ?? (role === 'farmer' ? token.farmerId : undefined);
+
+  // An agent may have created this farmer before they ever signed in (F43).
+  if (!farmerId && role === 'farmer' && email && token.email_verified === true) {
+    const [match] = await fs.query<Farmer>(col.farmers, { where: [['email', 'EQUAL', email]], limit: 1 });
+    if (match && !match.data.authUid) {
+      await fs.set(path.farmer(match.id), { authUid: token.uid, updatedAt: now }, { merge: true });
+      farmerId = match.id;
+    }
+  }
+  if (!farmerId && role === 'farmer') farmerId = newFarmerId();
+
+  const provider = PROVIDER[token.firebase?.sign_in_provider ?? ''];
+  const providers = [...new Set([...(existing?.providers ?? []), ...(provider ? [provider] : [])])];
+  const doc = userSchema.parse({
+    role,
+    ...(existing?.zones ? { zones: existing.zones } : {}),
+    ...(farmerId ? { farmerId } : {}),
+    displayName: (existing?.displayName ?? (typeof token.name === 'string' ? token.name : '')).slice(0, 80),
+    providers,
+    lastLoginAt: now,
+    ...(existing?.fcmTokens ? { fcmTokens: existing.fcmTokens } : {}),
+    createdAt: existing?.createdAt ?? now,
+    updatedAt: now,
+    schemaVersion: SCHEMA_VERSION,
+  });
+  await fs.set(path.user(token.uid), doc);
+  if (email) {
+    await fs.set(path.emailIndex(email), { uid: token.uid, updatedAt: now, createdAt: now, schemaVersion: SCHEMA_VERSION });
+  }
+
+  const want = normalizeClaims({ role, ...(farmerId ? { farmerId } : {}), ...(existing?.zones ? { zones: existing.zones } : {}) });
+  const claimsChanged = !sameClaims(token, want);
+  if (claimsChanged) await setCustomClaims(firebaseConfig(c.env), token.uid, want);
+
+  return c.json({ uid: token.uid, role, farmerId: farmerId ?? null, claimsChanged } satisfies BootstrapRes);
+});
