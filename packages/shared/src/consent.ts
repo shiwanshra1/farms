@@ -1,109 +1,87 @@
 import { z } from 'zod';
-import { instant } from './primitives';
+import { docMeta, id, instant } from './primitives';
 import { languageCode } from './languages';
 
 /**
- * DPDP Act 2023 consent model.
+ * DPDP Act 2023 consent (PRD §10, TRD §7.1).
  *
- * - One required purpose (the core service) and separate optional ones.
- * - Offers are OFF by default.
- * - Consent records are append-only events: a change or withdrawal is a new
- *   event, so we can always prove what the farmer agreed to and when.
- * - Each event pins the notice version the farmer saw, in which language,
- *   and how it was given (app, WhatsApp, agent-assisted).
+ * - `core` is required; the others are optional and OFF until the farmer turns them on.
+ * - A consent record is created once and never edited, except to mark a withdrawal.
+ *   Changing purposes later creates a new record; the newest record is the current state.
+ * - Each record pins the notice version the farmer saw, the language and the method.
  */
-export const CONSENT_PURPOSES = {
-  core: {
-    required: true,
-    defaultOn: true,
-    data: ['name', 'phone', 'language', 'village', 'plots', 'crops', 'logs'],
-  },
-  whatsappAlerts: { required: false, defaultOn: true, data: ['phone'] },
-  research: { required: false, defaultOn: false, data: ['crops', 'logs', 'harvests (pseudonymised)'] },
-  offers: { required: false, defaultOn: false, data: ['name', 'phone'] },
-} as const;
+export const PURPOSES = ['core', 'whatsapp_alerts', 'research_pseudonymised', 'offers'] as const;
+export const purpose = z.enum(PURPOSES);
+export type Purpose = z.infer<typeof purpose>;
 
-export type ConsentPurpose = keyof typeof CONSENT_PURPOSES;
-export const consentPurpose = z.enum(Object.keys(CONSENT_PURPOSES) as [ConsentPurpose, ...ConsentPurpose[]]);
+export const OPTIONAL_PURPOSES: readonly Purpose[] = [
+  'whatsapp_alerts',
+  'research_pseudonymised',
+  'offers',
+];
 
-/** Bump when the notice text changes; farmers re-consent on next open. */
-export const CURRENT_NOTICE_VERSION = '2026-12-v1';
-
-export const consentMethod = z.enum(['app', 'whatsapp', 'agent_assisted']);
+export const CONSENT_METHODS = ['app', 'whatsapp', 'agent_verbal'] as const;
+export const consentMethod = z.enum(CONSENT_METHODS);
 export type ConsentMethod = z.infer<typeof consentMethod>;
 
-export const consentPurposes = z.object({
-  core: z.boolean(),
-  whatsappAlerts: z.boolean(),
-  research: z.boolean(),
-  offers: z.boolean(),
-});
-export type ConsentPurposes = z.infer<typeof consentPurposes>;
-
-/** farmers/{farmerId}/consents/{consentId}, append-only. */
-export const consentEvent = z.object({
-  action: z.enum(['grant', 'update', 'withdraw']),
-  noticeVersion: z.string(),
-  purposes: consentPurposes,
+/** farmers/{farmerId}/consents/{consentId} */
+export const consentRecord = z.object({
+  /** Notice version from the content bundle (`notices.<lang>.<version>`). */
+  noticeVersion: z.string().min(1),
+  purposes: z
+    .array(purpose)
+    .min(1)
+    .refine((p) => p.includes('core'), 'core purpose is required'),
   language: languageCode,
   method: consentMethod,
-  /** For agent-assisted consent: the agent's uid and the WhatsApp message id of the farmer's "HAAN". */
-  agentUid: z.string().optional(),
-  whatsappMessageId: z.string().optional(),
-  ageConfirmed18: z.boolean(),
   at: instant,
+  /** The agent who witnessed verbal consent. */
+  witnessUid: id.optional(),
+  withdrawnAt: instant.optional(),
+  /** Purposes withdrawn; absent with `withdrawnAt` set means everything was withdrawn. */
+  withdrawnPurposes: z.array(purpose).optional(),
+  ...docMeta,
 });
-export type ConsentEvent = z.infer<typeof consentEvent>;
+export type ConsentRecord = z.infer<typeof consentRecord>;
 
-/** Mirror kept on the farmer document so the app knows state in one read. */
-export const consentSummary = z.object({
-  noticeVersion: z.string(),
-  purposes: consentPurposes,
-  updatedAt: instant,
-});
-export type ConsentSummary = z.infer<typeof consentSummary>;
-
-export function defaultPurposes(): ConsentPurposes {
-  return {
-    core: true,
-    whatsappAlerts: CONSENT_PURPOSES.whatsappAlerts.defaultOn,
-    research: CONSENT_PURPOSES.research.defaultOn,
-    offers: CONSENT_PURPOSES.offers.defaultOn,
-  };
+/** Optional purposes start off; only core is on (AGENTS.md: optional purposes default to off). */
+export function defaultPurposes(): Purpose[] {
+  return ['core'];
 }
 
-/** True when the farmer must see the notice again before using the app. */
-export function needsConsent(summary: ConsentSummary | undefined | null): boolean {
-  return !summary || !summary.purposes.core || summary.noticeVersion !== CURRENT_NOTICE_VERSION;
+type ConsentState = Pick<ConsentRecord, 'purposes' | 'withdrawnAt' | 'withdrawnPurposes'>;
+
+/** Purposes still in force on a record after any withdrawal. Withdrawing core withdraws all. */
+export function activePurposes(record: ConsentState | null | undefined): Purpose[] {
+  if (!record) return [];
+  if (record.withdrawnAt && !record.withdrawnPurposes) return [];
+  const withdrawn = new Set(record.withdrawnPurposes ?? []);
+  if (withdrawn.has('core')) return [];
+  return record.purposes.filter((p) => !withdrawn.has(p));
+}
+
+/** True when the farmer must see the notice and agree before using the app. */
+export function needsConsent(
+  latest: (ConsentState & Pick<ConsentRecord, 'noticeVersion'>) | null | undefined,
+  currentNoticeVersion: string,
+): boolean {
+  return (
+    !latest ||
+    latest.noticeVersion !== currentNoticeVersion ||
+    !activePurposes(latest).includes('core')
+  );
 }
 
 /** May we use this farmer's data for this purpose right now? */
-export function hasConsent(summary: ConsentSummary | undefined | null, purpose: ConsentPurpose): boolean {
-  if (!summary || !summary.purposes.core) return false;
-  return summary.purposes[purpose];
+export function hasConsent(latest: ConsentState | null | undefined, p: Purpose): boolean {
+  const active = activePurposes(latest);
+  return active.includes('core') && active.includes(p);
 }
 
-/** Withdrawing core consent withdraws everything. */
-export function withdrawAll(): ConsentPurposes {
-  return { core: false, whatsappAlerts: false, research: false, offers: false };
-}
-
-/** Folds an ordered list of events into the current summary. */
-export function summarize(events: ConsentEvent[]): ConsentSummary | null {
-  const last = events.at(-1);
-  if (!last) return null;
-  return { noticeVersion: last.noticeVersion, purposes: last.purposes, updatedAt: last.at };
-}
-
-/** DPDP data-principal rights, handled through dataRequests. */
-export const DATA_REQUEST_TYPES = ['access', 'correction', 'erasure', 'nomination', 'grievance'] as const;
-export const dataRequestType = z.enum(DATA_REQUEST_TYPES);
-export type DataRequestType = z.infer<typeof dataRequestType>;
-
-/** Outer limit in the DPDP Rules; aim to close in 7 days. */
+/** DPDP rights requests are due 90 days after receipt; target 7 (PRD §10). */
 export const DATA_REQUEST_DUE_DAYS = 90;
 export const DATA_REQUEST_TARGET_DAYS = 7;
-/** The deletion job erases a farmer within this many days of the request. */
+/** Erasure finishes within this many days of the request. */
 export const ERASURE_SLA_DAYS = 30;
-/** Inactive accounts are deleted after this, with a WhatsApp warning first. */
+/** Inactive accounts are deleted after this, with a warning first. */
 export const INACTIVITY_DELETE_DAYS = 365 * 3;

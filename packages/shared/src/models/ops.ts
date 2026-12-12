@@ -1,238 +1,235 @@
 import { z } from 'zod';
-import { e164, id, instant, latLng, localDate, paise } from '../primitives';
+import { docMeta, e164, i18nText, id, instant, latLng, localDate, rupees } from '../primitives';
 import { role } from '../roles';
-import { dataRequestType } from '../consent';
 import { threat } from '../content';
 import { stateId } from '../geo';
 
-/** users/{uid}: one per login (farmer or staff). */
+/** Shared and operational collections, Phase 1 only (TRD §1A, §7.2). */
+
+/** One day of forecast, as stored in weatherCells and home. */
+export const daySummary = z.object({
+  date: localDate,
+  tMaxC: z.number(),
+  tMinC: z.number(),
+  rainMm: z.number().nonnegative(),
+  windKmh: z.number().nonnegative(),
+  gustKmh: z.number().nonnegative().optional(),
+  /** MET Norway symbol code, e.g. `heavyrainandthunder`. */
+  symbol: z.string().optional(),
+});
+export type DaySummary = z.infer<typeof daySummary>;
+
+export const riskFlag = z.object({
+  date: localDate,
+  threat,
+  severity: z.enum(['warning', 'danger']),
+});
+export type RiskFlagDoc = z.infer<typeof riskFlag>;
+
+export const alertRef = z.object({
+  alertId: id,
+  kind: z.enum(['risk', 'task', 'status', 'broadcast']),
+  threat: threat.optional(),
+  title: i18nText,
+  body: i18nText,
+});
+export type AlertRef = z.infer<typeof alertRef>;
+
+/**
+ * home/{farmerId}: one pre-built document for the Today screen, so opening the
+ * app costs one read (TRD §7.3). Written only by the Worker.
+ */
+export const homeDoc = z.object({
+  farmerId: id,
+  weather: z.object({
+    cell: z.string(),
+    days: z.array(daySummary).max(10),
+    /** Any risk in the next 10 days. */
+    risk: z.boolean(),
+  }),
+  topAlert: alertRef.optional(),
+  crops: z.array(
+    z.object({
+      planId: id,
+      plotId: id,
+      cropId: z.string(),
+      day: z.number().int(),
+      totalDays: z.number().int().positive(),
+      stageKey: z.string(),
+    }),
+  ),
+  priceNudge: z
+    .object({ cropId: z.string(), mandi: z.string(), priceRsPerQtl: rupees, changePct: z.number() })
+    .optional(),
+  bundleVersion: z.string(),
+  builtAt: instant,
+  ...docMeta,
+});
+export type HomeDoc = z.infer<typeof homeDoc>;
+
+export const PROVIDERS = ['google', 'whatsapp'] as const;
+
+/** users/{uid}: one per login. Written only by the Worker. */
 export const user = z.object({
   role,
-  farmerId: z.string().nullable(),
-  displayName: z.string().optional(),
-  zones: z.array(z.string()).default([]),
-  states: z.array(stateId).default([]),
-  providers: z.array(z.enum(['google', 'whatsapp', 'agent_created'])),
-  phone: e164.optional(),
-  email: z.email().optional(),
-  active: z.boolean().default(true),
-  createdAt: instant,
+  zones: z.array(id).optional(),
+  farmerId: id.optional(),
+  displayName: z.string().max(80),
+  providers: z.array(z.enum(PROVIDERS)),
   lastLoginAt: instant.optional(),
+  /** FCM tokens, newest last (TRD §11: max 3). */
+  fcmTokens: z.array(z.string()).max(3).optional(),
+  ...docMeta,
 });
 export type User = z.infer<typeof user>;
 
-/** phoneIndex/{e164} and emailIndex/{email}: account linking. Worker-only. */
-export const identityIndex = z.object({
-  uid: z.string().nullable(),
-  /** Set for a farmer an agent created before they ever signed in. */
-  farmerId: z.string().nullable(),
-  verifiedAt: instant.nullable(),
-});
-export type IdentityIndex = z.infer<typeof identityIndex>;
+/** phoneIndex/{e164}: phone → login and agent-created farmer. Worker only. */
+export const phoneIndex = z.object({ uid: id.optional(), farmerId: id.optional(), ...docMeta });
+export type PhoneIndex = z.infer<typeof phoneIndex>;
+
+/** emailIndex/{emailLower}. Worker only. */
+export const emailIndex = z.object({ uid: id, ...docMeta });
+export type EmailIndex = z.infer<typeof emailIndex>;
+
+export const VERDICTS = ['recommended', 'good_backup', 'good_add_on', 'avoid'] as const;
+export const LEVELS = ['low', 'medium', 'high'] as const;
 
 export const rankedCrop = z.object({
-  cropId: z.string(),
   variantId: z.string(),
+  cropId: z.string(),
   score: z.number().min(0).max(100),
-  fit: z.number().min(0).max(100),
+  fit: z.enum(LEVELS),
+  /** Rounded to 5 (PRD §8). */
   riskPct: z.number().min(0).max(100),
-  investmentPerAcrePaise: paise,
-  expectedReturnPerAcrePaise: paise,
-  careLevel: z.enum(['low', 'medium', 'high']),
+  investmentPerAcre: rupees,
+  returnPerAcre: rupees,
+  careLevel: z.enum(LEVELS),
+  verdict: z.enum(VERDICTS),
+  /** Keys of template sentences in the bundle. */
   reasons: z.array(z.string()),
 });
 export type RankedCrop = z.infer<typeof rankedCrop>;
 
-/** recommendations/{id}: stored exactly as shown, to compare advice with outcome. */
+export const RECOMMENDATION_STATUSES = [
+  'requested',
+  'draft',
+  'approved',
+  'rejected',
+  'sent',
+] as const;
+
+/** recommendations/{id}: stored exactly as shown, to compare advice with outcome later. */
 export const recommendation = z.object({
   farmerId: id,
   plotId: id,
-  zoneId: z.string().optional(),
-  season: z.enum(['kharif', 'rabi', 'zaid']),
-  year: z.number().int(),
-  ranked: z.array(rankedCrop),
-  suggestedMix: z.array(z.object({ cropId: z.string(), areaAcres: z.number() })),
-  status: z.enum(['draft', 'approved', 'sent', 'rejected']),
-  approverUid: z.string().optional(),
-  rejectNote: z.string().optional(),
-  contentVersion: z.string(),
-  createdAt: instant,
-  decidedAt: instant.optional(),
+  zoneId: id.optional(),
+  targetSowDate: localDate,
+  ranked: z.array(rankedCrop).default([]),
+  /** Area share per variant, 0..1, summing to 1. */
+  mix: z.array(z.object({ variantId: z.string(), share: z.number().min(0).max(1) })).default([]),
+  status: z.enum(RECOMMENDATION_STATUSES),
+  approvedBy: id.optional(),
+  note: z.string().max(1000).optional(),
+  engineVersion: z.string().optional(),
+  ...docMeta,
 });
 export type Recommendation = z.infer<typeof recommendation>;
 
-export const forecastDay = z.object({
-  date: localDate,
-  tMaxC: z.number(),
-  tMinC: z.number(),
-  rainMm: z.number(),
-  windKmh: z.number(),
-  gustKmh: z.number().optional(),
-  symbol: z.string().optional(),
-});
-export type ForecastDay = z.infer<typeof forecastDay>;
-
-/** weatherCells/{h3Cell} */
+/** weatherCells/{h3Cell}. Worker only. */
 export const weatherCell = z.object({
-  h3Cell: z.string(),
-  center: latLng,
   fetchedAt: instant,
   expiresAt: instant,
-  days: z.array(forecastDay),
-  flags: z.array(z.object({ date: localDate, threat, severity: z.enum(['warning', 'danger']) })),
+  days: z.array(daySummary).max(10),
+  flags: z.array(riskFlag),
+  ...docMeta,
 });
 export type WeatherCell = z.infer<typeof weatherCell>;
 
-/** riskEvents/{id} */
+/** riskEvents/{id}. Drafted by the Worker, approved by staff. */
 export const riskEvent = z.object({
   threat,
+  cells: z.array(z.string()).min(1),
+  zoneIds: z.array(id).optional(),
   from: localDate,
   to: localDate,
-  cells: z.array(z.string()),
-  zoneIds: z.array(z.string()),
-  affectedFarmerIds: z.array(z.string()),
-  draftAlert: z.object({ title: z.string(), body: z.string() }),
+  severity: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+  affectedFarmerIds: z.array(id),
+  draft: z.object({ title: i18nText, steps: z.array(i18nText) }),
   status: z.enum(['draft', 'approved', 'sent', 'false_alarm']),
-  approverUid: z.string().optional(),
-  createdAt: instant,
+  approvedBy: id.optional(),
+  ...docMeta,
 });
 export type RiskEvent = z.infer<typeof riskEvent>;
 
-export const SERVICES = ['labour', 'tractor', 'rotavator', 'sprayer', 'harvester', 'drone', 'expert_visit', 'farm_setup'] as const;
-export const service = z.enum(SERVICES);
-export type Service = z.infer<typeof service>;
+export const SERVICE_REQUEST_TYPES = [
+  'labour',
+  'equipment',
+  'drone',
+  'integrated_farm',
+  'hydroponics',
+  'drip',
+  'farmhouse',
+  'expert_visit',
+  'scheme_help',
+  'insurance_help',
+  'contact',
+  'privacy_access',
+  'privacy_erasure',
+  'privacy_grievance',
+  'other',
+] as const;
+export const serviceRequestType = z.enum(SERVICE_REQUEST_TYPES);
+export type ServiceRequestType = z.infer<typeof serviceRequestType>;
 
-export const BOOKING_STATUSES = ['requested', 'assigned', 'on_the_way', 'done', 'paid', 'rated', 'cancelled'] as const;
-export const bookingStatus = z.enum(BOOKING_STATUSES);
-export type BookingStatus = z.infer<typeof bookingStatus>;
+export const SERVICE_REQUEST_STATUSES = ['sent', 'in_progress', 'done', 'closed'] as const;
+/** Resend free plan: 100 emails a day, so 5 requests per farmer per day (PRD §6.4A). */
+export const SERVICE_REQUESTS_PER_DAY = 5;
+export const SERVICE_REQUEST_DETAILS_MAX = 500;
 
-/** bookings/{id} */
-export const booking = z.object({
+/** serviceRequests/{id} (F25, F37, F38). */
+export const serviceRequest = z.object({
   farmerId: id,
-  plotId: id,
-  zoneId: z.string().optional(),
-  service,
-  date: localDate,
-  slot: z.enum(['morning', 'afternoon']),
-  hours: z.number().positive().optional(),
-  acres: z.number().positive().optional(),
-  workers: z.number().int().positive().optional(),
-  pricePaise: paise,
-  partnerId: z.string().nullable(),
-  status: bookingStatus,
-  payment: z.object({ method: z.enum(['upi', 'cash']).nullable(), paidAt: instant.nullable(), markedBy: z.string().nullable() }),
-  rating: z.number().int().min(1).max(5).nullable(),
-  raisedBy: z.object({ uid: z.string(), role }),
-  createdAt: instant,
-  updatedAt: instant,
+  zoneId: id.optional(),
+  type: serviceRequestType,
+  /** Stored to 5 decimals; see `roundCoord`. */
+  location: latLng.extend({ accuracyM: z.number().nonnegative() }),
+  plotId: id.optional(),
+  districtId: id.optional(),
+  stateId: stateId.optional(),
+  date: localDate.optional(),
+  flexible: z.boolean(),
+  quantity: z
+    .object({
+      hours: z.number().positive().optional(),
+      workers: z.number().int().positive().optional(),
+      acres: z.number().positive().optional(),
+    })
+    .optional(),
+  details: z.string().max(SERVICE_REQUEST_DETAILS_MAX).optional(),
+  callPhone: e164,
+  /** Scheme ID for scheme_help / insurance_help. */
+  refId: z.string().max(128).optional(),
+  status: z.enum(SERVICE_REQUEST_STATUSES),
+  emailStatus: z.enum(['pending', 'sent', 'failed']),
+  emailAttempts: z.number().int().nonnegative(),
+  ...docMeta,
 });
-export type Booking = z.infer<typeof booking>;
+export type ServiceRequest = z.infer<typeof serviceRequest>;
 
-/** partners/{id}: workers, machine owners, drone operators. */
-export const partner = z.object({
-  name: z.string(),
-  phone: e164,
-  skills: z.array(service),
-  machines: z.array(z.string()),
-  zoneIds: z.array(z.string()),
-  verified: z.boolean(),
-  suspended: z.boolean().default(false),
-  rating: z.number().min(0).max(5).nullable(),
-  jobsDone: z.number().int().default(0),
-  createdAt: instant,
+/** What a farmer may create: a fresh request, not yet emailed (TRD §8). */
+export const newServiceRequest = serviceRequest.extend({
+  status: z.literal('sent'),
+  emailStatus: z.literal('pending'),
+  emailAttempts: z.literal(0),
 });
-export type Partner = z.infer<typeof partner>;
+export type NewServiceRequest = z.infer<typeof newServiceRequest>;
 
-export const SETUP_TYPES = ['integrated_farm', 'drip', 'hydroponic_tower', 'gobar_gas', 'compost_pit', 'farmhouse'] as const;
-export const SETUP_STAGES = ['survey', 'design', 'quote', 'finance', 'build', 'care'] as const;
-
-export const quoteLine = z.object({
-  itemId: z.string(),
-  label: z.string(),
-  qty: z.number(),
-  unitPricePaise: paise,
-  kind: z.enum(['item', 'labour', 'subsidy']),
-});
-export type QuoteLine = z.infer<typeof quoteLine>;
-
-/** setupProjects/{id} (+ items, payments subcollections) */
-export const setupProject = z.object({
-  farmerId: id,
-  zoneId: z.string().optional(),
-  type: z.enum(SETUP_TYPES),
-  stage: z.enum(SETUP_STAGES),
-  surveyDate: localDate.nullable(),
-  quote: z.object({ lines: z.array(quoteLine), sentAt: instant.nullable(), acceptedAt: instant.nullable() }).nullable(),
-  valuePaise: paise,
-  paidPaise: paise,
-  ownerUid: z.string().nullable(),
-  createdAt: instant,
-  updatedAt: instant,
-});
-export type SetupProject = z.infer<typeof setupProject>;
-
-export const REQUEST_TYPES = ['scheme_help', 'insurance_enrol', 'insurance_claim', 'sell_produce', 'expert_callback', 'protection_help'] as const;
-
-/** requests/{id}: one concierge inbox. */
-export const conciergeRequest = z.object({
-  type: z.enum(REQUEST_TYPES),
-  farmerId: id,
-  zoneId: z.string().optional(),
-  refId: z.string().optional(), // schemeId, cropId, riskEventId ...
-  details: z.record(z.string(), z.unknown()).default({}),
-  status: z.enum(['open', 'in_progress', 'done', 'closed']),
-  ownerUid: z.string().nullable(),
-  raisedBy: z.object({ uid: z.string(), role }),
-  createdAt: instant,
-  updatedAt: instant,
-});
-export type ConciergeRequest = z.infer<typeof conciergeRequest>;
-
-/** dataRequests/{id}: DPDP rights requests. */
-export const dataRequest = z.object({
-  type: dataRequestType,
-  farmerId: id,
-  uid: z.string().nullable(),
-  details: z.string().max(2000).optional(),
-  status: z.enum(['open', 'in_progress', 'done', 'rejected']),
-  dueAt: instant,
-  outcome: z.string().optional(),
-  createdAt: instant,
-  closedAt: instant.nullable(),
-});
-export type DataRequest = z.infer<typeof dataRequest>;
-
-/** tickets/{id} */
-export const ticket = z.object({
-  farmerId: z.string().nullable(),
-  channel: z.enum(['app', 'whatsapp', 'call']),
-  subject: z.string(),
-  status: z.enum(['open', 'pending', 'closed']),
-  assigneeUid: z.string().nullable(),
-  createdAt: instant,
-  updatedAt: instant,
-});
-export type Ticket = z.infer<typeof ticket>;
-
-/** zones/{zoneId} */
-export const zone = z.object({
-  name: z.string(),
-  stateId,
-  districtId: z.string(),
-  cells: z.array(z.string()),
-  managerUid: z.string().nullable(),
-  agentUids: z.array(z.string()),
-  rateCard: z.record(z.string(), z.object({ unit: z.enum(['hour', 'acre', 'visit', 'day']), pricePaise: paise })),
-  mandis: z.array(z.string()).default([]),
-  active: z.boolean(),
-});
-export type Zone = z.infer<typeof zone>;
-
-/** content/{version}: metadata; the bundle itself is in KV. */
+/** content/{version}: metadata only; the bundle itself lives in KV. */
 export const contentVersion = z.object({
-  version: z.string(),
-  notes: z.string(),
-  publishedBy: z.string(),
   publishedAt: instant,
+  publishedBy: id,
+  notes: z.string().max(2000),
+  sha256: z.string().regex(/^[0-9a-f]{64}$/),
+  ...docMeta,
 });
 export type ContentVersion = z.infer<typeof contentVersion>;

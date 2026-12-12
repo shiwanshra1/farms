@@ -1,172 +1,160 @@
 import { z } from 'zod';
-import { e164, id, instant, latLng, localDate } from '../primitives';
-import { languageCode, dialectCode } from '../languages';
-import { landUnit, stateId } from '../geo';
-import { consentSummary } from '../consent';
-import { season, soilType, waterSource } from '../content';
+import { docMeta, e164, i18nText, id, instant, latLng, localDate, rupees } from '../primitives';
+import { languageCode } from '../languages';
+import { localUnit, stateId } from '../geo';
+import { role } from '../roles';
+import { season, soilType, threat, waterSource } from '../content';
 
-export const alertChannel = z.enum(['app', 'whatsapp', 'voice']);
-export type AlertChannel = z.infer<typeof alertChannel>;
+/** Farmer-owned documents under farmers/{farmerId} (TRD §7.1). */
+
+export const CHANNELS = ['app', 'whatsapp', 'voice'] as const;
+export const channel = z.enum(CHANNELS);
+export type Channel = z.infer<typeof channel>;
 
 /** farmers/{farmerId} */
 export const farmer = z.object({
-  name: z.string().min(1).max(80),
+  farmerId: id,
+  /** Empty for a farmer an agent created who has not signed in yet. */
+  authUid: id.optional(),
+  name: z.string().trim().min(1).max(80),
   phone: e164.optional(),
   email: z.email().optional(),
   language: languageCode,
-  dialect: dialectCode.optional(),
-  channels: z.array(alertChannel).min(1),
-  village: z.string().max(120),
+  channels: z.array(channel).min(1),
   stateId,
-  districtId: z.string(),
-  blockId: z.string().optional(),
-  zoneId: z.string().optional(),
+  districtId: id,
+  villageId: id.optional(),
+  villageName: z.string().trim().min(1).max(120),
+  zoneId: id.optional(),
   hasSmartphone: z.boolean(),
-  /** Empty for a farmer an agent created who has not signed in yet. */
-  authUid: z.string().nullable(),
-  createdBy: z.object({ uid: z.string(), role: z.enum(['farmer', 'agent', 'admin', 'zone_manager']) }),
-  ageConfirmed18: z.boolean(),
-  consent: consentSummary.nullable(),
-  landUnit: landUnit.optional(),
-  /** Nominee under DPDP, who may act for the farmer. */
-  nominee: z.object({ name: z.string(), phone: e164, relation: z.string() }).optional(),
-  createdAt: instant,
-  updatedAt: instant,
+  /** F04: under-18 cannot proceed. */
+  isAdultConfirmed: z.literal(true),
+  createdBy: z.object({ uid: id, role }),
+  nomineeName: z.string().trim().max(80).optional(),
+  nomineePhone: e164.optional(),
   lastActiveAt: instant.optional(),
-  /** Set when erasure is requested; the deletion job removes the data. */
-  deletedAt: instant.nullable(),
+  /** Set when erasure is requested; the retention job removes the data. */
+  deletedAt: instant.optional(),
+  ...docMeta,
 });
 export type Farmer = z.infer<typeof farmer>;
 
-/** farmers/{farmerId}/plots/{plotId} */
+export const SOIL_SOURCES = ['guess', 'farmer', 'test'] as const;
+
+/** farmers/{farmerId}/plots/{plotId}. Derived fields come from `plotGeometry()`. */
 export const plot = z.object({
-  name: z.string().max(60),
-  boundary: z.array(latLng).min(3),
+  name: z.string().trim().min(1).max(60),
+  /** Open ring: the first point is not repeated at the end. */
+  boundary: z.array(latLng).min(3).max(500),
   centroid: latLng,
-  h3Cell: z.string(),
-  geohash: z.string(),
-  stateId,
-  districtId: z.string(),
-  zoneId: z.string().optional(),
+  /** H3 resolution 7. */
+  h3Cell: z.string().min(1),
+  /** Precision 7. */
+  geohash: z.string().length(7),
   areaAcres: z.number().positive(),
-  areaLocal: z.object({ value: z.number(), unit: landUnit }),
+  localUnit,
+  areaLocal: z.number().positive(),
+  stateId,
+  districtId: id,
+  agroRegionId: z.string(),
+  zoneId: id.optional(),
   soilType,
-  soilSource: z.enum(['location_guess', 'farmer_confirmed', 'agent', 'soil_test']),
-  waterSources: z.array(waterSource),
-  floodProne: z.boolean().default(false),
-  capturedBy: z.enum(['tap_corners', 'walk_boundary', 'agent_walk']),
-  createdAt: instant,
-  updatedAt: instant,
+  soilSource: z.enum(SOIL_SOURCES),
+  /** F07: at least one. */
+  waterSources: z.array(waterSource).min(1),
+  floodProne: z.boolean().optional(),
+  ...docMeta,
 });
 export type Plot = z.infer<typeof plot>;
 
-/** farmers/{farmerId}/history/{season-year} */
-export const seasonHistory = z.object({
+export const HISTORY_PROBLEMS = ['flood', 'drought', 'pests', 'hail', 'disease'] as const;
+
+/** farmers/{farmerId}/history/{plotId_season_year} (F08, optional). */
+export const historyEntry = z.object({
   plotId: id,
   season,
-  year: z.number().int(),
-  cropId: z.string(),
-  yieldBagsPerAcre: z.number().optional(),
-  problems: z.array(z.enum(['flood', 'pests', 'hail', 'drought', 'disease', 'price', 'other'])),
+  year: z.number().int().min(2000).max(2100),
+  cropId: z.string().min(1),
+  yieldPerAcre: z.number().nonnegative().optional(),
+  unit: z.enum(['bags', 'quintal']),
+  problems: z.array(z.enum(HISTORY_PROBLEMS)),
+  ...docMeta,
 });
-export type SeasonHistory = z.infer<typeof seasonHistory>;
+export type HistoryEntry = z.infer<typeof historyEntry>;
+
+export const historyId = (plotId: string, s: z.infer<typeof season>, year: number) =>
+  `${plotId}_${s}_${year}`;
 
 /** farmers/{farmerId}/cropPlans/{planId} */
 export const cropPlan = z.object({
   plotId: id,
-  cropId: z.string(),
-  variantId: z.string(),
-  /** Content bundle version this plan was started with; changes never break a running crop. */
-  contentVersion: z.string(),
-  careTemplateVersion: z.number().int(),
-  sowingDate: localDate,
+  cropId: z.string().min(1),
+  variantId: z.string().min(1),
+  /** Content bundle version the plan started with, so content changes never break a running crop. */
+  contentVersion: z.string().min(1),
+  sowDate: localDate,
   areaAcres: z.number().positive(),
-  status: z.enum(['planned', 'running', 'harvested', 'abandoned']),
-  recommendationId: z.string().optional(),
-  createdAt: instant,
-  updatedAt: instant,
+  status: z.enum(['active', 'harvested', 'abandoned']),
+  recommendationId: id.optional(),
+  endDate: localDate.optional(),
+  ...docMeta,
 });
 export type CropPlan = z.infer<typeof cropPlan>;
 
-/** farmers/{farmerId}/logs/{logId} */
-export const farmLog = z.discriminatedUnion('type', [
+/** farmers/{farmerId}/logs/{logId}. Phase 1 writes only `task_done`. */
+export const farmLog = z.discriminatedUnion('kind', [
   z.object({
-    type: z.literal('action'),
-    cropPlanId: id,
-    taskId: z.string().optional(),
+    kind: z.literal('task_done'),
+    planId: id,
+    plotId: id,
+    /** The care template task id. */
+    taskKey: z.string().min(1),
+    date: localDate,
     note: z.string().max(500).optional(),
-    on: localDate,
-    at: instant,
+    ...docMeta,
   }),
   z.object({
-    type: z.literal('problem'),
-    cropPlanId: id,
-    problem: z.string().max(500),
-    on: localDate,
-    at: instant,
+    kind: z.literal('action'),
+    planId: id.optional(),
+    plotId: id,
+    date: localDate,
+    note: z.string().max(500).optional(),
+    ...docMeta,
   }),
   z.object({
-    type: z.literal('harvest'),
-    cropPlanId: id,
+    kind: z.literal('problem'),
+    planId: id.optional(),
+    plotId: id,
+    date: localDate,
+    note: z.string().max(500),
+    ...docMeta,
+  }),
+  z.object({
+    kind: z.literal('harvest'),
+    planId: id,
+    plotId: id,
+    date: localDate,
     yieldQtl: z.number().nonnegative(),
-    pricePerQtlPaise: z.number().int().optional(),
-    whatWentWrong: z.string().max(500).optional(),
-    on: localDate,
-    at: instant,
+    priceRsPerQtl: rupees.nonnegative().optional(),
+    note: z.string().max(500).optional(),
+    ...docMeta,
   }),
 ]);
 export type FarmLog = z.infer<typeof farmLog>;
 
 /** farmers/{farmerId}/alerts/{alertId}: the farmer's inbox. */
 export const farmerAlert = z.object({
-  kind: z.enum(['care_task', 'weather_risk', 'price', 'booking', 'scheme', 'system']),
-  title: z.string(),
-  body: z.string(),
-  channel: alertChannel,
-  riskEventId: z.string().optional(),
+  kind: z.enum(['risk', 'task', 'status', 'broadcast']),
+  title: i18nText,
+  body: i18nText,
+  audioKey: z.string().optional(),
+  riskEventId: id.optional(),
+  threat: threat.optional(),
+  sentVia: z.array(channel),
   sentAt: instant,
-  readAt: instant.nullable(),
-  actedAt: instant.nullable(),
-  action: z.enum(['done', 'book_help', 'remind_tomorrow', 'call_me']).nullable(),
+  readAt: instant.optional(),
+  actedAt: instant.optional(),
+  action: z.enum(['done', 'book', 'call']).optional(),
+  ...docMeta,
 });
 export type FarmerAlert = z.infer<typeof farmerAlert>;
-
-/**
- * home/{farmerId}: one pre-built document for the Today screen, so opening
- * the app costs about one read. Written by the cron Worker daily and on change.
- */
-export const homeDoc = z.object({
-  farmerId: id,
-  builtAt: instant,
-  language: languageCode,
-  weather: z.object({
-    h3Cell: z.string(),
-    days: z
-      .array(
-        z.object({
-          date: localDate,
-          condition: z.enum(['clear', 'cloudy', 'rain', 'storm', 'heat']),
-          tMaxC: z.number(),
-          tMinC: z.number(),
-          rainMm: z.number(),
-        }),
-      )
-      .max(10),
-    riskInWindow: z.boolean(),
-  }),
-  topAlert: z
-    .object({ alertId: z.string(), title: z.string(), body: z.string(), severity: z.enum(['info', 'warning', 'danger']) })
-    .nullable(),
-  crops: z.array(
-    z.object({
-      cropPlanId: id,
-      cropId: z.string(),
-      plotName: z.string(),
-      day: z.number().int(),
-      durationDays: z.number().int(),
-      stageKey: z.string(),
-    }),
-  ),
-  priceNudges: z.array(z.object({ cropId: z.string(), mandi: z.string(), changePct: z.number() })).max(3),
-});
-export type HomeDoc = z.infer<typeof homeDoc>;

@@ -1,51 +1,58 @@
 import { z } from 'zod';
-import { consentPurposes } from './consent';
 import { languageCode } from './languages';
-import { dataRequestType } from './consent';
+import { role } from './roles';
 
-/** Contracts between the app/console and the API Worker. */
+/**
+ * Contracts between the app/console and the API Worker (TRD §9). Each B step
+ * adds the schemas for its routes here, merged before the screens that use them.
+ */
 
-export const waLoginStartRes = z.object({
-  sessionId: z.string(),
-  code: z.string(), // "LOGIN 482193"
+/** Every error response: `{ error: { code, message } }` with a proper HTTP status. */
+export const apiError = z.object({ error: z.object({ code: z.string(), message: z.string() }) });
+export type ApiError = z.infer<typeof apiError>;
+
+/** POST /v1/auth/wa/start and /v1/auth/wa/link/start */
+export const waStartReq = z.object({ deviceId: z.string().min(8).max(128) });
+export type WaStartReq = z.infer<typeof waStartReq>;
+
+export const waStartRes = z.object({
+  sid: z.string(),
+  /** 4 digits; the farmer sends "LOGIN <code>". */
+  code: z.string().regex(/^\d{4}$/),
   waLink: z.url(),
   expiresAt: z.iso.datetime(),
 });
-export type WaLoginStartRes = z.infer<typeof waLoginStartRes>;
+export type WaStartRes = z.infer<typeof waStartRes>;
 
-export const waLoginStatusRes = z.discriminatedUnion('status', [
+/** GET /v1/auth/wa/status?sid= */
+export const waStatusRes = z.discriminatedUnion('status', [
   z.object({ status: z.literal('pending') }),
   z.object({ status: z.literal('expired') }),
   z.object({ status: z.literal('verified'), customToken: z.string(), isNewUser: z.boolean() }),
-  z.object({ status: z.literal('conflict'), message: z.string() }),
+  /** Linking only: the phone already belongs to another account (HTTP 409). */
+  z.object({ status: z.literal('conflict') }),
 ]);
-export type WaLoginStatusRes = z.infer<typeof waLoginStatusRes>;
+export type WaStatusRes = z.infer<typeof waStatusRes>;
 
+/** POST /v1/auth/bootstrap */
 export const bootstrapReq = z.object({ language: languageCode.optional() });
+export type BootstrapReq = z.infer<typeof bootstrapReq>;
+
 export const bootstrapRes = z.object({
   uid: z.string(),
-  role: z.string(),
+  role,
   farmerId: z.string().nullable(),
+  /** The client must refresh its ID token when true. */
   claimsChanged: z.boolean(),
 });
 export type BootstrapRes = z.infer<typeof bootstrapRes>;
 
-export const consentReq = z.object({
-  farmerId: z.string(),
-  purposes: consentPurposes,
-  language: languageCode,
-  method: z.enum(['app', 'agent_assisted']),
-  ageConfirmed18: z.literal(true),
-});
+/** POST /v1/admin/staff/:uid/role */
+export const setRoleReq = z.object({ role, zones: z.array(z.string()).max(20).optional() });
+export type SetRoleReq = z.infer<typeof setRoleReq>;
 
-export const dataRequestReq = z.object({
-  type: dataRequestType,
-  details: z.string().max(2000).optional(),
+/** POST /v1/service-requests/:id/notify */
+export const notifyServiceRequestRes = z.object({
+  emailStatus: z.enum(['pending', 'sent', 'failed']),
 });
-
-export const setRoleReq = z.object({
-  uid: z.string(),
-  role: z.enum(['admin', 'zone_manager', 'agent', 'support', 'farmer']),
-  zones: z.array(z.string()).max(20).optional(),
-  states: z.array(z.string()).max(10).optional(),
-});
+export type NotifyServiceRequestRes = z.infer<typeof notifyServiceRequestRes>;
