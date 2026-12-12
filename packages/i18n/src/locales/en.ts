@@ -1,0 +1,91 @@
+/**
+ * English source strings. Every other language pack must have the same keys
+ * (enforced by the `Messages` type). Claude drafts translations; a native
+ * speaker checks them in the console (C24) before they ship.
+ */
+export const en = {
+  common: {
+    next: 'Next',
+    back: 'Back',
+    save: 'Save',
+    skip: 'Skip',
+    done: 'Done',
+    cancel: 'Cancel',
+    confirm: 'Confirm',
+    listen: 'Listen',
+    retry: 'Try again',
+    comingSoon: 'Coming soon',
+    notifyMe: 'Notify me',
+    offline: 'You are offline. Your farm, crops and last forecast still work.',
+    callTeam: 'Call the team',
+    bookHelp: 'Book help',
+    remindTomorrow: 'Remind me tomorrow',
+    iDidIt: 'I did it',
+  },
+  tabs: {
+    today: 'Today',
+    farm: 'My Farm',
+    seva: 'Book help',
+    mandi: 'Market',
+    me: 'Me',
+  },
+  onboarding: {
+    chooseLanguage: 'Choose your language',
+    privacyTitle: 'Your data, your choice',
+    privacySummary:
+      'Anvaddya Farms uses your name, phone, village and the map of your fields to give you crop advice and weather alerts. Only our team and your zone agent see it. You can stop at any time.',
+    readFull: 'Read in full',
+    agree: 'I agree',
+    optional: 'Optional',
+    purposeCore: 'Crop advice and alerts (needed to use the app)',
+    purposeWhatsapp: 'Send alerts on WhatsApp',
+    purposeResearch: 'Use my farm data, without my name, to improve advice',
+    purposeOffers: 'Send me offers and updates',
+    ageConfirm: 'I am 18 or older',
+    signInTitle: 'Sign in',
+    continueGoogle: 'Continue with Google',
+    verifyWhatsapp: 'Verify on WhatsApp',
+    waStepSend: 'WhatsApp will open with a message ready. Just tap Send.',
+    waWaiting: 'Waiting for your message…',
+    waExpired: 'This code expired. Get a new one.',
+    aboutYou: 'About you',
+    yourName: 'Your name',
+    village: 'Village',
+    markLand: 'Mark your land',
+    useLocation: 'Use my location',
+    tapCorners: 'Tap corners',
+    walkBoundary: 'Walk the boundary',
+    soil: 'Is your soil like this?',
+    water: 'Where does your water come from?',
+    history: 'Last two seasons',
+    alerts: 'How should we reach you?',
+    finish: 'Finish',
+  },
+  today: {
+    greeting: 'Namaste, {{name}}',
+    tasksTitle: "Today's work",
+    noTasks: 'Nothing to do today. Your crops are on track.',
+    cropDay: 'Day {{day}} of {{total}}',
+    riskBadge: 'Risk ahead',
+  },
+  me: {
+    privacy: 'My data and privacy',
+    downloadData: 'Download my data',
+    correctData: 'Correct my data',
+    deleteAccount: 'Delete my account',
+    nominate: 'Nominate someone',
+    complaint: 'Raise a complaint',
+    withdraw: 'Withdraw consent',
+    linkedLogins: 'Linked logins',
+    language: 'Language',
+    signOut: 'Sign out',
+  },
+  agent: {
+    myFarmers: 'My farmers',
+    addFarmer: 'Add farmer',
+    assistedConsent: 'Play the notice to the farmer. They confirm by sending HAAN from their own WhatsApp.',
+  },
+};
+
+type Widen<T> = { [K in keyof T]: T[K] extends string ? string : Widen<T[K]> };
+export type Messages = Widen<typeof en>;

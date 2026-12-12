@@ -1,0 +1,42 @@
+{
+  "tracks": {
+    "app": {
+      "agent": "Claude Code",
+      "branch": "track/app",
+      "owns": ["apps/mobile/", "coordination/status/app.md"]
+    },
+    "api": {
+      "agent": "OpenAI Codex",
+      "branch": "track/api",
+      "owns": ["apps/api/", "packages/server/", "firebase/", "coordination/status/api.md"]
+    },
+    "console": {
+      "agent": "Google Antigravity",
+      "branch": "track/console",
+      "owns": [
+        "apps/console/",
+        "apps/legal/",
+        "packages/content/",
+        "packages/tokens/",
+        "packages/i18n/",
+        "coordination/status/console.md"
+      ]
+    }
+  },
+  "anyTrack": ["pnpm-lock.yaml"],
+  "founderGatedWarnOnly": {
+    "api": [
+      "packages/shared/",
+      "package.json",
+      "pnpm-workspace.yaml",
+      "turbo.json",
+      "tsconfig.base.json",
+      ".npmrc",
+      ".gitignore",
+      ".prettierrc.json",
+      ".prettierignore",
+      "eslint.config.mjs",
+      ".github/workflows/ci.yml"
+    ]
+  }
+}
