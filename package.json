@@ -7,17 +7,30 @@
   },
   "scripts": {
     "dev": "turbo run dev",
+    "dev:mobile": "node -e \"console.log('dev:mobile: not set up yet, comes in step A1')\"",
+    "dev:console": "node -e \"console.log('dev:console: not set up yet, comes in step C3')\"",
+    "dev:api": "node -e \"console.log('dev:api: not set up yet, comes in step B1')\"",
+    "emulators": "node -e \"console.log('emulators: not set up yet, comes in step S2')\"",
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
     "test": "turbo run test",
-    "lint": "turbo run lint",
+    "test:rules": "node -e \"console.log('test:rules: not set up yet, comes in step S2')\"",
+    "seed": "node -e \"console.log('seed: not set up yet, comes in step S2')\"",
+    "bundle:build": "node -e \"console.log('bundle:build: not set up yet, comes in step B3')\"",
+    "content:publish": "node -e \"console.log('content:publish: not set up yet, comes in step B3')\"",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check:lane": "node scripts/check-lane.mjs"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
     "prettier": "^3.10.2",
     "turbo": "^2.11.14",
-    "typescript": "~5.9.3"
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.75.0"
   }
 }
