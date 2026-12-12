@@ -1,0 +1,542 @@
+/**
+ * Firestore rules: every role × Phase 1 collection × operation (TRD §8, §14).
+ * Runs against the emulator: `pnpm test:rules`.
+ */
+import { readFileSync } from 'node:fs';
+import {
+  assertFails,
+  assertSucceeds,
+  initializeTestEnvironment,
+  type RulesTestEnvironment,
+} from '@firebase/rules-unit-testing';
+import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
+
+// The compat Firestore that rules-unit-testing hands out.
+type Db = ReturnType<ReturnType<RulesTestEnvironment['authenticatedContext']>['firestore']>;
+type Doc = Record<string, unknown>;
+
+const ZONE = 'zone-ballia-1';
+const OTHER_ZONE = 'zone-karnal-1';
+const AT = '2026-12-12T00:00:00.000Z';
+const meta = { createdAt: AT, updatedAt: AT, schemaVersion: 1 };
+
+const ROLES = ['anon', 'farmer', 'otherFarmer', 'agent', 'agentOther', 'zoneManager', 'admin'] as const;
+type RoleKey = (typeof ROLES)[number];
+const STAFF: RoleKey[] = ['agent', 'zoneManager', 'admin'];
+const OWNER_AND_STAFF: RoleKey[] = ['farmer', ...STAFF];
+const SIGNED_IN: RoleKey[] = ROLES.filter((r) => r !== 'anon');
+const ALL_STAFF: RoleKey[] = ['agent', 'agentOther', 'zoneManager', 'admin'];
+
+const USERS: Record<Exclude<RoleKey, 'anon'>, { uid: string; claims: Doc }> = {
+  farmer: { uid: 'u-f1', claims: { role: 'farmer', farmerId: 'f1' } },
+  otherFarmer: { uid: 'u-f2', claims: { role: 'farmer', farmerId: 'f2' } },
+  agent: { uid: 'u-agent', claims: { role: 'agent', zones: [ZONE] } },
+  agentOther: { uid: 'u-agent2', claims: { role: 'agent', zones: [OTHER_ZONE] } },
+  zoneManager: { uid: 'u-zm', claims: { role: 'zone_manager', zones: [ZONE] } },
+  admin: { uid: 'u-admin', claims: { role: 'admin' } },
+};
+
+const farmerDoc = (fid: string, zoneId: string | null, phone: string, extra: Doc = {}): Doc => ({
+  farmerId: fid,
+  name: 'Demo Farmer',
+  phone,
+  language: 'hi',
+  channels: ['app'],
+  stateId: 'UP',
+  districtId: 'up-ballia',
+  villageName: 'Bansdih',
+  ...(zoneId ? { zoneId } : {}),
+  hasSmartphone: true,
+  isAdultConfirmed: true,
+  createdBy: { uid: 'u-agent', role: 'agent' },
+  ...meta,
+  ...extra,
+});
+const plotDoc = (zoneId: string | null = ZONE): Doc => ({
+  name: 'Khet 1',
+  boundary: [],
+  centroid: { lat: 25.76, lng: 84.15 },
+  h3Cell: '873d8a000ffffff',
+  geohash: 'tuvzbcd',
+  areaAcres: 1.5,
+  localUnit: 'bigha',
+  areaLocal: 2.4,
+  stateId: 'UP',
+  districtId: 'up-ballia',
+  agroRegionId: 'middle-gangetic-up',
+  soilType: 'loam',
+  soilSource: 'guess',
+  waterSources: ['tubewell'],
+  ...(zoneId ? { zoneId } : {}),
+  ...meta,
+});
+const historyDoc: Doc = { plotId: 'p1', season: 'kharif', year: 2026, cropId: 'rice', problems: [], ...meta };
+const cropPlanDoc: Doc = {
+  plotId: 'p1',
+  cropId: 'wheat',
+  variantId: 'wheat-placeholder',
+  contentVersion: '2026.12.1',
+  sowDate: '2026-11-20',
+  areaAcres: 1.5,
+  status: 'active',
+  ...meta,
+};
+const logDoc: Doc = {
+  kind: 'task_done',
+  planId: 'c1',
+  plotId: 'p1',
+  taskKey: 'first-irrigation',
+  date: '2026-12-12',
+  ...meta,
+};
+const alertDoc: Doc = {
+  kind: 'risk',
+  title: { hi: 'पाला', en: 'Frost' },
+  body: { hi: 'सिंचाई करें', en: 'Irrigate' },
+  sentVia: ['app'],
+  sentAt: AT,
+  ...meta,
+};
+const consentDoc = (method: string, witnessUid?: string): Doc => ({
+  noticeVersion: '2026-12',
+  purposes: ['core'],
+  language: 'hi',
+  method,
+  at: AT,
+  ...(witnessUid ? { witnessUid } : {}),
+  ...meta,
+});
+const recDoc = (status: string, extra: Doc = {}): Doc => ({
+  farmerId: 'f1',
+  plotId: 'p1',
+  zoneId: ZONE,
+  targetSowDate: '2027-06-15',
+  ranked: [],
+  mix: [],
+  status,
+  ...meta,
+  ...extra,
+});
+const srDoc = (extra: Doc = {}): Doc => ({
+  farmerId: 'f1',
+  zoneId: ZONE,
+  type: 'labour',
+  location: { lat: 25.76, lng: 84.15, accuracyM: 12 },
+  flexible: true,
+  quantity: { workers: 3 },
+  details: 'Need help with wheat sowing',
+  callPhone: '+919000000001',
+  status: 'sent',
+  emailStatus: 'pending',
+  emailAttempts: 0,
+  ...meta,
+  ...extra,
+});
+
+let env: RulesTestEnvironment;
+
+function db(role: RoleKey): Db {
+  if (role === 'anon') return env.unauthenticatedContext().firestore();
+  const u = USERS[role];
+  return env.authenticatedContext(u.uid, u.claims).firestore();
+}
+
+/** Documents every test starts from, written with rules off. */
+async function seedBase(): Promise<void> {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const d = ctx.firestore();
+    const writes: [string, Doc][] = [
+      ['farmers/f1', farmerDoc('f1', ZONE, '+919000000001', { authUid: 'u-f1' })],
+      ['farmers/f2', farmerDoc('f2', OTHER_ZONE, '+919000000002', { authUid: 'u-f2' })],
+      ['farmers/f4', farmerDoc('f4', ZONE, '+919000000004')],
+      ['farmers/f1/plots/p1', plotDoc()],
+      ['farmers/f2/plots/p2', plotDoc(OTHER_ZONE)],
+      ['farmers/f1/history/h1', historyDoc],
+      ['farmers/f1/cropPlans/c1', cropPlanDoc],
+      ['farmers/f1/logs/l1', logDoc],
+      ['farmers/f1/alerts/a1', alertDoc],
+      ['farmers/f1/consents/k1', consentDoc('app')],
+      ['home/f1', { weather: { cell: 'x', days: [], risk: false }, crops: [], bundleVersion: '1', builtAt: AT }],
+      ['users/u-f1', { role: 'farmer', farmerId: 'f1', displayName: 'Demo', providers: ['google'], lastLoginAt: AT, ...meta }],
+      ['phoneIndex/+919000000001', { farmerId: 'f1', uid: 'u-f1', ...meta }],
+      ['emailIndex/farmer1@example.test', { uid: 'u-f1', ...meta }],
+      ['weatherCells/873d8a000ffffff', { fetchedAt: AT, expiresAt: AT, days: [], flags: [] }],
+      ['riskEvents/r1', { threat: 'frost', cells: [], from: '2026-12-20', to: '2026-12-22', severity: 2, affectedFarmerIds: ['f1'], status: 'draft' }],
+      ['content/2026.12.1', { publishedAt: AT, publishedBy: 'u-admin', notes: 'seed', sha256: 'x' }],
+      ['recommendations/rec1', recDoc('draft')],
+      ['serviceRequests/sr1', srDoc()],
+      ['bookings/b1', { farmerId: 'f1' }],
+    ];
+    for (const [p, data] of writes) await d.doc(p).set(data);
+  });
+}
+
+type Op = 'get' | 'list' | 'create' | 'update' | 'delete';
+interface Case {
+  name: string;
+  op: Op;
+  allow: RoleKey[];
+  run: (d: Db, role: RoleKey) => Promise<unknown>;
+}
+
+const get = (p: string) => (d: Db) => d.doc(p).get();
+const listCol = (p: string) => (d: Db) => d.collection(p).limit(5).get();
+const create = (p: string, data: Doc | ((role: RoleKey) => Doc)) => (d: Db, role: RoleKey) =>
+  d.doc(p).set(typeof data === 'function' ? data(role) : data);
+const update = (p: string, patch: Doc) => (d: Db) => d.doc(p).update({ ...patch, updatedAt: AT });
+const del = (p: string) => (d: Db) => d.doc(p).delete();
+
+const staffFarmer = (role: RoleKey): Doc => {
+  const u = role === 'anon' ? { uid: 'nobody', claims: { role: 'farmer' } } : USERS[role];
+  return farmerDoc('f3', ZONE, '+919000000003', {
+    createdBy: { uid: u.uid, role: u.claims.role },
+  });
+};
+const consentFor = (role: RoleKey): Doc =>
+  role === 'farmer' || role === 'otherFarmer' || role === 'anon'
+    ? consentDoc('app')
+    : consentDoc('agent_verbal', USERS[role].uid);
+
+const MATRIX: Case[] = [
+  // farmers
+  { name: 'farmers get', op: 'get', allow: OWNER_AND_STAFF, run: get('farmers/f1') },
+  {
+    name: 'farmers list by zone',
+    op: 'list',
+    allow: STAFF,
+    run: (d) => d.collection('farmers').where('zoneId', '==', ZONE).get(),
+  },
+  { name: 'farmers create (staff, in zone)', op: 'create', allow: STAFF, run: create('farmers/f3', staffFarmer) },
+  { name: 'farmers update', op: 'update', allow: OWNER_AND_STAFF, run: update('farmers/f1', { name: 'Ramesh' }) },
+  { name: 'farmers delete', op: 'delete', allow: [], run: del('farmers/f1') },
+
+  // farmer subcollections
+  ...(
+    [
+      ['plots', 'p1', plotDoc(), { name: 'Bada khet' }],
+      ['history', 'h1', historyDoc, { problems: ['flood'] }],
+      ['cropPlans', 'c1', cropPlanDoc, { status: 'harvested' }],
+      ['logs', 'l1', logDoc, { note: 'done early' }],
+    ] as const
+  ).flatMap(([sub, id, doc, patch]): Case[] => [
+    { name: `${sub} get`, op: 'get', allow: OWNER_AND_STAFF, run: get(`farmers/f1/${sub}/${id}`) },
+    { name: `${sub} list`, op: 'list', allow: OWNER_AND_STAFF, run: listCol(`farmers/f1/${sub}`) },
+    { name: `${sub} create`, op: 'create', allow: OWNER_AND_STAFF, run: create(`farmers/f1/${sub}/new`, doc) },
+    { name: `${sub} update`, op: 'update', allow: OWNER_AND_STAFF, run: update(`farmers/f1/${sub}/${id}`, patch) },
+    { name: `${sub} delete`, op: 'delete', allow: [], run: del(`farmers/f1/${sub}/${id}`) },
+  ]),
+  { name: 'alerts get', op: 'get', allow: OWNER_AND_STAFF, run: get('farmers/f1/alerts/a1') },
+  { name: 'alerts list', op: 'list', allow: OWNER_AND_STAFF, run: listCol('farmers/f1/alerts') },
+  { name: 'alerts create', op: 'create', allow: [], run: create('farmers/f1/alerts/new', alertDoc) },
+  { name: 'alerts update (mark read)', op: 'update', allow: ['farmer'], run: update('farmers/f1/alerts/a1', { readAt: AT }) },
+  { name: 'alerts delete', op: 'delete', allow: [], run: del('farmers/f1/alerts/a1') },
+  { name: 'consents get', op: 'get', allow: OWNER_AND_STAFF, run: get('farmers/f1/consents/k1') },
+  { name: 'consents list', op: 'list', allow: OWNER_AND_STAFF, run: listCol('farmers/f1/consents') },
+  { name: 'consents create', op: 'create', allow: OWNER_AND_STAFF, run: create('farmers/f1/consents/new', consentFor) },
+  {
+    name: 'consents update (withdraw)',
+    op: 'update',
+    allow: OWNER_AND_STAFF,
+    run: update('farmers/f1/consents/k1', { withdrawnAt: AT, withdrawnPurposes: ['core'] }),
+  },
+  { name: 'consents delete', op: 'delete', allow: [], run: del('farmers/f1/consents/k1') },
+
+  // collection-group queries (console dashboard)
+  {
+    name: 'plots collection group by zone',
+    op: 'list',
+    allow: STAFF,
+    run: (d) => d.collectionGroup('plots').where('zoneId', '==', ZONE).get(),
+  },
+  {
+    name: 'cropPlans collection group',
+    op: 'list',
+    allow: ['admin'],
+    run: (d) => d.collectionGroup('cropPlans').where('status', '==', 'active').get(),
+  },
+
+  // home
+  { name: 'home get', op: 'get', allow: OWNER_AND_STAFF, run: get('home/f1') },
+  { name: 'home create', op: 'create', allow: [], run: create('home/f9', { builtAt: AT }) },
+  { name: 'home update', op: 'update', allow: [], run: update('home/f1', { bundleVersion: '2' }) },
+  { name: 'home delete', op: 'delete', allow: [], run: del('home/f1') },
+
+  // users, phoneIndex, emailIndex
+  { name: 'users get own', op: 'get', allow: ['farmer', 'admin'], run: get('users/u-f1') },
+  { name: 'users create', op: 'create', allow: [], run: create('users/u-new', { role: 'admin' }) },
+  { name: 'users update', op: 'update', allow: [], run: update('users/u-f1', { role: 'admin' }) },
+  { name: 'users delete', op: 'delete', allow: [], run: del('users/u-f1') },
+  { name: 'phoneIndex get', op: 'get', allow: ['admin'], run: get('phoneIndex/+919000000001') },
+  {
+    name: 'phoneIndex create (farmer in zone)',
+    op: 'create',
+    allow: STAFF,
+    run: create('phoneIndex/+919000000004', { farmerId: 'f4', ...meta }),
+  },
+  { name: 'phoneIndex update', op: 'update', allow: [], run: update('phoneIndex/+919000000001', { uid: 'x' }) },
+  { name: 'phoneIndex delete', op: 'delete', allow: [], run: del('phoneIndex/+919000000001') },
+  { name: 'emailIndex get', op: 'get', allow: ['admin'], run: get('emailIndex/farmer1@example.test') },
+  { name: 'emailIndex create', op: 'create', allow: [], run: create('emailIndex/x@example.test', { uid: 'x', ...meta }) },
+  { name: 'emailIndex update', op: 'update', allow: [], run: update('emailIndex/farmer1@example.test', { uid: 'x' }) },
+  { name: 'emailIndex delete', op: 'delete', allow: [], run: del('emailIndex/farmer1@example.test') },
+
+  // weatherCells, riskEvents, content
+  { name: 'weatherCells get', op: 'get', allow: SIGNED_IN, run: get('weatherCells/873d8a000ffffff') },
+  { name: 'weatherCells create', op: 'create', allow: [], run: create('weatherCells/x', { days: [] }) },
+  { name: 'weatherCells update', op: 'update', allow: [], run: update('weatherCells/873d8a000ffffff', { flags: [] }) },
+  { name: 'weatherCells delete', op: 'delete', allow: [], run: del('weatherCells/873d8a000ffffff') },
+  { name: 'riskEvents get', op: 'get', allow: ALL_STAFF, run: get('riskEvents/r1') },
+  {
+    name: 'riskEvents list by status',
+    op: 'list',
+    allow: ALL_STAFF,
+    run: (d) => d.collection('riskEvents').where('status', '==', 'draft').get(),
+  },
+  { name: 'riskEvents create', op: 'create', allow: [], run: create('riskEvents/r2', { status: 'draft' }) },
+  { name: 'riskEvents update (approve)', op: 'update', allow: [], run: update('riskEvents/r1', { status: 'approved' }) },
+  { name: 'riskEvents delete', op: 'delete', allow: [], run: del('riskEvents/r1') },
+  { name: 'content get', op: 'get', allow: SIGNED_IN, run: get('content/2026.12.1') },
+  { name: 'content create', op: 'create', allow: [], run: create('content/2027.1.1', { notes: 'x' }) },
+  { name: 'content update', op: 'update', allow: [], run: update('content/2026.12.1', { notes: 'x' }) },
+  { name: 'content delete', op: 'delete', allow: [], run: del('content/2026.12.1') },
+
+  // recommendations
+  { name: 'recommendations get', op: 'get', allow: OWNER_AND_STAFF, run: get('recommendations/rec1') },
+  {
+    name: 'recommendations list own',
+    op: 'list',
+    allow: ['farmer', 'admin'],
+    run: (d) => d.collection('recommendations').where('farmerId', '==', 'f1').get(),
+  },
+  {
+    name: 'recommendations list by zone',
+    op: 'list',
+    allow: STAFF,
+    run: (d) => d.collection('recommendations').where('zoneId', '==', ZONE).get(),
+  },
+  {
+    name: 'recommendations create (requested)',
+    op: 'create',
+    allow: ['farmer'],
+    run: create('recommendations/rec2', recDoc('requested')),
+  },
+  {
+    name: 'recommendations update (reject)',
+    op: 'update',
+    allow: STAFF,
+    run: update('recommendations/rec1', { status: 'rejected', note: 'Soil too wet' }),
+  },
+  { name: 'recommendations delete', op: 'delete', allow: [], run: del('recommendations/rec1') },
+
+  // serviceRequests
+  { name: 'serviceRequests get', op: 'get', allow: OWNER_AND_STAFF, run: get('serviceRequests/sr1') },
+  {
+    name: 'serviceRequests list own',
+    op: 'list',
+    allow: ['farmer', 'admin'],
+    run: (d) => d.collection('serviceRequests').where('farmerId', '==', 'f1').get(),
+  },
+  {
+    name: 'serviceRequests list by zone',
+    op: 'list',
+    allow: STAFF,
+    run: (d) => d.collection('serviceRequests').where('zoneId', '==', ZONE).get(),
+  },
+  { name: 'serviceRequests create', op: 'create', allow: ['farmer'], run: create('serviceRequests/sr2', srDoc()) },
+  {
+    name: 'serviceRequests update (status)',
+    op: 'update',
+    allow: STAFF,
+    run: (d) => d.doc('serviceRequests/sr1').update({ status: 'in_progress', updatedAt: AT }),
+  },
+  { name: 'serviceRequests delete', op: 'delete', allow: [], run: del('serviceRequests/sr1') },
+
+  // anything not in Phase 1 is closed
+  { name: 'bookings (Phase 2) get', op: 'get', allow: [], run: get('bookings/b1') },
+  { name: 'bookings (Phase 2) create', op: 'create', allow: [], run: create('bookings/b2', { farmerId: 'f1' }) },
+];
+
+beforeAll(async () => {
+  env = await initializeTestEnvironment({
+    projectId: 'demo-anvaddya-rules',
+    firestore: {
+      rules: readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8'),
+      host: '127.0.0.1',
+      port: 8080,
+    },
+  });
+});
+afterAll(async () => {
+  await env?.cleanup();
+});
+beforeEach(async () => {
+  await env.clearFirestore();
+  await seedBase();
+});
+
+describe('role × collection × operation', () => {
+  for (const c of MATRIX) {
+    describe(c.name, () => {
+      for (const role of ROLES) {
+        const allowed = c.allow.includes(role);
+        it(`${role} ${allowed ? 'can' : 'cannot'} ${c.op}`, async () => {
+          const p = c.run(db(role), role);
+          await (allowed ? assertSucceeds(p) : assertFails(p));
+        });
+      }
+    });
+  }
+});
+
+describe('farmers: field rules', () => {
+  const newFarmer = () =>
+    env.authenticatedContext('u-f9', { role: 'farmer', farmerId: 'f9' }).firestore();
+  const selfDoc = (extra: Doc = {}) =>
+    farmerDoc('f9', null, '+919000000009', {
+      authUid: 'u-f9',
+      createdBy: { uid: 'u-f9', role: 'farmer' },
+      ...extra,
+    });
+
+  it('a new farmer can create their own profile without a zone', async () => {
+    await assertSucceeds(newFarmer().doc('farmers/f9').set(selfDoc()));
+  });
+  it('a new farmer cannot pick their own zone', async () => {
+    await assertFails(newFarmer().doc('farmers/f9').set(selfDoc({ zoneId: ZONE })));
+  });
+  it('a new farmer must confirm they are an adult', async () => {
+    await assertFails(newFarmer().doc('farmers/f9').set(selfDoc({ isAdultConfirmed: false })));
+  });
+  it('a farmer cannot change zoneId, authUid or createdBy', async () => {
+    await assertFails(db('farmer').doc('farmers/f1').update({ zoneId: OTHER_ZONE }));
+    await assertFails(db('farmer').doc('farmers/f1').update({ authUid: 'u-other' }));
+    await assertFails(
+      db('farmer').doc('farmers/f1').update({ createdBy: { uid: 'u-f1', role: 'admin' } }),
+    );
+  });
+  it('an agent cannot create a farmer in another zone or move one out of their zone', async () => {
+    const outside = { ...staffFarmer('agent'), zoneId: OTHER_ZONE };
+    await assertFails(db('agent').doc('farmers/f3').set(outside));
+    await assertFails(db('agent').doc('farmers/f1').update({ zoneId: OTHER_ZONE }));
+  });
+  it('staff cannot attach a login to a farmer', async () => {
+    await assertFails(db('agent').doc('farmers/f3').set({ ...staffFarmer('agent'), authUid: 'u-x' }));
+    await assertFails(db('agent').doc('farmers/f4').update({ authUid: 'u-x' }));
+  });
+  it('an agent cannot claim to be an admin in createdBy', async () => {
+    const lying = { ...staffFarmer('agent'), createdBy: { uid: 'u-agent', role: 'admin' } };
+    await assertFails(db('agent').doc('farmers/f3').set(lying));
+  });
+  it('an admin can assign a zone', async () => {
+    await assertSucceeds(db('admin').doc('farmers/f1').update({ zoneId: OTHER_ZONE }));
+  });
+});
+
+describe('console CSV import batch', () => {
+  it('an agent can add farmer + consent + phoneIndex in one batch', async () => {
+    const d = db('agent');
+    const b = d.batch();
+    b.set(d.doc('farmers/f3'), staffFarmer('agent'));
+    b.set(d.doc('farmers/f3/consents/k1'), consentDoc('agent_verbal', 'u-agent'));
+    b.set(d.doc('phoneIndex/+919000000003'), { farmerId: 'f3', ...meta });
+    await assertSucceeds(b.commit());
+  });
+  it('the phone index must match the farmer’s phone', async () => {
+    const d = db('agent');
+    const b = d.batch();
+    b.set(d.doc('farmers/f3'), staffFarmer('agent'));
+    b.set(d.doc('phoneIndex/+919999999999'), { farmerId: 'f3', ...meta });
+    await assertFails(b.commit());
+  });
+  it('staff cannot overwrite an existing phone index or attach a uid', async () => {
+    await assertFails(db('admin').doc('phoneIndex/+919000000001').set({ farmerId: 'f4', ...meta }));
+    await assertFails(
+      db('agent').doc('phoneIndex/+919000000004').set({ farmerId: 'f4', uid: 'u-x', ...meta }),
+    );
+  });
+  it('verbal consent must name the agent as witness', async () => {
+    await assertFails(
+      db('agent').doc('farmers/f4/consents/k9').set(consentDoc('agent_verbal', 'u-someone-else')),
+    );
+  });
+});
+
+describe('consents', () => {
+  it('core purpose is required and unknown purposes are rejected', async () => {
+    const d = db('farmer');
+    await assertFails(d.doc('farmers/f1/consents/k2').set({ ...consentDoc('app'), purposes: ['offers'] }));
+    await assertFails(
+      d.doc('farmers/f1/consents/k2').set({ ...consentDoc('app'), purposes: ['core', 'sell_data'] }),
+    );
+  });
+  it('a farmer cannot record agent-witnessed consent for themselves', async () => {
+    await assertFails(
+      db('farmer').doc('farmers/f1/consents/k2').set(consentDoc('agent_verbal', 'u-f1')),
+    );
+  });
+  it('a consent cannot be edited except to withdraw, and only once', async () => {
+    const d = db('farmer');
+    await assertFails(d.doc('farmers/f1/consents/k1').update({ purposes: ['core', 'offers'] }));
+    await assertSucceeds(d.doc('farmers/f1/consents/k1').update({ withdrawnAt: AT }));
+    await assertFails(d.doc('farmers/f1/consents/k1').update({ withdrawnPurposes: ['core'] }));
+  });
+});
+
+describe('logs and alerts', () => {
+  it('Phase 1 logs are task completions only', async () => {
+    await assertFails(db('farmer').doc('farmers/f1/logs/l2').set({ ...logDoc, kind: 'harvest' }));
+  });
+  it('a farmer cannot rewrite an alert’s text', async () => {
+    await assertFails(
+      db('farmer').doc('farmers/f1/alerts/a1').update({ title: { hi: 'x', en: 'x' } }),
+    );
+  });
+});
+
+describe('recommendations', () => {
+  it('an agent cannot approve; a zone manager can', async () => {
+    await assertFails(db('agent').doc('recommendations/rec1').update({ status: 'approved', updatedAt: AT }));
+    await assertSucceeds(
+      db('zoneManager').doc('recommendations/rec1').update({ status: 'approved', approvedBy: 'u-zm', updatedAt: AT }),
+    );
+  });
+  it('staff cannot mark a plan sent (the Worker does)', async () => {
+    await assertFails(db('admin').doc('recommendations/rec1').update({ status: 'sent', updatedAt: AT }));
+  });
+  it('a farmer can only request, for themselves, in their own zone', async () => {
+    const d = db('farmer');
+    await assertFails(d.doc('recommendations/r3').set(recDoc('draft')));
+    await assertFails(d.doc('recommendations/r3').set(recDoc('requested', { farmerId: 'f2' })));
+    await assertFails(d.doc('recommendations/r3').set(recDoc('requested', { zoneId: OTHER_ZONE })));
+  });
+  it('staff cannot move a recommendation to another farmer or zone', async () => {
+    await assertFails(db('admin').doc('recommendations/rec1').update({ farmerId: 'f2', updatedAt: AT }));
+  });
+});
+
+describe('serviceRequests: create validation', () => {
+  const d = () => db('farmer');
+  it.each([
+    ['status other than sent', { status: 'done' }],
+    ['emailStatus other than pending', { emailStatus: 'sent' }],
+    ['emailAttempts above 0', { emailAttempts: 1 }],
+    ['details over 500 characters', { details: 'x'.repeat(501) }],
+    ['an unknown type', { type: 'loan' }],
+    ['a phone not in E.164', { callPhone: '9000000001' }],
+    ['a bad date', { date: '12/12/2026' }],
+    ['an extra field', { priority: 'high' }],
+    ['another farmer', { farmerId: 'f2' }],
+    ['another zone', { zoneId: OTHER_ZONE }],
+  ])('rejects %s', async (_label, patch) => {
+    await assertFails(d().doc('serviceRequests/sr9').set(srDoc(patch)));
+  });
+  it('accepts exactly 500 characters of details and an ISO date', async () => {
+    await assertSucceeds(
+      d().doc('serviceRequests/sr9').set(srDoc({ details: 'x'.repeat(500), date: '2026-12-20' })),
+    );
+  });
+  it('staff can change status only', async () => {
+    await assertFails(db('agent').doc('serviceRequests/sr1').update({ emailStatus: 'sent' }));
+    await assertFails(db('farmer').doc('serviceRequests/sr1').update({ status: 'closed' }));
+  });
+});
