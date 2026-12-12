@@ -185,6 +185,12 @@ export default function PlotDetailScreen() {
           </AppText>
         </Card>
 
+        <BigButton
+          testID="plot-plan"
+          label={t('plan.title')}
+          icon="sprout"
+          onPress={() => router.push({ pathname: '/plan/[plotId]', params: { plotId: plot.id } })}
+        />
         <BigButton testID="plot-back" label={t('plots.back')} icon="arrow-left" variant="secondary" onPress={() => router.replace('/farm')} />
       </ScrollView>
     </SafeAreaView>
