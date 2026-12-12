@@ -78,7 +78,9 @@ export const color = {
   borderStrong: palette.soil[200],
 
   ink: palette.soil[900],
+  /** Secondary body text (WCAG AA ≥ 4.5:1 on cream[100] and white). */
   inkMuted: palette.soil[600],
+  /** Placeholders, icons and disabled labels only (not for body copy). */
   inkSubtle: palette.soil[400],
   inkInverse: palette.white,
 
@@ -93,13 +95,25 @@ export const color = {
 
   weather: palette.sky[600],
   weatherSoft: palette.sky[50],
+  onWeather: palette.white,
 
   danger: palette.danger[600],
   dangerSoft: palette.danger[50],
   onDanger: palette.white,
 
   success: palette.leaf[500],
+  successSoft: palette.leaf[50],
+  onSuccess: palette.white,
 } as const;
+
+/** Ordered categorical series for console analytics charts (C02). */
+export const consoleChart = [
+  palette.leaf[600],
+  palette.sky[600],
+  palette.turmeric[500],
+  palette.soil[500],
+  palette.leaf[400],
+] as const;
 
 /** Sky gradients for the signature "plant under its own sky" card. */
 export const sky = {
