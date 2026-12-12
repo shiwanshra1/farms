@@ -1,0 +1,25 @@
+{
+  // Cloudflare Workers Free plan only (TRD §1). Secrets: `wrangler secret put <NAME>` (TRD §5).
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "anvaddya-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "observability": { "enabled": true },
+  "vars": {
+    "FIREBASE_PROJECT_ID": "anvaddya-farms",
+    "ALLOWED_ORIGINS": "http://localhost:3000",
+    "WHATSAPP_TEMPLATES_ENABLED": "false",
+    "MET_USER_AGENT": "AnvaddyaFarms/1.0 (+https://anvaddya.in)"
+  },
+  // IDs are placeholders until the founder creates them: `wrangler kv namespace create KV` and
+  // `wrangler d1 create anvaddya`. Local dev (`wrangler dev`) works without real IDs.
+  "kv_namespaces": [{ "binding": "KV", "id": "PLACEHOLDER_KV_ID" }],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "anvaddya",
+      "database_id": "PLACEHOLDER_D1_ID",
+      "migrations_dir": "migrations"
+    }
+  ]
+}

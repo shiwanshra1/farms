@@ -1,7 +1,11 @@
 # Copy to apps/api/.dev.vars for local `wrangler dev` (git-ignored).
 # In production set each secret with:  wrangler secret put <NAME>
 # Never commit real values, never paste them into an agent chat.
-FIREBASE_PROJECT_ID=
+FIREBASE_PROJECT_ID=anvaddya-farms
+# Local development: use the Firebase emulators (`pnpm emulators`), loopback only. Leave both
+# empty to talk to the real project with the service account below.
+FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099
+FIRESTORE_EMULATOR_HOST=127.0.0.1:8080
 FIREBASE_WEB_API_KEY=
 FIREBASE_CLIENT_EMAIL=
 FIREBASE_PRIVATE_KEY=
