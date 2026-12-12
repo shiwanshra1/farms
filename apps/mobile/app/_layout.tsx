@@ -9,7 +9,12 @@ import {
   NotoSans_500Medium,
   NotoSans_700Bold,
 } from '@expo-google-fonts/noto-sans';
-import { NotoSansDevanagari_400Regular } from '@expo-google-fonts/noto-sans-devanagari';
+import {
+  NotoSansDevanagari_400Regular,
+  NotoSansDevanagari_500Medium,
+  NotoSansDevanagari_700Bold,
+} from '@expo-google-fonts/noto-sans-devanagari';
+import { I18nProvider } from '@/i18n/context';
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -20,6 +25,8 @@ export default function RootLayout() {
     'NotoSans-Medium': NotoSans_500Medium,
     'NotoSans-Bold': NotoSans_700Bold,
     NotoSansDevanagari: NotoSansDevanagari_400Regular,
+    'NotoSansDevanagari-Medium': NotoSansDevanagari_500Medium,
+    'NotoSansDevanagari-Bold': NotoSansDevanagari_700Bold,
   });
 
   useEffect(() => {
@@ -29,9 +36,9 @@ export default function RootLayout() {
   if (!loaded && !error) return null;
 
   return (
-    <>
+    <I18nProvider>
       <StatusBar style="dark" />
       <Stack screenOptions={{ headerShown: false }} />
-    </>
+    </I18nProvider>
   );
 }
