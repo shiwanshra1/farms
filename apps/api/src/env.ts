@@ -12,6 +12,14 @@ export interface Env {
   FIREBASE_WEB_API_KEY?: string;
   /** Secret: data.gov.in key for the Agmarknet mandi prices (B9). */
   DATA_GOV_IN_API_KEY?: string;
+  /** Secret: Resend API key (B11). Never in the app or the repo. */
+  RESEND_API_KEY?: string;
+  /** Founder's inbox for service requests (secret or local var; not committed). */
+  REQUEST_EMAIL_TO?: string;
+  /** Verified sender; `onboarding@resend.dev` delivers only to the Resend account owner. */
+  REQUEST_EMAIL_FROM?: string;
+  /** Console origin for the farmer link in emails. */
+  CONSOLE_BASE_URL?: string;
   /** Comma-separated console origins for CORS. */
   ALLOWED_ORIGINS?: string;
   /** Local development only (`.dev.vars`): loopback host:port of the emulators. */
