@@ -15,6 +15,7 @@ import {
   NotoSansDevanagari_700Bold,
 } from '@expo-google-fonts/noto-sans-devanagari';
 import { I18nProvider } from '@/i18n/context';
+import { SessionProvider } from '@/features/auth/session';
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -37,8 +38,10 @@ export default function RootLayout() {
 
   return (
     <I18nProvider>
-      <StatusBar style="dark" />
-      <Stack screenOptions={{ headerShown: false }} />
+      <SessionProvider>
+        <StatusBar style="dark" />
+        <Stack screenOptions={{ headerShown: false }} />
+      </SessionProvider>
     </I18nProvider>
   );
 }

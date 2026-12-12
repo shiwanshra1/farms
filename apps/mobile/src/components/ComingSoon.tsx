@@ -1,4 +1,4 @@
-import { Pressable, Switch, View } from 'react-native';
+import { View } from 'react-native';
 import { color } from '@anvaddya/tokens';
 import { useT } from '@/i18n/context';
 import { AppText } from './AppText';
@@ -6,7 +6,7 @@ import { Badge } from './Badge';
 import { BigButton } from './BigButton';
 import { Card } from './Card';
 import { Icon, type IconName } from './Icon';
-import { tap } from './tap';
+import { SwitchRow } from './SwitchRow';
 
 export interface ComingSoonProps {
   icon: IconName;
@@ -34,29 +34,14 @@ export function ComingSoon({ icon, name, description, notify, onNotifyChange, ac
           {description}
         </AppText>
       </View>
-      <Pressable
+      <SwitchRow
         testID={testID ? `${testID}-notify` : undefined}
-        onPress={() => onNotifyChange(!notify)}
-        accessibilityRole="switch"
-        accessibilityLabel={t('ui.notifyMe')}
-        accessibilityHint={t('ui.notifyMeHint')}
-        accessibilityState={{ checked: notify }}
-        style={tap}
-        className="flex-row items-center gap-3 rounded-lg bg-surface-muted px-4"
-      >
-        <Icon name={notify ? 'bell-ring' : 'bell-outline'} size={24} color={color.primary} />
-        <AppText weight="medium" className="flex-1">
-          {t('ui.notifyMe')}
-        </AppText>
-        <Switch
-          value={notify}
-          onValueChange={onNotifyChange}
-          trackColor={{ true: color.primary, false: color.borderStrong }}
-          thumbColor={color.surface}
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-        />
-      </Pressable>
+        icon={notify ? 'bell-ring' : 'bell-outline'}
+        label={t('ui.notifyMe')}
+        hint={t('ui.notifyMeHint')}
+        value={notify}
+        onChange={onNotifyChange}
+      />
       {action ? <BigButton label={action.label} icon={action.icon} onPress={action.onPress} variant="secondary" /> : null}
     </Card>
   );

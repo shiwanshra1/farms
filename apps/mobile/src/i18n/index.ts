@@ -1,16 +1,36 @@
+import i18next, { type TOptions } from 'i18next';
+import { initReactI18next } from 'react-i18next';
+import { LANGUAGES, type LanguageCode } from '@anvaddya/shared';
+import { fallbackChain, resources as common } from '@anvaddya/i18n';
 import { en, type Messages } from './en';
 import { hi } from './hi';
 
 /**
- * Minimal lookup until A3 wires i18next (language picker, device detection).
- * Keys are dotted paths, e.g. t('dev.connected', { ms: 12 }).
+ * One i18next instance for the app. Two namespaces:
+ * - `mobile` (this folder): app-only strings, looked up first;
+ * - `translation` (packages/i18n): strings shared with the console.
+ * Languages without a pack yet fall back to Hindi, then English.
  */
-const packs: Record<'en' | 'hi', Messages> = { en, hi };
+const app: Partial<Record<LanguageCode, Messages>> = { en, hi };
 
-export function t(key: string, vars: Record<string, string | number> = {}, lang: 'en' | 'hi' = 'en'): string {
-  const value = key.split('.').reduce<unknown>((node, part) => (node as Record<string, unknown> | undefined)?.[part], packs[lang]);
-  const text = typeof value === 'string' ? value : key;
-  return text.replace(/\{\{(\w+)\}\}/g, (_, name: string) => String(vars[name] ?? ''));
+export const i18n = i18next.createInstance();
+void i18n.use(initReactI18next).init({
+  lng: 'hi',
+  fallbackLng: (code: string) => fallbackChain(code as LanguageCode),
+  ns: ['mobile', 'translation'],
+  defaultNS: 'mobile',
+  fallbackNS: 'translation',
+  resources: Object.fromEntries(
+    LANGUAGES.map(({ code }) => [code, { mobile: app[code] ?? {}, translation: common[code]?.translation ?? {} }]),
+  ),
+  interpolation: { escapeValue: false },
+  returnNull: false,
+  initAsync: false,
+});
+
+/** Look up a string; `lang` overrides the current language for this one call. */
+export function t(key: string, vars: TOptions = {}, lang?: LanguageCode): string {
+  return i18n.t(key, lang ? { ...vars, lng: lang } : vars) as string;
 }
 
 export { en, hi, type Messages };

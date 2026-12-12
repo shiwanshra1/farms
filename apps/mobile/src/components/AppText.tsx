@@ -1,4 +1,5 @@
 import { Text, type TextProps } from 'react-native';
+import { LANGUAGES } from '@anvaddya/shared';
 import { useT, type AppLanguage } from '@/i18n/context';
 
 type Variant = 'caption' | 'label' | 'body' | 'bodyLg' | 'title' | 'headline';
@@ -23,10 +24,16 @@ const TONE: Record<Tone, string> = {
   onTodo: 'text-todo-fg',
 };
 
-/** Noto Sans per script: Latin and Devanagari need different font files on Android. */
-export function fontFor(lang: AppLanguage, weight: Weight): string {
+/**
+ * Noto Sans per script: Latin and Devanagari ship with the app. Other scripts (Gurmukhi,
+ * Gujarati, Bengali) use Android's own Noto fonts until their packs ship, so no family is set.
+ */
+export function fontFor(lang: AppLanguage, weight: Weight): string | undefined {
   const suffix = weight === 'regular' ? '' : weight === 'medium' ? '-Medium' : '-Bold';
-  return lang === 'hi' ? `NotoSansDevanagari${suffix}` : `NotoSans${suffix}`;
+  const script = LANGUAGES.find((l) => l.code === lang)?.script;
+  if (script === 'Deva') return `NotoSansDevanagari${suffix}`;
+  if (script === 'Latn') return `NotoSans${suffix}`;
+  return undefined;
 }
 
 export interface AppTextProps extends TextProps {
@@ -34,16 +41,19 @@ export interface AppTextProps extends TextProps {
   weight?: Weight;
   tone?: Tone;
   className?: string;
+  /** Script of this text when it differs from the UI language, e.g. a language's own name. */
+  lang?: AppLanguage;
 }
 
 /** All app text goes through this, so size, colour and script font stay consistent. */
-export function AppText({ variant = 'body', weight = 'regular', tone = 'ink', className = '', style, ...rest }: AppTextProps) {
+export function AppText({ variant = 'body', weight = 'regular', tone = 'ink', className = '', style, lang: textLang, ...rest }: AppTextProps) {
   const { lang } = useT();
+  const family = fontFor(textLang ?? lang, weight);
   return (
     <Text
       {...rest}
       className={`${SIZE[variant]} ${TONE[tone]} ${className}`}
-      style={[{ fontFamily: fontFor(lang, weight) }, style]}
+      style={[family ? { fontFamily: family } : { fontWeight: weight === 'bold' ? '700' : weight === 'medium' ? '500' : '400' }, style]}
     />
   );
 }
