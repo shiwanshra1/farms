@@ -5,6 +5,11 @@ import {
   demoRejectRecommendation,
   validateMixShares,
 } from '../src/features/approvals/recommendationsStore';
+import {
+  demoApproveRiskEvent,
+  demoListRiskEvents,
+  demoMarkFalseAlarmRiskEvent,
+} from '../src/features/approvals/riskStore';
 
 describe('C5 recommendation approval queue', () => {
   it('validates that mix shares sum to 100%', () => {
@@ -68,5 +73,33 @@ describe('C5 recommendation approval queue', () => {
     expect(rejected.find((r) => r.id === 'rec_draft_karnal_1')?.recommendation.note).toBe(
       'Verify borewell water depth first',
     );
+  });
+});
+
+describe('C6 risk alert approval queue', () => {
+  it('approves edited risk event drafts and marks false alarms', () => {
+    const drafts = demoListRiskEvents({ status: 'draft', zoneId: 'all', search: '' });
+    expect(drafts.some((r) => r.id === 'risk_ballia_rain_1')).toBe(true);
+
+    const ok = demoApproveRiskEvent({
+      id: 'risk_ballia_rain_1',
+      approverUid: 'admin_1',
+      draft: {
+        title: { hi: 'बलिया भारी वर्षा चेतावनी', en: 'Updated heavy rain alert for Ballia' },
+        steps: [{ hi: 'निकासी नाली खोलें।', en: 'Open drainage channels immediately.' }],
+      },
+    });
+    expect(ok).toBe(true);
+
+    const approved = demoListRiskEvents({ status: 'approved', zoneId: 'all', search: '' });
+    expect(approved.find((r) => r.id === 'risk_ballia_rain_1')?.event.draft.title.en).toBe(
+      'Updated heavy rain alert for Ballia',
+    );
+
+    expect(demoMarkFalseAlarmRiskEvent({ id: 'risk_karnal_frost_1', approverUid: 'admin_1' })).toBe(
+      true,
+    );
+    const falseAlarms = demoListRiskEvents({ status: 'false_alarm', zoneId: 'all', search: '' });
+    expect(falseAlarms.some((r) => r.id === 'risk_karnal_frost_1')).toBe(true);
   });
 });
