@@ -1,9 +1,276 @@
 rules_version = '2';
-// Production mode: deny everything until step S2 replaces this with the Phase 1 rules (TRD section 8).
+
+// Anvaddya Farms: Firestore rules for the Phase 1 collections (TRD §1A, §8).
+// Tests: firebase/test/rules.test.ts (`pnpm test:rules`). Anything not matched here is denied.
+// Claims come only from the Worker: { role, zones?, farmerId? } (TRD §6.4).
+// The Worker writes with the service account, which bypasses these rules.
+// No client deletes anywhere: documents are soft-deleted with `deletedAt`, erasure runs in the Worker.
+
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if false;
+
+    // ---------- who is asking ----------
+    function signedIn() { return request.auth != null; }
+    function claims() { return request.auth.token; }
+    function roleIs(roles) { return signedIn() && claims().get('role', '') in roles; }
+    function isAdmin() { return roleIs(['admin']); }
+    function isStaff() { return roleIs(['agent', 'zone_manager', 'admin']); }
+    function isApprover() { return roleIs(['zone_manager', 'admin']); }
+    function myZones() { return claims().get('zones', []); }
+    function myFarmerId() { return signedIn() ? claims().get('farmerId', '') : ''; }
+    function isFarmer(fid) { return myFarmerId() != '' && myFarmerId() == fid; }
+
+    // Admin sees every zone; agents and zone managers only the zones in their claim.
+    function inMyZone(zone) { return isAdmin() || (isStaff() && zone != null && zone in myZones()); }
+
+    // ---------- the farmer a document belongs to ----------
+    function farmerPath(fid) { return /databases/$(database)/documents/farmers/$(fid); }
+    function farmerZone(fid) {
+      return exists(farmerPath(fid)) ? get(farmerPath(fid)).data.get('zoneId', null) : null;
+    }
+    // After the current write or batch, so staff can create a farmer and its consent and
+    // phoneIndex in one batch (console CSV import).
+    function farmerAfter(fid) { return getAfter(farmerPath(fid)); }
+    function farmerZoneAfter(fid) {
+      return existsAfter(farmerPath(fid)) ? farmerAfter(fid).data.get('zoneId', null) : null;
+    }
+    function staffForFarmer(fid) { return isAdmin() || (isStaff() && inMyZone(farmerZone(fid))); }
+
+    // ---------- the data ----------
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    function changedKeys() { return incoming().diff(existing()).affectedKeys(); }
+    function unchanged(keys) { return !changedKeys().hasAny(keys); }
+    function hasMeta() {
+      return incoming().keys().hasAll(['createdAt', 'updatedAt', 'schemaVersion'])
+        && incoming().schemaVersion is int;
+    }
+    function isE164(v) { return v is string && v.matches('^[+][1-9][0-9]{7,14}$'); }
+    function isLocalDate(v) { return v is string && v.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'); }
+    function optString(key, max) {
+      return !(key in incoming()) || (incoming()[key] is string && incoming()[key].size() <= max);
+    }
+
+    // ================= farmers/{fid} and its subcollections =================
+    match /farmers/{fid} {
+      // `zoneId` read straight from the document so list queries filtered by zone are allowed.
+      allow get: if isFarmer(fid) || inMyZone(existing().get('zoneId', null));
+      allow list: if isAdmin() || (isStaff() && existing().zoneId in myZones());
+
+      allow create: if hasMeta()
+        && incoming().farmerId == fid
+        && incoming().isAdultConfirmed == true
+        && incoming().createdBy.uid == request.auth.uid
+        && (
+          // Self sign-up: the Worker set farmerId in the claim; the zone is assigned later by staff.
+          (isFarmer(fid)
+            && incoming().get('authUid', '') == request.auth.uid
+            && !('zoneId' in incoming())
+            && incoming().createdBy.role == 'farmer')
+          // Agent-created farmer (F43): in the agent's zone, no login attached yet.
+          || (isStaff()
+            && inMyZone(incoming().get('zoneId', null))
+            && incoming().createdBy.role == claims().role
+            && !('authUid' in incoming()))
+        );
+
+      allow update: if hasMeta()
+        && incoming().isAdultConfirmed == true
+        && unchanged(['farmerId', 'createdBy', 'createdAt'])
+        && (
+          (isFarmer(fid) && unchanged(['zoneId', 'authUid']))
+          || (inMyZone(existing().get('zoneId', null))
+            && inMyZone(incoming().get('zoneId', null))
+            && unchanged(['authUid']))
+        );
+
+      allow delete: if false;
+
+      function canUseFarm() { return isFarmer(fid) || staffForFarmer(fid); }
+      // A plot's zone copy (for console queries) must match its farmer's zone.
+      function zoneMatchesFarmer() { return incoming().get('zoneId', null) == farmerZone(fid); }
+
+      match /plots/{plotId} {
+        allow read: if canUseFarm();
+        allow create, update: if canUseFarm() && hasMeta() && zoneMatchesFarmer()
+          && incoming().areaAcres is number && incoming().areaAcres > 0;
+        allow delete: if false;
+      }
+
+      match /history/{historyId} {
+        allow read: if canUseFarm();
+        allow create, update: if canUseFarm() && hasMeta()
+          && incoming().season in ['kharif', 'rabi', 'zaid'];
+        allow delete: if false;
+      }
+
+      match /cropPlans/{planId} {
+        allow read: if canUseFarm();
+        allow create, update: if canUseFarm() && hasMeta()
+          && incoming().status in ['active', 'harvested', 'abandoned']
+          && isLocalDate(incoming().sowDate);
+        allow delete: if false;
+      }
+
+      // Phase 1 writes only care-task completions.
+      match /logs/{logId} {
+        allow read: if canUseFarm();
+        allow create: if canUseFarm() && hasMeta()
+          && incoming().kind == 'task_done'
+          && incoming().planId is string && incoming().plotId is string
+          && incoming().taskKey is string && isLocalDate(incoming().date)
+          && optString('note', 500);
+        allow update: if canUseFarm() && hasMeta()
+          && changedKeys().hasOnly(['note', 'deletedAt', 'updatedAt'])
+          && optString('note', 500);
+        allow delete: if false;
+      }
+
+      // Written by the Worker; the farmer only marks an alert read or acted on.
+      match /alerts/{alertId} {
+        allow read: if canUseFarm();
+        allow update: if isFarmer(fid)
+          && changedKeys().hasOnly(['readAt', 'actedAt', 'action', 'updatedAt'])
+          && (!('action' in incoming()) || incoming().action in ['done', 'book', 'call']);
+        allow create, delete: if false;
+      }
+
+      // Consent is append-only; the only change allowed later is a withdrawal.
+      match /consents/{consentId} {
+        allow read: if canUseFarm();
+        allow create: if hasMeta()
+          && incoming().noticeVersion is string && incoming().noticeVersion.size() > 0
+          && incoming().purposes is list
+          && 'core' in incoming().purposes
+          && incoming().purposes.hasOnly(['core', 'whatsapp_alerts', 'research_pseudonymised', 'offers'])
+          && !('withdrawnAt' in incoming()) && !('withdrawnPurposes' in incoming())
+          && (
+            (isFarmer(fid) && incoming().method in ['app', 'whatsapp']
+              && !('witnessUid' in incoming()))
+            || (isStaff() && inMyZone(farmerZoneAfter(fid))
+              && incoming().method == 'agent_verbal'
+              && incoming().witnessUid == request.auth.uid)
+          );
+        allow update: if canUseFarm()
+          && !('withdrawnAt' in existing())
+          && changedKeys().hasOnly(['withdrawnAt', 'withdrawnPurposes', 'updatedAt'])
+          && 'withdrawnAt' in incoming()
+          && (!('withdrawnPurposes' in incoming())
+            || incoming().withdrawnPurposes.hasOnly(['core', 'whatsapp_alerts', 'research_pseudonymised', 'offers']));
+        allow delete: if false;
+      }
+    }
+
+    // Console dashboard: collection-group queries across farmers.
+    match /{path=**}/plots/{plotId} {
+      allow list: if isAdmin() || (isStaff() && existing().zoneId in myZones());
+    }
+    match /{path=**}/cropPlans/{planId} {
+      // Crop plans carry no zone, so only admins may query them across farmers.
+      allow list: if isAdmin();
+    }
+
+    // ================= one-doc-per-farmer Today screen (Worker writes) =================
+    match /home/{fid} {
+      allow read: if isFarmer(fid) || staffForFarmer(fid);
+      allow write: if false;
+    }
+
+    // ================= accounts and lookups (Worker writes) =================
+    match /users/{uid} {
+      allow read: if (signedIn() && request.auth.uid == uid) || isAdmin();
+      allow write: if false;
+    }
+
+    match /phoneIndex/{e164} {
+      allow read: if isAdmin();
+      // Staff may index the phone of a farmer they just created (console CSV import), never
+      // overwrite an existing entry and never attach a login: the Worker does that (TRD §6.2).
+      allow create: if isStaff() && hasMeta()
+        && incoming().keys().hasOnly(['farmerId', 'createdAt', 'updatedAt', 'schemaVersion'])
+        && existsAfter(farmerPath(incoming().farmerId))
+        && inMyZone(farmerZoneAfter(incoming().farmerId))
+        && farmerAfter(incoming().farmerId).data.get('phone', '') == e164;
+      allow update, delete: if false;
+    }
+
+    match /emailIndex/{email} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    // ================= shared data (Worker writes) =================
+    match /weatherCells/{cell} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    match /riskEvents/{id} {
+      allow read: if isStaff();
+      // Approval goes through the Worker (POST /v1/risk/:id/approve), which also sends the alerts.
+      allow write: if false;
+    }
+
+    match /content/{version} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    // ================= recommendations =================
+    match /recommendations/{id} {
+      allow read: if (signedIn() && existing().farmerId == myFarmerId())
+        || isAdmin()
+        || (isStaff() && existing().zoneId in myZones());
+
+      // A farmer asks for a plan; the Worker fills in the ranking.
+      allow create: if isFarmer(incoming().farmerId) && hasMeta()
+        && incoming().status == 'requested'
+        && incoming().plotId is string
+        && incoming().get('zoneId', null) == farmerZone(incoming().farmerId)
+        && !('approvedBy' in incoming());
+
+      allow update: if inMyZone(existing().get('zoneId', null)) && hasMeta()
+        && unchanged(['farmerId', 'plotId', 'zoneId', 'createdAt'])
+        && incoming().status in ['requested', 'draft', 'approved', 'rejected', 'sent']
+        && (incoming().status == existing().status
+          || (incoming().status in ['draft', 'rejected']
+            || (incoming().status == 'approved' && isApprover())));
+
+      allow delete: if false;
+    }
+
+    // ================= service requests (F25, F37, F38) =================
+    match /serviceRequests/{id} {
+      allow read: if (signedIn() && existing().farmerId == myFarmerId())
+        || isAdmin()
+        || (isStaff() && existing().zoneId in myZones());
+
+      allow create: if isFarmer(incoming().farmerId) && hasMeta()
+        && incoming().keys().hasOnly(['farmerId', 'zoneId', 'type', 'location', 'plotId',
+          'districtId', 'stateId', 'date', 'flexible', 'quantity', 'details', 'callPhone',
+          'refId', 'status', 'emailStatus', 'emailAttempts', 'createdAt', 'updatedAt',
+          'schemaVersion'])
+        && incoming().get('zoneId', null) == farmerZone(incoming().farmerId)
+        && incoming().type in ['labour', 'equipment', 'drone', 'integrated_farm', 'hydroponics',
+          'drip', 'farmhouse', 'expert_visit', 'scheme_help', 'insurance_help', 'contact',
+          'privacy_access', 'privacy_erasure', 'privacy_grievance', 'other']
+        && incoming().location.lat is number && incoming().location.lng is number
+        && incoming().location.accuracyM is number
+        && incoming().flexible is bool
+        && isE164(incoming().callPhone)
+        && (!('date' in incoming()) || isLocalDate(incoming().date))
+        && optString('details', 500)
+        && optString('refId', 128)
+        && incoming().status == 'sent'
+        && incoming().emailStatus == 'pending'
+        && incoming().emailAttempts == 0;
+
+      // Farmers cannot edit a sent request; staff move only its status.
+      allow update: if inMyZone(existing().get('zoneId', null))
+        && changedKeys().hasOnly(['status', 'updatedAt'])
+        && incoming().status in ['sent', 'in_progress', 'done', 'closed'];
+
+      allow delete: if false;
     }
   }
 }
