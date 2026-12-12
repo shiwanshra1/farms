@@ -1,0 +1,1436 @@
+[
+  {
+    "id": "wheat-up-east-rabi",
+    "cropId": "wheat",
+    "agroRegionId": "middle-gangetic-up",
+    "season": "rabi",
+    "sowingWindow": { "from": "11-01", "to": "12-15" },
+    "varieties": ["HD-2967 (PLACEHOLDER)", "DBW-187 (PLACEHOLDER)"],
+    "durationDays": 130,
+    "costPerAcreRs": 14500,
+    "typicalYieldQtlPerAcre": 17,
+    "careTemplateId": "care-wheat-v1",
+    "_placeholderNote": "PLACEHOLDER — founder to verify varieties, costPerAcreRs, duration, and yield",
+    "stages": [
+      {
+        "key": "germination",
+        "name": { "hi": "अंकुरण", "en": "Germination" },
+        "fromDay": 0,
+        "toDay": 15,
+        "art": "stage-germination"
+      },
+      {
+        "key": "vegetative",
+        "name": { "hi": "कल्ले फूटना", "en": "Tillering & Vegetative" },
+        "fromDay": 16,
+        "toDay": 60,
+        "art": "stage-vegetative"
+      },
+      {
+        "key": "flowering",
+        "name": { "hi": "बाली व फूल आना", "en": "Booting & Flowering" },
+        "fromDay": 61,
+        "toDay": 95,
+        "art": "stage-flowering"
+      },
+      {
+        "key": "maturity",
+        "name": { "hi": "दाना भराव व पकना", "en": "Grain Fill & Maturity" },
+        "fromDay": 96,
+        "toDay": 130,
+        "art": "stage-maturity"
+      }
+    ]
+  },
+  {
+    "id": "wheat-hr-rabi",
+    "cropId": "wheat",
+    "agroRegionId": "trans-gangetic-hr",
+    "season": "rabi",
+    "sowingWindow": { "from": "10-25", "to": "12-10" },
+    "varieties": ["DBW-303 (PLACEHOLDER)", "HD-3086 (PLACEHOLDER)"],
+    "durationDays": 140,
+    "costPerAcreRs": 16000,
+    "typicalYieldQtlPerAcre": 21,
+    "careTemplateId": "care-wheat-v1",
+    "_placeholderNote": "PLACEHOLDER — founder to verify varieties, costPerAcreRs, duration, and yield",
+    "stages": [
+      {
+        "key": "germination",
+        "name": { "hi": "अंकुरण", "en": "Germination" },
+        "fromDay": 0,
+        "toDay": 15,
+        "art": "stage-germination"
+      },
+      {
+        "key": "vegetative",
+        "name": { "hi": "कल्ले फूटना", "en": "Tillering & Vegetative" },
+        "fromDay": 16,
+        "toDay": 65,
+        "art": "stage-vegetative"
+      },
+      {
+        "key": "flowering",
+        "name": { "hi": "बाली व फूल आना", "en": "Booting & Flowering" },
+        "fromDay": 66,
+        "toDay": 105,
+        "art": "stage-flowering"
+      },
+      {
+        "key": "maturity",
+        "name": { "hi": "दाना भराव व पकना", "en": "Grain Fill & Maturity" },
+        "fromDay": 106,
+        "toDay": 140,
+        "art": "stage-maturity"
+      }
+    ]
+  },
+  {
+    "id": "wheat-mh-vidarbha-rabi",
+    "cropId": "wheat",
+    "agroRegionId": "vidarbha-mh",
+    "season": "rabi",
+    "sowingWindow": { "from": "11-01", "to": "12-05" },
+    "varieties": ["Lok-1 (PLACEHOLDER)", "MACS-6222 (PLACEHOLDER)"],
+    "durationDays": 115,
+    "costPerAcreRs": 13500,
+    "typicalYieldQtlPerAcre": 14,
+    "careTemplateId": "care-wheat-v1",
+    "_placeholderNote": "PLACEHOLDER — founder to verify",
+    "stages": [
+      {
+        "key": "germination",
+        "name": { "hi": "अंकुरण", "en": "Germination" },
+        "fromDay": 0,
+        "toDay": 14,
+        "art": "stage-germination"
+      },
+      {
+        "key": "vegetative",
+        "name": { "hi": "कल्ले फूटना", "en": "Tillering & Vegetative" },
+        "fromDay": 15,
+        "toDay": 52,
+        "art": "stage-vegetative"
+      },
+      {
+        "key": "flowering",
+        "name": { "hi": "बाली व फूल आना", "en": "Flowering" },
+        "fromDay": 53,
+        "toDay": 85,
+        "art": "stage-flowering"
+      },
+      {
+        "key": "maturity",
+        "name": { "hi": "पकना", "en": "Maturity" },
+        "fromDay": 86,
+        "toDay": 115,
+        "art": "stage-maturity"
+      }
+    ]
+  },
+  {
+    "id": "paddy-up-east-kharif",
+    "cropId": "paddy",
+    "agroRegionId": "middle-gangetic-up",
+    "season": "kharif",
+    "sowingWindow": { "from": "06-15", "to": "07-25" },
+    "varieties": ["Swarna-Sub1 (PLACEHOLDER)", "Sambha Mahsuri (PLACEHOLDER)"],
+    "durationDays": 125,
+    "costPerAcreRs": 17500,
+    "typicalYieldQtlPerAcre": 20,
+    "careTemplateId": "care-paddy-v1",
+    "_placeholderNote": "PLACEHOLDER — founder to verify",
+    "stages": [
+      {
+        "key": "germination",
+        "name": { "hi": "रोपाई व जड़ पकड़", "en": "Establishment" },
+        "fromDay": 0,
+        "toDay": 15,
+        "art": "stage-germination"
+      },
+      {
+        "key": "vegetative",
+        "name": { "hi": "कल्ले निकलना", "en": "Tillering" },
+        "fromDay": 16,
+        "toDay": 55,
+        "art": "stage-vegetative"
+      },
+      {
+        "key": "flowering",
+        "name": { "hi": "बाली व फूल आना", "en": "Panicle & Flowering" },
+        "fromDay": 56,
+        "toDay": 90,
+        "art": "stage-flowering"
+      },
+      {
+        "key": "maturity",
+        "name": { "hi": "पकना", "en": "Ripening & Harvest" },
+        "fromDay": 91,
+        "toDay": 125,
+        "art": "stage-maturity"
+      }
+    ]
+  },
+  {
+    "id": "paddy-hr-kharif",
+    "cropId": "paddy",
+    "agroRegionId": "trans-gangetic-hr",
+    "season": "kharif",
+    "sowingWindow": { "from": "06-15", "to": "07-15" },
+    "varieties": ["Pusa Basmati 1509 (PLACEHOLDER)", "PR-126 (PLACEHOLDER)"],
+    "durationDays": 120,
+    "costPerAcreRs": 19000,
+    "typicalYieldQtlPerAcre": 24,
+    "careTemplateId": "care-paddy-v1",
+    "_placeholderNote": "PLACEHOLDER — founder to verify",
+    "stages": [
+      {
+        "key": "germination",
+        "name": { "hi": "रोपाई व जड़ पकड़", "en": "Establishment" },
+        "fromDay": 0,
+        "toDay": 15,
+        "art": "stage-germination"
+      },
+      {
+        "key": "vegetative",
+        "name": { "hi": "कल्ले निकलना", "en": "Tillering" },
+        "fromDay": 16,
+        "toDay": 52,
+        "art": "stage-vegetative"
+      },
+      {
+        "key": "flowering",
+        "name": { "hi": "बाली व फूल आना", "en": "Panicle & Flowering" },
+        "fromDay": 53,
+        "toDay": 88,
+        "art": "stage-flowering"
+      },
+      {
+        "key": "maturity",
+        "name": { "hi": "पकना", "en": "Ripening & Harvest" },
+        "fromDay": 89,
+        "toDay": 120,
+        "art": "stage-maturity"
+      }
+    ]
+  },
+  {
+    "id": "paddy-ne-kharif",
+    "cropId": "paddy",
+    "agroRegionId": "northeast-hills",
+    "season": "kharif",
+    "sowingWindow": { "from": "06-01", "to": "07-20" },
+    "varieties": ["Ranjit (PLACEHOLDER)", "Bahadur (PLACEHOLDER)"],
+    "durationDays": 135,
+    "costPerAcreRs": 15000,
+    "typicalYieldQtlPerAcre": 18,
+    "careTemplateId": "care-paddy-v1",
+    "_placeholderNote": "PLACEHOLDER — founder to verify",
+    "stages": [
+      {
+        "key": "germination",
+        "name": { "hi": "रोपाई व जड़ पकड़", "en": "Establishment" },
+        "fromDay": 0,
+        "toDay": 18,
+        "art": "stage-germination"
+      },
+      {
+        "key": "vegetative",
+        "name": { "hi": "कल्ले निकलना", "en": "Tillering" },
+        "fromDay": 19,
+        "toDay": 60,
+        "art": "stage-vegetative"
+      },
+      {
+        "key": "flowering",
+        "name": { "hi": "बाली व फूल आना", "en": "Panicle & Flowering" },
+        "fromDay": 61,
+        "toDay": 98,
+        "art": "stage-flowering"
+      },
+      {
+        "key": "maturity",
+        "name": { "hi": "पकना", "en": "Ripening & Harvest" },
+        "fromDay": 99,
+        "toDay": 135,
+        "art": "stage-maturity"
+      }
+    ]
+  },
+  {
+    "id": "maize-up-east-kharif",
+    "cropId": "maize",
+    "agroRegionId": "middle-gangetic-up",
+    "season": "kharif",
+    "sowingWindow": { "from": "06-15", "to": "07-20" },
+    "varieties": ["DHM-117 (PLACEHOLDER)", "Prakash (PLACEHOLDER)"],
+    "durationDays": 95,
+    "costPerAcreRs": 12000,
+    "typicalYieldQtlPerAcre": 18,
+    "careTemplateId": "care-maize-v1",
+    "_placeholderNote": "PLACEHOLDER — founder to verify",
+    "stages": [
+      {
+        "key": "germination",
+        "name": { "hi": "अंकुरण", "en": "Emergence" },
+        "fromDay": 0,
+        "toDay": 12,
+        "art": "stage-germination"
+      },
+      {
+        "key": "vegetative",
+        "name": { "hi": "वानस्पतिक बढ़वार", "en": "Vegetative" },
+        "fromDay": 13,
+        "toDay": 45,
+        "art": "stage-vegetative"
+      },
+      {
+        "key": "flowering",
+        "name": { "hi": "मंजर व रेशे आना", "en": "Tasseling & Silking" },
+        "fromDay": 46,
+        "toDay": 68,
+        "art": "stage-flowering"
+      },
+      {
+        "key": "maturity",
+        "name": { "hi": "भुट्टा पकना", "en": "Maturity" },
+        "fromDay": 69,
+        "toDay": 95,
+        "art": "stage-maturity"
+      }
+    ]
+  },
+  {
+    "id": "maize-mh-vidarbha-kharif",
+    "cropId": "maize",
+    "agroRegionId": "vidarbha-mh",
+    "season": "kharif",
+    "sowingWindow": { "from": "06-20", "to": "07-25" },
+    "varieties": ["Rajarshi (PLACEHOLDER)"],
+    "durationDays": 100,
+    "costPerAcreRs": 12500,
+    "typicalYieldQtlPerAcre": 19,
+    "careTemplateId": "care-maize-v1",
+    "_placeholderNote": "PLACEHOLDER — founder to verify",
+    "stages": [
+      {
+        "key": "germination",
+        "name": { "hi": "अंकुरण", "en": "Emergence" },
+        "fromDay": 0,
+        "toDay": 12,
+        "art": "stage-germination"
+      },
+      {
+        "key": "vegetative",
+        "name": { "hi": "वानस्पतिक बढ़वार", "en": "Vegetative" },
+        "fromDay": 13,
+        "toDay": 48,
+        "art": "stage-vegetative"
+      },
+      {
+        "key": "flowering",
+        "name": { "hi": "मंजर व रेशे आना", "en": "Tasseling & Silking" },
+        "fromDay": 49,
+        "toDay": 72,
+        "art": "stage-flowering"
+      },
+      {
+        "key": "maturity",
+        "name": { "hi": "भुट्टा पकना", "en": "Maturity" },
+        "fromDay": 73,
+        "toDay": 100,
+        "art": "stage-maturity"
+      }
+    ]
+  },
+  {
+    "id": "maize-ne-kharif",
+    "cropId": "maize",
+    "agroRegionId": "northeast-hills",
+    "season": "kharif",
+    "sowingWindow": { "from": "04-15", "to": "06-15" },
+    "varieties": ["Vijay Composite (PLACEHOLDER)"],
+    "durationDays": 105,
+    "costPerAcreRs": 11500,
+    "typicalYieldQtlPerAcre": 16,
+    "careTemplateId": "care-maize-v1",
+    "_placeholderNote": "PLACEHOLDER — founder to verify",
+    "stages": [
+      {
+        "key": "germination",
+        "name": { "hi": "अंकुरण", "en": "Emergence" },
+        "fromDay": 0,
+        "toDay": 14,
+        "art": "stage-germination"
+      },
+      {
+        "key": "vegetative",
+        "name": { "hi": "वानस्पतिक बढ़वार", "en": "Vegetative" },
+        "fromDay": 15,
+        "toDay": 50,
+        "art": "stage-vegetative"
+      },
+      {
+        "key": "flowering",
+        "name": { "hi": "मंजर व रेशे आना", "en": "Tasseling & Silking" },
+        "fromDay": 51,
+        "toDay": 76,
+        "art": "stage-flowering"
+      },
+      {
+        "key": "maturity",
+        "name": { "hi": "भुट्टा पकना", "en": "Maturity" },
+        "fromDay": 77,
+        "toDay": 105,
+        "art": "stage-maturity"
+      }
+    ]
+  },
+  {
+    "id": "mustard-up-east-rabi",
+    "cropId": "mustard",
+    "agroRegionId": "middle-gangetic-up",
+    "season": "rabi",
+    "sowingWindow": { "from": "10-15", "to": "11-20" },
+    "varieties": ["Varuna (PLACEHOLDER)", "Pusa Bold (PLACEHOLDER)"],
+    "durationDays": 115,
+    "costPerAcreRs": 9500,
+    "typicalYieldQtlPerAcre": 8,
+    "careTemplateId": "care-mustard-v1",
+    "_placeholderNote": "PLACEHOLDER — founder to verify",
+    "stages": [
+      {
+        "key": "germination",
+        "name": { "hi": "अंकुरण", "en": "Emergence" },
+        "fromDay": 0,
+        "toDay": 12,
+        "art": "stage-germination"
+      },
+      {
+        "key": "vegetative",
+        "name": { "hi": "पत्तियों की बढ़वार", "en": "Rosette & Vegetative" },
+        "fromDay": 13,
+        "toDay": 45,
+        "art": "stage-vegetative"
+      },
+      {
+        "key": "flowering",
+        "name": { "hi": "फूल व फली बनना", "en": "Flowering & Pod Set" },
+        "fromDay": 46,
+        "toDay": 85,
+        "art": "stage-flowering"
+      },
+      {
+        "key": "maturity",
+        "name": { "hi": "पकना", "en": "Maturity" },
+        "fromDay": 86,
+        "toDay": 115,
+        "art": "stage-maturity"
+      }
+    ]
+  },
+  {
+    "id": "mustard-hr-rabi",
+    "cropId": "mustard",
+    "agroRegionId": "trans-gangetic-hr",
+    "season": "rabi",
+    "sowingWindow": { "from": "10-05", "to": "11-10" },
+    "varieties": ["RH-749 (PLACEHOLDER)", "Giriraj (PLACEHOLDER)"],
+    "durationDays": 125,
+    "costPerAcreRs": 10500,
+    "typicalYieldQtlPerAcre": 10,
+    "careTemplateId": "care-mustard-v1",
+    "_placeholderNote": "PLACEHOLDER — founder to verify",
+    "stages": [
+      {
+        "key": "germination",
+        "name": { "hi": "अंकुरण", "en": "Emergence" },
+        "fromDay": 0,
+        "toDay": 14,
+        "art": "stage-germination"
+      },
+      {
+        "key": "vegetative",
+        "name": { "hi": "पत्तियों की बढ़वार", "en": "Rosette & Vegetative" },
+        "fromDay": 15,
+        "toDay": 50,
+        "art": "stage-vegetative"
+      },
+      {
+        "key": "flowering",
+        "name": { "hi": "फूल व फली बनना", "en": "Flowering & Pod Set" },
+        "fromDay": 51,
+        "toDay": 92,
+        "art": "stage-flowering"
+      },
+      {
+        "key": "maturity",
+        "name": { "hi": "पकना", "en": "Maturity" },
+        "fromDay": 93,
+        "toDay": 125,
+        "art": "stage-maturity"
+      }
+    ]
+  },
+  {
+    "id": "sugarcane-up-east-spring",
+    "cropId": "sugarcane",
+    "agroRegionId": "middle-gangetic-up",
+    "season": "zaid",
+    "sowingWindow": { "from": "02-15", "to": "04-10" },
+    "varieties": ["Co-0238 (PLACEHOLDER)", "CoLk-14201 (PLACEHOLDER)"],
+    "durationDays": 330,
+    "costPerAcreRs": 38000,
+    "typicalYieldQtlPerAcre": 320,
+    "careTemplateId": "care-sugarcane-v1",
+    "_placeholderNote": "PLACEHOLDER — founder to verify",
+    "stages": [
+      {
+        "key": "germination",
+        "name": { "hi": "अंकुरण", "en": "Germination" },
+        "fromDay": 0,
+        "toDay": 45,
+        "art": "stage-germination"
+      },
+      {
+        "key": "vegetative",
+        "name": { "hi": "कल्ले व बढ़वार", "en": "Tillering & Grand Growth" },
+        "fromDay": 46,
+        "toDay": 240,
+        "art": "stage-vegetative"
+      },
+      {
+        "key": "maturity",
+        "name": { "hi": "मिठास व कटाई", "en": "Ripening & Maturity" },
+        "fromDay": 241,
+        "toDay": 330,
+        "art": "stage-maturity"
+      }
+    ]
+  },
+  {
+    "id": "sugarcane-hr-spring",
+    "cropId": "sugarcane",
+    "agroRegionId": "trans-gangetic-hr",
+    "season": "zaid",
+    "sowingWindow": { "from": "02-20", "to": "04-05" },
+    "varieties": ["CoH-160 (PLACEHOLDER)", "Co-0238 (PLACEHOLDER)"],
+    "durationDays": 330,
+    "costPerAcreRs": 41000,
+    "typicalYieldQtlPerAcre": 340,
+    "careTemplateId": "care-sugarcane-v1",
+    "_placeholderNote": "PLACEHOLDER — founder to verify",
+    "stages": [
+      {
+        "key": "germination",
+        "name": { "hi": "अंकुरण", "en": "Germination" },
+        "fromDay": 0,
+        "toDay": 45,
+        "art": "stage-germination"
+      },
+      {
+        "key": "vegetative",
+        "name": { "hi": "कल्ले व बढ़वार", "en": "Tillering & Grand Growth" },
+        "fromDay": 46,
+        "toDay": 240,
+        "art": "stage-vegetative"
+      },
+      {
+        "key": "maturity",
+        "name": { "hi": "मिठास व कटाई", "en": "Ripening & Maturity" },
+        "fromDay": 241,
+        "toDay": 330,
+        "art": "stage-maturity"
+      }
+    ]
+  },
+  {
+    "id": "cotton-mh-vidarbha-kharif",
+    "cropId": "cotton",
+    "agroRegionId": "vidarbha-mh",
+    "season": "kharif",
+    "sowingWindow": { "from": "06-15", "to": "07-15" },
+    "varieties": ["PDKV-JKAL (PLACEHOLDER)", "BG-II Hybrid (PLACEHOLDER)"],
+    "durationDays": 160,
+    "costPerAcreRs": 22000,
+    "typicalYieldQtlPerAcre": 9,
+    "careTemplateId": "care-cotton-v1",
+    "_placeholderNote": "PLACEHOLDER — founder to verify",
+    "stages": [
+      {
+        "key": "germination",
+        "name": { "hi": "अंकुरण", "en": "Emergence" },
+        "fromDay": 0,
+        "toDay": 18,
+        "art": "stage-germination"
+      },
+      {
+        "key": "vegetative",
+        "name": { "hi": "शाखा बढ़वार", "en": "Vegetative & Squaring" },
+        "fromDay": 19,
+        "toDay": 60,
+        "art": "stage-vegetative"
+      },
+      {
+        "key": "flowering",
+        "name": { "hi": "फूल व टिंडे बनना", "en": "Flowering & Boll Formation" },
+        "fromDay": 61,
+        "toDay": 115,
+        "art": "stage-flowering"
+      },
+      {
+        "key": "maturity",
+        "name": { "hi": "टिंडे खिलना व चुनाई", "en": "Boll Opening & Picking" },
+        "fromDay": 116,
+        "toDay": 160,
+        "art": "stage-maturity"
+      }
+    ]
+  },
+  {
+    "id": "soybean-mh-vidarbha-kharif",
+    "cropId": "soybean",
+    "agroRegionId": "vidarbha-mh",
+    "season": "kharif",
+    "sowingWindow": { "from": "06-15", "to": "07-15" },
+    "varieties": ["JS-9305 (PLACEHOLDER)", "MACS-1188 (PLACEHOLDER)"],
+    "durationDays": 98,
+    "costPerAcreRs": 13500,
+    "typicalYieldQtlPerAcre": 9,
+    "careTemplateId": "care-soybean-v1",
+    "_placeholderNote": "PLACEHOLDER — founder to verify",
+    "stages": [
+      {
+        "key": "germination",
+        "name": { "hi": "अंकुरण", "en": "Emergence" },
+        "fromDay": 0,
+        "toDay": 12,
+        "art": "stage-germination"
+      },
+      {
+        "key": "vegetative",
+        "name": { "hi": "पत्ती बढ़वार", "en": "Vegetative" },
+        "fromDay": 13,
+        "toDay": 38,
+        "art": "stage-vegetative"
+      },
+      {
+        "key": "flowering",
+        "name": { "hi": "फूल व फली बनना", "en": "Flowering & Pod Fill" },
+        "fromDay": 39,
+        "toDay": 74,
+        "art": "stage-flowering"
+      },
+      {
+        "key": "maturity",
+        "name": { "hi": "पकना", "en": "Maturity" },
+        "fromDay": 75,
+        "toDay": 98,
+        "art": "stage-maturity"
+      }
+    ]
+  },
+  {
+    "id": "chana-up-east-rabi",
+    "cropId": "chana",
+    "agroRegionId": "middle-gangetic-up",
+    "season": "rabi",
+    "sowingWindow": { "from": "10-20", "to": "11-25" },
+    "varieties": ["Pusa-372 (PLACEHOLDER)", "JG-14 (PLACEHOLDER)"],
+    "durationDays": 120,
+    "costPerAcreRs": 11000,
+    "typicalYieldQtlPerAcre": 8,
+    "careTemplateId": "care-chana-v1",
+    "_placeholderNote": "PLACEHOLDER — founder to verify",
+    "stages": [
+      {
+        "key": "germination",
+        "name": { "hi": "अंकुरण", "en": "Emergence" },
+        "fromDay": 0,
+        "toDay": 14,
+        "art": "stage-germination"
+      },
+      {
+        "key": "vegetative",
+        "name": { "hi": "शाखा बढ़वार", "en": "Branching" },
+        "fromDay": 15,
+        "toDay": 55,
+        "art": "stage-vegetative"
+      },
+      {
+        "key": "flowering",
+        "name": { "hi": "फूल व घेंटी", "en": "Flowering & Podding" },
+        "fromDay": 56,
+        "toDay": 92,
+        "art": "stage-flowering"
+      },
+      {
+        "key": "maturity",
+        "name": { "hi": "पकना", "en": "Maturity" },
+        "fromDay": 93,
+        "toDay": 120,
+        "art": "stage-maturity"
+      }
+    ]
+  },
+  {
+    "id": "chana-mh-vidarbha-rabi",
+    "cropId": "chana",
+    "agroRegionId": "vidarbha-mh",
+    "season": "rabi",
+    "sowingWindow": { "from": "10-15", "to": "11-20" },
+    "varieties": ["Jaki-9218 (PLACEHOLDER)", "Vijay (PLACEHOLDER)"],
+    "durationDays": 110,
+    "costPerAcreRs": 11500,
+    "typicalYieldQtlPerAcre": 8,
+    "careTemplateId": "care-chana-v1",
+    "_placeholderNote": "PLACEHOLDER — founder to verify",
+    "stages": [
+      {
+        "key": "germination",
+        "name": { "hi": "अंकुरण", "en": "Emergence" },
+        "fromDay": 0,
+        "toDay": 12,
+        "art": "stage-germination"
+      },
+      {
+        "key": "vegetative",
+        "name": { "hi": "शाखा बढ़वार", "en": "Branching" },
+        "fromDay": 13,
+        "toDay": 50,
+        "art": "stage-vegetative"
+      },
+      {
+        "key": "flowering",
+        "name": { "hi": "फूल व घेंटी", "en": "Flowering & Podding" },
+        "fromDay": 51,
+        "toDay": 85,
+        "art": "stage-flowering"
+      },
+      {
+        "key": "maturity",
+        "name": { "hi": "पकना", "en": "Maturity" },
+        "fromDay": 86,
+        "toDay": 110,
+        "art": "stage-maturity"
+      }
+    ]
+  },
+  {
+    "id": "arhar-up-east-kharif",
+    "cropId": "arhar",
+    "agroRegionId": "middle-gangetic-up",
+    "season": "kharif",
+    "sowingWindow": { "from": "06-20", "to": "07-25" },
+    "varieties": ["Narendra Arhar-1 (PLACEHOLDER)", "Bahar (PLACEHOLDER)"],
+    "durationDays": 180,
+    "costPerAcreRs": 11000,
+    "typicalYieldQtlPerAcre": 7,
+    "careTemplateId": "care-arhar-v1",
+    "_placeholderNote": "PLACEHOLDER — founder to verify",
+    "stages": [
+      {
+        "key": "germination",
+        "name": { "hi": "अंकुरण", "en": "Emergence" },
+        "fromDay": 0,
+        "toDay": 18,
+        "art": "stage-germination"
+      },
+      {
+        "key": "vegetative",
+        "name": { "hi": "शाखा विस्तार", "en": "Vegetative" },
+        "fromDay": 19,
+        "toDay": 90,
+        "art": "stage-vegetative"
+      },
+      {
+        "key": "flowering",
+        "name": { "hi": "फूल व फली", "en": "Flowering & Podding" },
+        "fromDay": 91,
+        "toDay": 145,
+        "art": "stage-flowering"
+      },
+      {
+        "key": "maturity",
+        "name": { "hi": "पकना", "en": "Maturity" },
+        "fromDay": 146,
+        "toDay": 180,
+        "art": "stage-maturity"
+      }
+    ]
+  },
+  {
+    "id": "arhar-mh-vidarbha-kharif",
+    "cropId": "arhar",
+    "agroRegionId": "vidarbha-mh",
+    "season": "kharif",
+    "sowingWindow": { "from": "06-15", "to": "07-20" },
+    "varieties": ["BSMR-736 (PLACEHOLDER)", "PKV-Tara (PLACEHOLDER)"],
+    "durationDays": 170,
+    "costPerAcreRs": 11500,
+    "typicalYieldQtlPerAcre": 7.5,
+    "careTemplateId": "care-arhar-v1",
+    "_placeholderNote": "PLACEHOLDER — founder to verify",
+    "stages": [
+      {
+        "key": "germination",
+        "name": { "hi": "अंकुरण", "en": "Emergence" },
+        "fromDay": 0,
+        "toDay": 16,
+        "art": "stage-germination"
+      },
+      {
+        "key": "vegetative",
+        "name": { "hi": "शाखा विस्तार", "en": "Vegetative" },
+        "fromDay": 17,
+        "toDay": 85,
+        "art": "stage-vegetative"
+      },
+      {
+        "key": "flowering",
+        "name": { "hi": "फूल व फली", "en": "Flowering & Podding" },
+        "fromDay": 86,
+        "toDay": 135,
+        "art": "stage-flowering"
+      },
+      {
+        "key": "maturity",
+        "name": { "hi": "पकना", "en": "Maturity" },
+        "fromDay": 136,
+        "toDay": 170,
+        "art": "stage-maturity"
+      }
+    ]
+  },
+  {
+    "id": "moong-up-east-zaid",
+    "cropId": "moong",
+    "agroRegionId": "middle-gangetic-up",
+    "season": "zaid",
+    "sowingWindow": { "from": "03-10", "to": "04-15" },
+    "varieties": ["Virat (IPM-205-7) (PLACEHOLDER)", "Samrat (PLACEHOLDER)"],
+    "durationDays": 68,
+    "costPerAcreRs": 8500,
+    "typicalYieldQtlPerAcre": 5,
+    "careTemplateId": "care-moong-v1",
+    "_placeholderNote": "PLACEHOLDER — founder to verify",
+    "stages": [
+      {
+        "key": "germination",
+        "name": { "hi": "अंकुरण", "en": "Emergence" },
+        "fromDay": 0,
+        "toDay": 10,
+        "art": "stage-germination"
+      },
+      {
+        "key": "vegetative",
+        "name": { "hi": "बढ़वार", "en": "Vegetative" },
+        "fromDay": 11,
+        "toDay": 30,
+        "art": "stage-vegetative"
+      },
+      {
+        "key": "flowering",
+        "name": { "hi": "फूल व फली", "en": "Flowering & Pod Set" },
+        "fromDay": 31,
+        "toDay": 52,
+        "art": "stage-flowering"
+      },
+      {
+        "key": "maturity",
+        "name": { "hi": "तुड़ाई", "en": "Maturity" },
+        "fromDay": 53,
+        "toDay": 68,
+        "art": "stage-maturity"
+      }
+    ]
+  },
+  {
+    "id": "moong-hr-zaid",
+    "cropId": "moong",
+    "agroRegionId": "trans-gangetic-hr",
+    "season": "zaid",
+    "sowingWindow": { "from": "03-20", "to": "04-20" },
+    "varieties": ["MH-421 (PLACEHOLDER)"],
+    "durationDays": 68,
+    "costPerAcreRs": 9000,
+    "typicalYieldQtlPerAcre": 5.5,
+    "careTemplateId": "care-moong-v1",
+    "_placeholderNote": "PLACEHOLDER — founder to verify",
+    "stages": [
+      {
+        "key": "germination",
+        "name": { "hi": "अंकुरण", "en": "Emergence" },
+        "fromDay": 0,
+        "toDay": 10,
+        "art": "stage-germination"
+      },
+      {
+        "key": "vegetative",
+        "name": { "hi": "बढ़वार", "en": "Vegetative" },
+        "fromDay": 11,
+        "toDay": 30,
+        "art": "stage-vegetative"
+      },
+      {
+        "key": "flowering",
+        "name": { "hi": "फूल व फली", "en": "Flowering & Pod Set" },
+        "fromDay": 31,
+        "toDay": 52,
+        "art": "stage-flowering"
+      },
+      {
+        "key": "maturity",
+        "name": { "hi": "तुड़ाई", "en": "Maturity" },
+        "fromDay": 53,
+        "toDay": 68,
+        "art": "stage-maturity"
+      }
+    ]
+  },
+  {
+    "id": "bajra-hr-kharif",
+    "cropId": "bajra",
+    "agroRegionId": "trans-gangetic-hr",
+    "season": "kharif",
+    "sowingWindow": { "from": "06-25", "to": "07-31" },
+    "varieties": ["HHB-67 Improved (PLACEHOLDER)"],
+    "durationDays": 85,
+    "costPerAcreRs": 8000,
+    "typicalYieldQtlPerAcre": 11,
+    "careTemplateId": "care-bajra-v1",
+    "_placeholderNote": "PLACEHOLDER — founder to verify",
+    "stages": [
+      {
+        "key": "germination",
+        "name": { "hi": "अंकुरण", "en": "Emergence" },
+        "fromDay": 0,
+        "toDay": 10,
+        "art": "stage-germination"
+      },
+      {
+        "key": "vegetative",
+        "name": { "hi": "कल्ले बढ़वार", "en": "Vegetative" },
+        "fromDay": 11,
+        "toDay": 38,
+        "art": "stage-vegetative"
+      },
+      {
+        "key": "flowering",
+        "name": { "hi": "सिट्टा निकलना", "en": "Booting & Flowering" },
+        "fromDay": 39,
+        "toDay": 62,
+        "art": "stage-flowering"
+      },
+      {
+        "key": "maturity",
+        "name": { "hi": "पकना", "en": "Maturity" },
+        "fromDay": 63,
+        "toDay": 85,
+        "art": "stage-maturity"
+      }
+    ]
+  },
+  {
+    "id": "jowar-mh-vidarbha-kharif",
+    "cropId": "jowar",
+    "agroRegionId": "vidarbha-mh",
+    "season": "kharif",
+    "sowingWindow": { "from": "06-15", "to": "07-20" },
+    "varieties": ["CSH-14 (PLACEHOLDER)", "CSV-20 (PLACEHOLDER)"],
+    "durationDays": 105,
+    "costPerAcreRs": 9000,
+    "typicalYieldQtlPerAcre": 12,
+    "careTemplateId": "care-jowar-v1",
+    "_placeholderNote": "PLACEHOLDER — founder to verify",
+    "stages": [
+      {
+        "key": "germination",
+        "name": { "hi": "अंकुरण", "en": "Emergence" },
+        "fromDay": 0,
+        "toDay": 12,
+        "art": "stage-germination"
+      },
+      {
+        "key": "vegetative",
+        "name": { "hi": "बढ़वार", "en": "Vegetative" },
+        "fromDay": 13,
+        "toDay": 48,
+        "art": "stage-vegetative"
+      },
+      {
+        "key": "flowering",
+        "name": { "hi": "सिट्टा व फूल", "en": "Heading & Flowering" },
+        "fromDay": 49,
+        "toDay": 76,
+        "art": "stage-flowering"
+      },
+      {
+        "key": "maturity",
+        "name": { "hi": "पकना", "en": "Maturity" },
+        "fromDay": 77,
+        "toDay": 105,
+        "art": "stage-maturity"
+      }
+    ]
+  },
+  {
+    "id": "groundnut-mh-vidarbha-kharif",
+    "cropId": "groundnut",
+    "agroRegionId": "vidarbha-mh",
+    "season": "kharif",
+    "sowingWindow": { "from": "06-15", "to": "07-15" },
+    "varieties": ["TAG-24 (PLACEHOLDER)", "TG-37A (PLACEHOLDER)"],
+    "durationDays": 112,
+    "costPerAcreRs": 16500,
+    "typicalYieldQtlPerAcre": 8,
+    "careTemplateId": "care-groundnut-v1",
+    "_placeholderNote": "PLACEHOLDER — founder to verify",
+    "stages": [
+      {
+        "key": "germination",
+        "name": { "hi": "अंकुरण", "en": "Emergence" },
+        "fromDay": 0,
+        "toDay": 14,
+        "art": "stage-germination"
+      },
+      {
+        "key": "vegetative",
+        "name": { "hi": "फैलाव", "en": "Vegetative" },
+        "fromDay": 15,
+        "toDay": 35,
+        "art": "stage-vegetative"
+      },
+      {
+        "key": "flowering",
+        "name": { "hi": "फूल व सुइयाँ उतरना", "en": "Flowering & Pegging" },
+        "fromDay": 36,
+        "toDay": 78,
+        "art": "stage-flowering"
+      },
+      {
+        "key": "maturity",
+        "name": { "hi": "फली भराव", "en": "Pod Fill & Maturity" },
+        "fromDay": 79,
+        "toDay": 112,
+        "art": "stage-maturity"
+      }
+    ]
+  },
+  {
+    "id": "potato-up-east-rabi",
+    "cropId": "potato",
+    "agroRegionId": "middle-gangetic-up",
+    "season": "rabi",
+    "sowingWindow": { "from": "10-20", "to": "11-25" },
+    "varieties": ["Kufri Bahar (PLACEHOLDER)", "Kufri Pukhraj (PLACEHOLDER)"],
+    "durationDays": 95,
+    "costPerAcreRs": 34000,
+    "typicalYieldQtlPerAcre": 95,
+    "careTemplateId": "care-potato-v1",
+    "_placeholderNote": "PLACEHOLDER — founder to verify",
+    "stages": [
+      {
+        "key": "germination",
+        "name": { "hi": "कंद अंकुरण", "en": "Sprouting" },
+        "fromDay": 0,
+        "toDay": 18,
+        "art": "stage-germination"
+      },
+      {
+        "key": "vegetative",
+        "name": { "hi": "पत्ती बढ़वार", "en": "Canopy Growth" },
+        "fromDay": 19,
+        "toDay": 45,
+        "art": "stage-vegetative"
+      },
+      {
+        "key": "fruiting",
+        "name": { "hi": "कंद बनना व फूलना", "en": "Tuber Bulking" },
+        "fromDay": 46,
+        "toDay": 78,
+        "art": "stage-flowering"
+      },
+      {
+        "key": "maturity",
+        "name": { "hi": "पकना व खुदाई", "en": "Skin Set & Harvest" },
+        "fromDay": 79,
+        "toDay": 95,
+        "art": "stage-maturity"
+      }
+    ]
+  },
+  {
+    "id": "potato-hr-rabi",
+    "cropId": "potato",
+    "agroRegionId": "trans-gangetic-hr",
+    "season": "rabi",
+    "sowingWindow": { "from": "10-10", "to": "11-15" },
+    "varieties": ["Kufri Pukhraj (PLACEHOLDER)", "Kufri Jyoti (PLACEHOLDER)"],
+    "durationDays": 95,
+    "costPerAcreRs": 36000,
+    "typicalYieldQtlPerAcre": 105,
+    "careTemplateId": "care-potato-v1",
+    "_placeholderNote": "PLACEHOLDER — founder to verify",
+    "stages": [
+      {
+        "key": "germination",
+        "name": { "hi": "कंद अंकुरण", "en": "Sprouting" },
+        "fromDay": 0,
+        "toDay": 18,
+        "art": "stage-germination"
+      },
+      {
+        "key": "vegetative",
+        "name": { "hi": "पत्ती बढ़वार", "en": "Canopy Growth" },
+        "fromDay": 19,
+        "toDay": 45,
+        "art": "stage-vegetative"
+      },
+      {
+        "key": "fruiting",
+        "name": { "hi": "कंद बनना व फूलना", "en": "Tuber Bulking" },
+        "fromDay": 46,
+        "toDay": 78,
+        "art": "stage-flowering"
+      },
+      {
+        "key": "maturity",
+        "name": { "hi": "पकना व खुदाई", "en": "Skin Set & Harvest" },
+        "fromDay": 79,
+        "toDay": 95,
+        "art": "stage-maturity"
+      }
+    ]
+  },
+  {
+    "id": "onion-up-east-rabi",
+    "cropId": "onion",
+    "agroRegionId": "middle-gangetic-up",
+    "season": "rabi",
+    "sowingWindow": { "from": "12-15", "to": "01-25" },
+    "varieties": ["Agrifound Light Red (PLACEHOLDER)"],
+    "durationDays": 115,
+    "costPerAcreRs": 28000,
+    "typicalYieldQtlPerAcre": 85,
+    "careTemplateId": "care-onion-v1",
+    "_placeholderNote": "PLACEHOLDER — founder to verify",
+    "stages": [
+      {
+        "key": "germination",
+        "name": { "hi": "रोपाई व जड़ पकड़", "en": "Establishment" },
+        "fromDay": 0,
+        "toDay": 20,
+        "art": "stage-germination"
+      },
+      {
+        "key": "vegetative",
+        "name": { "hi": "पत्ती बढ़वार", "en": "Leaf Growth" },
+        "fromDay": 21,
+        "toDay": 60,
+        "art": "stage-vegetative"
+      },
+      {
+        "key": "fruiting",
+        "name": { "hi": "कंद आकार बढ़ना", "en": "Bulb Development" },
+        "fromDay": 61,
+        "toDay": 95,
+        "art": "stage-flowering"
+      },
+      {
+        "key": "maturity",
+        "name": { "hi": "गर्दन झुकना व खुदाई", "en": "Neck Fall & Curing" },
+        "fromDay": 96,
+        "toDay": 115,
+        "art": "stage-maturity"
+      }
+    ]
+  },
+  {
+    "id": "onion-mh-vidarbha-rabi",
+    "cropId": "onion",
+    "agroRegionId": "vidarbha-mh",
+    "season": "rabi",
+    "sowingWindow": { "from": "11-15", "to": "01-10" },
+    "varieties": ["Bhima Shakti (PLACEHOLDER)", "N-2-4-1 (PLACEHOLDER)"],
+    "durationDays": 120,
+    "costPerAcreRs": 30000,
+    "typicalYieldQtlPerAcre": 95,
+    "careTemplateId": "care-onion-v1",
+    "_placeholderNote": "PLACEHOLDER — founder to verify",
+    "stages": [
+      {
+        "key": "germination",
+        "name": { "hi": "रोपाई व जड़ पकड़", "en": "Establishment" },
+        "fromDay": 0,
+        "toDay": 20,
+        "art": "stage-germination"
+      },
+      {
+        "key": "vegetative",
+        "name": { "hi": "पत्ती बढ़वार", "en": "Leaf Growth" },
+        "fromDay": 21,
+        "toDay": 62,
+        "art": "stage-vegetative"
+      },
+      {
+        "key": "fruiting",
+        "name": { "hi": "कंद आकार बढ़ना", "en": "Bulb Development" },
+        "fromDay": 63,
+        "toDay": 100,
+        "art": "stage-flowering"
+      },
+      {
+        "key": "maturity",
+        "name": { "hi": "गर्दन झुकना व खुदाई", "en": "Neck Fall & Curing" },
+        "fromDay": 101,
+        "toDay": 120,
+        "art": "stage-maturity"
+      }
+    ]
+  },
+  {
+    "id": "tomato-hr-rabi",
+    "cropId": "tomato",
+    "agroRegionId": "trans-gangetic-hr",
+    "season": "rabi",
+    "sowingWindow": { "from": "09-15", "to": "11-10" },
+    "varieties": ["Arka Rakshak (PLACEHOLDER)", "Pusa Rohini (PLACEHOLDER)"],
+    "durationDays": 120,
+    "costPerAcreRs": 35000,
+    "typicalYieldQtlPerAcre": 140,
+    "careTemplateId": "care-tomato-v1",
+    "_placeholderNote": "PLACEHOLDER — founder to verify",
+    "stages": [
+      {
+        "key": "germination",
+        "name": { "hi": "रोपाई व पकड़", "en": "Establishment" },
+        "fromDay": 0,
+        "toDay": 18,
+        "art": "stage-germination"
+      },
+      {
+        "key": "vegetative",
+        "name": { "hi": "पौध बढ़वार", "en": "Vegetative" },
+        "fromDay": 19,
+        "toDay": 42,
+        "art": "stage-vegetative"
+      },
+      {
+        "key": "flowering",
+        "name": { "hi": "फूल व फल सेटिंग", "en": "Flowering & Fruit Set" },
+        "fromDay": 43,
+        "toDay": 75,
+        "art": "stage-flowering"
+      },
+      {
+        "key": "maturity",
+        "name": { "hi": "तुड़ाई चरण", "en": "Picking Phase" },
+        "fromDay": 76,
+        "toDay": 120,
+        "art": "stage-maturity"
+      }
+    ]
+  },
+  {
+    "id": "tomato-mh-vidarbha-kharif",
+    "cropId": "tomato",
+    "agroRegionId": "vidarbha-mh",
+    "season": "kharif",
+    "sowingWindow": { "from": "06-20", "to": "08-15" },
+    "varieties": ["Arka Vikas (PLACEHOLDER)"],
+    "durationDays": 115,
+    "costPerAcreRs": 33000,
+    "typicalYieldQtlPerAcre": 125,
+    "careTemplateId": "care-tomato-v1",
+    "_placeholderNote": "PLACEHOLDER — founder to verify",
+    "stages": [
+      {
+        "key": "germination",
+        "name": { "hi": "रोपाई व पकड़", "en": "Establishment" },
+        "fromDay": 0,
+        "toDay": 18,
+        "art": "stage-germination"
+      },
+      {
+        "key": "vegetative",
+        "name": { "hi": "पौध बढ़वार", "en": "Vegetative" },
+        "fromDay": 19,
+        "toDay": 40,
+        "art": "stage-vegetative"
+      },
+      {
+        "key": "flowering",
+        "name": { "hi": "फूल व फल सेटिंग", "en": "Flowering & Fruit Set" },
+        "fromDay": 41,
+        "toDay": 72,
+        "art": "stage-flowering"
+      },
+      {
+        "key": "maturity",
+        "name": { "hi": "तुड़ाई चरण", "en": "Picking Phase" },
+        "fromDay": 73,
+        "toDay": 115,
+        "art": "stage-maturity"
+      }
+    ]
+  },
+  {
+    "id": "ginger-ne-kharif",
+    "cropId": "ginger",
+    "agroRegionId": "northeast-hills",
+    "season": "kharif",
+    "sowingWindow": { "from": "03-15", "to": "05-15" },
+    "varieties": ["Nadia (PLACEHOLDER)", "Thingpui (PLACEHOLDER)"],
+    "durationDays": 220,
+    "costPerAcreRs": 45000,
+    "typicalYieldQtlPerAcre": 65,
+    "careTemplateId": "care-ginger-v1",
+    "_placeholderNote": "PLACEHOLDER — founder to verify",
+    "stages": [
+      {
+        "key": "germination",
+        "name": { "hi": "अंकुरण", "en": "Sprouting" },
+        "fromDay": 0,
+        "toDay": 35,
+        "art": "stage-germination"
+      },
+      {
+        "key": "vegetative",
+        "name": { "hi": "कल्ले व पत्ती बढ़वार", "en": "Tillering & Canopy" },
+        "fromDay": 36,
+        "toDay": 140,
+        "art": "stage-vegetative"
+      },
+      {
+        "key": "maturity",
+        "name": { "hi": "प्रकंद विकास व खुदाई", "en": "Rhizome Bulking & Harvest" },
+        "fromDay": 141,
+        "toDay": 220,
+        "art": "stage-maturity"
+      }
+    ]
+  },
+  {
+    "id": "tea-ne-kharif",
+    "cropId": "tea",
+    "agroRegionId": "northeast-hills",
+    "season": "kharif",
+    "sowingWindow": { "from": "05-01", "to": "07-31" },
+    "varieties": ["TV-23 (PLACEHOLDER)", "TV-25 (PLACEHOLDER)"],
+    "durationDays": 365,
+    "costPerAcreRs": 65000,
+    "typicalYieldQtlPerAcre": 12,
+    "careTemplateId": "care-tea-v1",
+    "_placeholderNote": "PLACEHOLDER — founder to verify perennial first-year establishment budget",
+    "stages": [
+      {
+        "key": "germination",
+        "name": { "hi": "स्थापना व जड़ पकड़", "en": "Establishment" },
+        "fromDay": 0,
+        "toDay": 60,
+        "art": "stage-germination"
+      },
+      {
+        "key": "vegetative",
+        "name": { "hi": "झाड़ी निर्माण", "en": "Frame & Flush Growth" },
+        "fromDay": 61,
+        "toDay": 240,
+        "art": "stage-vegetative"
+      },
+      {
+        "key": "maturity",
+        "name": { "hi": "तुड़ाई चक्र", "en": "Plucking Cycle" },
+        "fromDay": 241,
+        "toDay": 365,
+        "art": "stage-maturity"
+      }
+    ]
+  },
+  {
+    "id": "pineapple-ne-kharif",
+    "cropId": "pineapple",
+    "agroRegionId": "northeast-hills",
+    "season": "kharif",
+    "sowingWindow": { "from": "04-15", "to": "07-15" },
+    "varieties": ["Kew (PLACEHOLDER)", "Queen (PLACEHOLDER)"],
+    "durationDays": 365,
+    "costPerAcreRs": 48000,
+    "typicalYieldQtlPerAcre": 140,
+    "careTemplateId": "care-pineapple-v1",
+    "_placeholderNote": "PLACEHOLDER — founder to verify",
+    "stages": [
+      {
+        "key": "germination",
+        "name": { "hi": "सकर्स स्थापना", "en": "Sucker Establishment" },
+        "fromDay": 0,
+        "toDay": 60,
+        "art": "stage-germination"
+      },
+      {
+        "key": "vegetative",
+        "name": { "hi": "पत्ती मुकुट बढ़वार", "en": "Vegetative Growth" },
+        "fromDay": 61,
+        "toDay": 240,
+        "art": "stage-vegetative"
+      },
+      {
+        "key": "flowering",
+        "name": { "hi": "फूल आना", "en": "Flowering" },
+        "fromDay": 241,
+        "toDay": 300,
+        "art": "stage-flowering"
+      },
+      {
+        "key": "maturity",
+        "name": { "hi": "फल पकना", "en": "Fruit Maturity" },
+        "fromDay": 301,
+        "toDay": 365,
+        "art": "stage-maturity"
+      }
+    ]
+  },
+  {
+    "id": "orange-mh-vidarbha-kharif",
+    "cropId": "orange",
+    "agroRegionId": "vidarbha-mh",
+    "season": "kharif",
+    "sowingWindow": { "from": "06-20", "to": "08-20" },
+    "varieties": ["Nagpur Mandarin (PLACEHOLDER)"],
+    "durationDays": 280,
+    "costPerAcreRs": 42000,
+    "typicalYieldQtlPerAcre": 70,
+    "careTemplateId": "care-orange-v1",
+    "_placeholderNote": "PLACEHOLDER — founder to verify Nagpur mandarin bahar cycle",
+    "stages": [
+      {
+        "key": "germination",
+        "name": { "hi": "स्थापना / नई कोंपल", "en": "Flush / Establishment" },
+        "fromDay": 0,
+        "toDay": 45,
+        "art": "stage-germination"
+      },
+      {
+        "key": "vegetative",
+        "name": { "hi": "शाखा बढ़वार", "en": "Canopy Growth" },
+        "fromDay": 46,
+        "toDay": 110,
+        "art": "stage-vegetative"
+      },
+      {
+        "key": "flowering",
+        "name": { "hi": "बहार फूल व फल सेट", "en": "Bahar Flowering & Fruit Set" },
+        "fromDay": 111,
+        "toDay": 210,
+        "art": "stage-flowering"
+      },
+      {
+        "key": "maturity",
+        "name": { "hi": "फल रंग व तुड़ाई", "en": "Fruit Ripening & Harvest" },
+        "fromDay": 211,
+        "toDay": 280,
+        "art": "stage-maturity"
+      }
+    ]
+  }
+]

@@ -1,0 +1,1115 @@
+[
+  {
+    "id": "care-wheat-v1",
+    "version": 1,
+    "_placeholderNote": "PLACEHOLDER — founder and agronomist to verify day offsets and quantities",
+    "tasks": [
+      {
+        "id": "wheat-sow",
+        "dayOffset": 0,
+        "kind": "sow",
+        "title": { "hi": "बीज उपचार और बुवाई", "en": "Seed treatment & sowing" },
+        "howTo": {
+          "hi": "बुवाई से पहले बीज को ट्राइकोडर्मा से उपचारित कर कतार में बोएँ।",
+          "en": "Treat seed with Trichoderma and sow in lines at proper moisture."
+        },
+        "organicOption": {
+          "hi": "ट्राइकोडर्मा 5 ग्राम प्रति किग्रा बीज",
+          "en": "Trichoderma 5 g per kg seed"
+        },
+        "quantity": {
+          "hi": "40 किग्रा बीज / एकड़ (अनुमानित)",
+          "en": "40 kg seed / acre (PLACEHOLDER)"
+        },
+        "avoidRain": false,
+        "audioKey": "care-wheat-sow"
+      },
+      {
+        "id": "wheat-cri-irrigate",
+        "dayOffset": 21,
+        "kind": "irrigate",
+        "title": { "hi": "पहली सिंचाई (CRI अवस्था)", "en": "First irrigation (CRI stage)" },
+        "howTo": {
+          "hi": "बुवाई के 21 दिन बाद कल्ले निकलते समय हल्की सिंचाई करें।",
+          "en": "Give light irrigation around crown root initiation."
+        },
+        "quantity": { "hi": "हल्की सिंचाई 4–5 सेमी", "en": "Light irrigation 4–5 cm (PLACEHOLDER)" },
+        "avoidRain": false,
+        "audioKey": "care-wheat-irrigate"
+      },
+      {
+        "id": "wheat-weed",
+        "dayOffset": 30,
+        "kind": "weed",
+        "title": { "hi": "निराई-गुड़ाई", "en": "Weeding" },
+        "howTo": {
+          "hi": "पहली सिंचाई के बाद नमी कम होने पर खरपतवार निकालें।",
+          "en": "Remove weeds after the first irrigation as soil dries."
+        },
+        "organicOption": {
+          "hi": "खुरपी या व्हील हो से हाथ से निराई",
+          "en": "Manual weeding with wheel hoe or khurpi"
+        },
+        "avoidRain": false,
+        "audioKey": "care-weed"
+      },
+      {
+        "id": "wheat-spray",
+        "dayOffset": 55,
+        "kind": "spray",
+        "title": { "hi": "माहू व रतुआ जाँच व छिड़काव", "en": "Aphid & rust check + spray" },
+        "howTo": {
+          "hi": "पत्तियों पर पीला रतुआ या माहू दिखने पर ही छिड़काव करें।",
+          "en": "Spray only if yellow rust or aphids exceed threshold."
+        },
+        "organicOption": {
+          "hi": "नीम का तेल 5 मिली / लीटर पानी",
+          "en": "Neem oil 5 ml / litre water"
+        },
+        "avoidRain": true,
+        "audioKey": "care-spray"
+      },
+      {
+        "id": "wheat-harvest",
+        "dayOffset": 125,
+        "kind": "harvest",
+        "title": { "hi": "कटाई व गहाई", "en": "Harvesting" },
+        "howTo": {
+          "hi": "बालियाँ सुनहरी होने और दाना सख्त होने पर कटाई करें।",
+          "en": "Harvest when ears turn golden and grains are hard."
+        },
+        "avoidRain": true,
+        "audioKey": "care-harvest"
+      }
+    ]
+  },
+  {
+    "id": "care-paddy-v1",
+    "version": 1,
+    "_placeholderNote": "PLACEHOLDER — founder and agronomist to verify day offsets and quantities",
+    "tasks": [
+      {
+        "id": "paddy-transplant",
+        "dayOffset": 0,
+        "kind": "transplant",
+        "title": { "hi": "पौध रोपाई", "en": "Transplanting seedlings" },
+        "howTo": {
+          "hi": "21–25 दिन की स्वस्थ पौध को कतार में रोपें।",
+          "en": "Transplant 21–25 day healthy seedlings in lines."
+        },
+        "organicOption": { "hi": "बीजामृत से जड़ शोधन", "en": "Root dip in Beejamrit" },
+        "avoidRain": false,
+        "audioKey": "care-paddy-transplant"
+      },
+      {
+        "id": "paddy-weed",
+        "dayOffset": 20,
+        "kind": "weed",
+        "title": { "hi": "पहली निराई / कोनो वीडर", "en": "First weeding / cono-weeder" },
+        "howTo": {
+          "hi": "कतारों के बीच कोनो वीडर चलाएँ या हाथ से निराई करें।",
+          "en": "Run cono-weeder between rows or weed manually."
+        },
+        "organicOption": { "hi": "कोनो वीडर से यांत्रिक निराई", "en": "Mechanical cono-weeder pass" },
+        "avoidRain": false,
+        "audioKey": "care-weed"
+      },
+      {
+        "id": "paddy-feed",
+        "dayOffset": 35,
+        "kind": "feed",
+        "title": { "hi": "कल्ले अवस्था पोषण", "en": "Tillering nutrition" },
+        "howTo": {
+          "hi": "पत्तियों का रंग देखकर संतुलित टॉप ड्रेसिंग करें।",
+          "en": "Top-dress nutrients based on leaf greenness."
+        },
+        "organicOption": {
+          "hi": "जीवामृत या वर्मीकम्पोस्ट प्रयोग",
+          "en": "Jeevamrut or vermicompost application"
+        },
+        "avoidRain": true,
+        "audioKey": "care-feed"
+      },
+      {
+        "id": "paddy-spray",
+        "dayOffset": 60,
+        "kind": "spray",
+        "title": { "hi": "तना छेदक व झुलसा सुरक्षा", "en": "Stem borer & blast protection" },
+        "howTo": {
+          "hi": "खेत की निगरानी करें और आवश्यकता होने पर ही छिड़काव करें।",
+          "en": "Inspect tillers and spray only if pest threshold is crossed."
+        },
+        "organicOption": {
+          "hi": "फेरोमोन ट्रैप + नीम अर्क छिड़काव",
+          "en": "Pheromone traps + neem extract spray"
+        },
+        "avoidRain": true,
+        "audioKey": "care-spray"
+      },
+      {
+        "id": "paddy-harvest",
+        "dayOffset": 120,
+        "kind": "harvest",
+        "title": { "hi": "कटाई", "en": "Harvesting" },
+        "howTo": {
+          "hi": "80% बालियाँ पकने पर खेत से पानी निकालकर कटाई करें।",
+          "en": "Drain field and harvest when 80% panicles mature."
+        },
+        "avoidRain": true,
+        "audioKey": "care-harvest"
+      }
+    ]
+  },
+  {
+    "id": "care-maize-v1",
+    "version": 1,
+    "_placeholderNote": "PLACEHOLDER — founder to verify",
+    "tasks": [
+      {
+        "id": "maize-sow",
+        "dayOffset": 0,
+        "kind": "sow",
+        "title": { "hi": "मेड़ पर मक्का बुवाई", "en": "Ridge sowing of maize" },
+        "howTo": {
+          "hi": "जल निकासी के लिए मेड़ बनाकर बीज बोएँ।",
+          "en": "Sow on ridges to prevent waterlogging."
+        },
+        "quantity": { "hi": "8 किग्रा बीज / एकड़ (अनुमानित)", "en": "8 kg seed / acre (PLACEHOLDER)" },
+        "avoidRain": false
+      },
+      {
+        "id": "maize-weed",
+        "dayOffset": 18,
+        "kind": "weed",
+        "title": { "hi": "निराई और मिट्टी चढ़ाना", "en": "Weeding & earthing up" },
+        "howTo": {
+          "hi": "खरपतवार हटाकर पौधों की जड़ के पास मिट्टी चढ़ाएँ।",
+          "en": "Remove weeds and earth up ridges."
+        },
+        "organicOption": { "hi": "हाथ से निराई व मल्चिंग", "en": "Manual weeding and mulching" },
+        "avoidRain": false
+      },
+      {
+        "id": "maize-spray",
+        "dayOffset": 30,
+        "kind": "spray",
+        "title": { "hi": "फॉल आर्मीवर्म जाँच व रोकथाम", "en": "Fall armyworm check & spray" },
+        "howTo": {
+          "hi": "पत्ती की गोभ में कीट दिखने पर शाम को छिड़काव करें।",
+          "en": "Inspect whorls and spray in evening if infested."
+        },
+        "organicOption": { "hi": "नीम तेल या बीटी जैव छिड़काव", "en": "Neem oil or Bt bio-spray" },
+        "avoidRain": true
+      },
+      {
+        "id": "maize-harvest",
+        "dayOffset": 95,
+        "kind": "harvest",
+        "title": { "hi": "भुट्टा कटाई", "en": "Cob harvesting" },
+        "howTo": {
+          "hi": "भुट्टे का छिलका सूखने पर कटाई व सुखाई करें।",
+          "en": "Harvest cobs when husks dry and dry grain well."
+        },
+        "avoidRain": true
+      }
+    ]
+  },
+  {
+    "id": "care-mustard-v1",
+    "version": 1,
+    "_placeholderNote": "PLACEHOLDER — founder to verify",
+    "tasks": [
+      {
+        "id": "mustard-sow",
+        "dayOffset": 0,
+        "kind": "sow",
+        "title": { "hi": "सरसों बुवाई", "en": "Mustard sowing" },
+        "howTo": { "hi": "कतारों में उथली बुवाई करें।", "en": "Sow shallow in rows." },
+        "quantity": { "hi": "2 किग्रा बीज / एकड़ (अनुमानित)", "en": "2 kg seed / acre (PLACEHOLDER)" },
+        "avoidRain": false
+      },
+      {
+        "id": "mustard-weed",
+        "dayOffset": 20,
+        "kind": "weed",
+        "title": { "hi": "निराई और विरलीकरण", "en": "Weeding & thinning" },
+        "howTo": {
+          "hi": "अतिरिक्त घने पौधे निकालकर पौधों में दूरी रखें।",
+          "en": "Thin extra seedlings to keep proper spacing."
+        },
+        "avoidRain": false
+      },
+      {
+        "id": "mustard-irrigate",
+        "dayOffset": 35,
+        "kind": "irrigate",
+        "title": { "hi": "फूल पूर्व सिंचाई", "en": "Pre-flowering irrigation" },
+        "howTo": {
+          "hi": "फूल आने से पहले हल्की सिंचाई दें।",
+          "en": "Provide light irrigation before flowering."
+        },
+        "avoidRain": false
+      },
+      {
+        "id": "mustard-spray",
+        "dayOffset": 60,
+        "kind": "spray",
+        "title": { "hi": "चेपा (माहू) नियंत्रण", "en": "Aphid control" },
+        "howTo": {
+          "hi": "फली बनते समय चेपा दिखने पर सुरक्षित छिड़काव करें।",
+          "en": "Spray if aphids appear on pods."
+        },
+        "organicOption": { "hi": "नीम तेल 5 मिली / लीटर", "en": "Neem oil 5 ml / litre" },
+        "avoidRain": true
+      },
+      {
+        "id": "mustard-harvest",
+        "dayOffset": 115,
+        "kind": "harvest",
+        "title": { "hi": "फली पीली पड़ने पर कटाई", "en": "Harvest when pods turn yellow" },
+        "howTo": {
+          "hi": "दाने झड़ने से पहले सुबह कटाई करें।",
+          "en": "Harvest in morning before pod shattering."
+        },
+        "avoidRain": true
+      }
+    ]
+  },
+  {
+    "id": "care-sugarcane-v1",
+    "version": 1,
+    "_placeholderNote": "PLACEHOLDER — founder to verify",
+    "tasks": [
+      {
+        "id": "cane-sow",
+        "dayOffset": 0,
+        "kind": "sow",
+        "title": { "hi": "गन्ना टुकड़ा उपचार व रोपाई", "en": "Sett treatment & planting" },
+        "howTo": {
+          "hi": "स्वस्थ 2–3 आँख वाले टुकड़ों को उपचारित कर नाली में लगाएँ।",
+          "en": "Treat healthy 2–3 budded setts and plant in furrows."
+        },
+        "avoidRain": false
+      },
+      {
+        "id": "cane-weed",
+        "dayOffset": 35,
+        "kind": "weed",
+        "title": { "hi": "गुड़ाई व सूखी पत्ती मल्च", "en": "Inter-cultivation & trash mulch" },
+        "howTo": {
+          "hi": "कतारों के बीच गुड़ाई करके मल्च बिछाएँ।",
+          "en": "Hoe between rows and spread trash mulch."
+        },
+        "organicOption": { "hi": "गन्ने की सूखी पत्ती की मल्च", "en": "Sugarcane trash mulching" },
+        "avoidRain": false
+      },
+      {
+        "id": "cane-feed",
+        "dayOffset": 75,
+        "kind": "feed",
+        "title": { "hi": "मिट्टी चढ़ाना व पोषण", "en": "Earthing up & feeding" },
+        "howTo": {
+          "hi": "कल्ले बनने के बाद खाद देकर मिट्टी चढ़ाएँ।",
+          "en": "Apply nutrients and earth up after tillering."
+        },
+        "avoidRain": true
+      },
+      {
+        "id": "cane-protect",
+        "dayOffset": 180,
+        "kind": "protect",
+        "title": { "hi": "गन्ना बँधाई (प्रॉपिंग)", "en": "Tying / propping canes" },
+        "howTo": {
+          "hi": "हवा से गिरने से बचाने के लिए गन्नों को आपस में बाँधें।",
+          "en": "Tie clumps together to prevent lodging."
+        },
+        "avoidRain": false
+      },
+      {
+        "id": "cane-harvest",
+        "dayOffset": 320,
+        "kind": "harvest",
+        "title": { "hi": "परिपक्व गन्ना कटाई", "en": "Harvesting mature cane" },
+        "howTo": { "hi": "जमीन की सतह से कटाई करें।", "en": "Cut close to ground level at maturity." },
+        "avoidRain": false
+      }
+    ]
+  },
+  {
+    "id": "care-cotton-v1",
+    "version": 1,
+    "_placeholderNote": "PLACEHOLDER — founder to verify",
+    "tasks": [
+      {
+        "id": "cotton-sow",
+        "dayOffset": 0,
+        "kind": "sow",
+        "title": { "hi": "कपास बुवाई", "en": "Cotton sowing" },
+        "howTo": {
+          "hi": "पर्याप्त वर्षा नमी होने पर कतारों में बुवाई करें।",
+          "en": "Sow in rows after good monsoon moisture."
+        },
+        "avoidRain": false
+      },
+      {
+        "id": "cotton-weed",
+        "dayOffset": 25,
+        "kind": "weed",
+        "title": { "hi": "निराई-गुड़ाई", "en": "Weeding & inter-cultivation" },
+        "howTo": {
+          "hi": "प्रारंभिक बढ़वार में खेत खरपतवार मुक्त रखें।",
+          "en": "Keep plot weed-free in early vegetative growth."
+        },
+        "avoidRain": false
+      },
+      {
+        "id": "cotton-spray",
+        "dayOffset": 55,
+        "kind": "spray",
+        "title": { "hi": "रस चूसक व गुलाबी इल्ली जाँच", "en": "Sucking pest & bollworm check" },
+        "howTo": {
+          "hi": "फेरोमोन ट्रैप व पीले चिपचिपे जाल से निगरानी करें।",
+          "en": "Monitor with pheromone and yellow sticky traps."
+        },
+        "organicOption": { "hi": "नीम तेल + फेरोमोन ट्रैप", "en": "Neem oil + pheromone traps" },
+        "avoidRain": true
+      },
+      {
+        "id": "cotton-harvest",
+        "dayOffset": 145,
+        "kind": "harvest",
+        "title": { "hi": "साफ कपास चुनाई", "en": "Clean cotton picking" },
+        "howTo": {
+          "hi": "पूरी तरह खिले हुए टिंडों से सूखी कपास चुनें।",
+          "en": "Pick dry open bolls cleanly in stages."
+        },
+        "avoidRain": true
+      }
+    ]
+  },
+  {
+    "id": "care-soybean-v1",
+    "version": 1,
+    "_placeholderNote": "PLACEHOLDER — founder to verify",
+    "tasks": [
+      {
+        "id": "soy-sow",
+        "dayOffset": 0,
+        "kind": "sow",
+        "title": { "hi": "राइजोबियम उपचार व बुवाई", "en": "Rhizobium treatment & sowing" },
+        "howTo": {
+          "hi": "बुवाई से पहले बीज को राइजोबियम कल्चर से उपचारित करें।",
+          "en": "Inoculate seeds with Rhizobium before sowing."
+        },
+        "organicOption": {
+          "hi": "राइजोबियम + पीएसबी जैव उर्वरक",
+          "en": "Rhizobium + PSB bio-inoculant"
+        },
+        "avoidRain": false
+      },
+      {
+        "id": "soy-weed",
+        "dayOffset": 20,
+        "kind": "weed",
+        "title": { "hi": "प्रारंभिक निराई", "en": "Early weeding" },
+        "howTo": {
+          "hi": "20–25 दिन के भीतर डोरा/निराई चलाएँ।",
+          "en": "Run blade hoe / weed manually around day 20."
+        },
+        "avoidRain": false
+      },
+      {
+        "id": "soy-spray",
+        "dayOffset": 45,
+        "kind": "spray",
+        "title": { "hi": "गर्डल बीटल व सेमीलूपर जाँच", "en": "Girdle beetle & semilooper check" },
+        "howTo": {
+          "hi": "प्रकोप दिखने पर अनुशंसित छिड़काव करें।",
+          "en": "Inspect foliage and spray if pest crosses threshold."
+        },
+        "organicOption": { "hi": "नीम अर्क छिड़काव", "en": "Neem kernel extract spray" },
+        "avoidRain": true
+      },
+      {
+        "id": "soy-harvest",
+        "dayOffset": 95,
+        "kind": "harvest",
+        "title": { "hi": "फली सूखने पर कटाई", "en": "Harvest at pod maturity" },
+        "howTo": { "hi": "फली चटकने से पहले कटाई करें।", "en": "Harvest promptly before pods shatter." },
+        "avoidRain": true
+      }
+    ]
+  },
+  {
+    "id": "care-chana-v1",
+    "version": 1,
+    "_placeholderNote": "PLACEHOLDER — founder to verify",
+    "tasks": [
+      {
+        "id": "chana-sow",
+        "dayOffset": 0,
+        "kind": "sow",
+        "title": { "hi": "चना बुवाई", "en": "Chickpea sowing" },
+        "howTo": {
+          "hi": "बीज उपचार के बाद कतारों में बुवाई करें।",
+          "en": "Treat seeds and sow in lines."
+        },
+        "avoidRain": false
+      },
+      {
+        "id": "chana-protect",
+        "dayOffset": 30,
+        "kind": "protect",
+        "title": { "hi": "शीर्ष फुटाव तुड़ाई (निपिंग)", "en": "Nipping shoot tips" },
+        "howTo": {
+          "hi": "अधिक शाखाओं के लिए कोमल ऊपरी सिरे तोड़ें।",
+          "en": "Nip tender shoot tips to encourage branching."
+        },
+        "avoidRain": false
+      },
+      {
+        "id": "chana-spray",
+        "dayOffset": 65,
+        "kind": "spray",
+        "title": { "hi": "फली छेदक निगरानी", "en": "Pod borer monitoring" },
+        "howTo": {
+          "hi": "बर्ड पर्च व फेरोमोन ट्रैप लगाएँ, आवश्यकता पर छिड़काव करें।",
+          "en": "Install bird perches and pheromone traps; spray if needed."
+        },
+        "organicOption": { "hi": "एनपीवी या नीम अर्क छिड़काव", "en": "HaNPV or neem extract spray" },
+        "avoidRain": true
+      },
+      {
+        "id": "chana-harvest",
+        "dayOffset": 115,
+        "kind": "harvest",
+        "title": { "hi": "चना कटाई", "en": "Chickpea harvest" },
+        "howTo": {
+          "hi": "फलियाँ भूरे-पीले रंग की होने पर कटाई करें।",
+          "en": "Harvest when pods turn brownish-yellow."
+        },
+        "avoidRain": true
+      }
+    ]
+  },
+  {
+    "id": "care-arhar-v1",
+    "version": 1,
+    "_placeholderNote": "PLACEHOLDER — founder to verify",
+    "tasks": [
+      {
+        "id": "arhar-sow",
+        "dayOffset": 0,
+        "kind": "sow",
+        "title": { "hi": "मेड़ पर अरहर बुवाई", "en": "Ridge sowing of pigeonpea" },
+        "howTo": {
+          "hi": "जलभराव से बचने के लिए उठी हुई मेड़ पर बुवाई करें।",
+          "en": "Sow on raised beds or ridges to avoid waterlogging."
+        },
+        "avoidRain": false
+      },
+      {
+        "id": "arhar-weed",
+        "dayOffset": 25,
+        "kind": "weed",
+        "title": { "hi": "निराई व निकासी नाली जाँच", "en": "Weeding & drainage check" },
+        "howTo": {
+          "hi": "खरपतवार हटाएँ और बरसाती पानी निकासी खोलें।",
+          "en": "Weed rows and keep storm drains clear."
+        },
+        "avoidRain": false
+      },
+      {
+        "id": "arhar-spray",
+        "dayOffset": 100,
+        "kind": "spray",
+        "title": { "hi": "फली मक्खी व फली छेदक रोकथाम", "en": "Pod fly & borer protection" },
+        "howTo": {
+          "hi": "फली बनते समय नियमित जाँच करें।",
+          "en": "Inspect developing pods and spray if needed."
+        },
+        "organicOption": { "hi": "नीम तेल 5 मिली / लीटर", "en": "Neem oil 5 ml / litre" },
+        "avoidRain": true
+      },
+      {
+        "id": "arhar-harvest",
+        "dayOffset": 165,
+        "kind": "harvest",
+        "title": { "hi": "अरहर कटाई", "en": "Pigeonpea harvest" },
+        "howTo": { "hi": "80% फलियाँ सूखने पर कटाई करें।", "en": "Harvest when 80% pods dry." },
+        "avoidRain": true
+      }
+    ]
+  },
+  {
+    "id": "care-moong-v1",
+    "version": 1,
+    "_placeholderNote": "PLACEHOLDER — founder to verify",
+    "tasks": [
+      {
+        "id": "moong-sow",
+        "dayOffset": 0,
+        "kind": "sow",
+        "title": { "hi": "मूँग बुवाई", "en": "Moong sowing" },
+        "howTo": {
+          "hi": "राइजोबियम उपचार के बाद कतारों में बुवाई करें।",
+          "en": "Inoculate seed and sow in rows."
+        },
+        "avoidRain": false
+      },
+      {
+        "id": "moong-weed",
+        "dayOffset": 20,
+        "kind": "weed",
+        "title": { "hi": "प्रारंभिक निराई", "en": "Early weeding" },
+        "howTo": { "hi": "बुवाई के 20 दिन बाद निराई करें।", "en": "Weed around day 20." },
+        "avoidRain": false
+      },
+      {
+        "id": "moong-spray",
+        "dayOffset": 35,
+        "kind": "spray",
+        "title": { "hi": "सफ़ेद मक्खी व पीला मोज़ेक जाँच", "en": "Whitefly & mosaic check" },
+        "howTo": {
+          "hi": "पीले रोगग्रस्त पौधे हटाएँ और सफ़ेद मक्खी पर नियंत्रण करें।",
+          "en": "Rogue infected plants and manage whitefly."
+        },
+        "organicOption": {
+          "hi": "पीला चिपचिपा जाल + नीम तेल",
+          "en": "Yellow sticky traps + neem oil"
+        },
+        "avoidRain": true
+      },
+      {
+        "id": "moong-harvest",
+        "dayOffset": 68,
+        "kind": "harvest",
+        "title": { "hi": "पकी फलियों की तुड़ाई", "en": "Picking mature pods" },
+        "howTo": {
+          "hi": "काली पड़ती फलियों की समय पर तुड़ाई करें।",
+          "en": "Pick darkened mature pods before shattering."
+        },
+        "avoidRain": true
+      }
+    ]
+  },
+  {
+    "id": "care-bajra-v1",
+    "version": 1,
+    "_placeholderNote": "PLACEHOLDER — founder to verify",
+    "tasks": [
+      {
+        "id": "bajra-sow",
+        "dayOffset": 0,
+        "kind": "sow",
+        "title": { "hi": "बाजरा बुवाई", "en": "Pearl millet sowing" },
+        "howTo": { "hi": "उथली कतारों में बुवाई करें।", "en": "Sow shallow in lines after first rains." },
+        "avoidRain": false
+      },
+      {
+        "id": "bajra-weed",
+        "dayOffset": 18,
+        "kind": "weed",
+        "title": { "hi": "निराई और विरलीकरण", "en": "Weeding & gap-filling" },
+        "howTo": {
+          "hi": "अतिरिक्त पौधे हटाकर 10–15 सेमी अंतर रखें।",
+          "en": "Thin extra seedlings and remove weeds."
+        },
+        "avoidRain": false
+      },
+      {
+        "id": "bajra-inspect",
+        "dayOffset": 45,
+        "kind": "inspect",
+        "title": { "hi": "सिट्टा व डाउनी मिल्ड्यू जाँच", "en": "Earhead & downy mildew check" },
+        "howTo": {
+          "hi": "रोगग्रस्त पौधों को खेत से बाहर निकालें।",
+          "en": "Inspect earheads and rogue diseased plants."
+        },
+        "avoidRain": false
+      },
+      {
+        "id": "bajra-harvest",
+        "dayOffset": 85,
+        "kind": "harvest",
+        "title": { "hi": "सिट्टे की कटाई", "en": "Earhead harvest" },
+        "howTo": {
+          "hi": "दाने सख्त होने पर सिट्टे काटकर सुखाएँ।",
+          "en": "Cut mature earheads and dry thoroughly."
+        },
+        "avoidRain": true
+      }
+    ]
+  },
+  {
+    "id": "care-jowar-v1",
+    "version": 1,
+    "_placeholderNote": "PLACEHOLDER — founder to verify",
+    "tasks": [
+      {
+        "id": "jowar-sow",
+        "dayOffset": 0,
+        "kind": "sow",
+        "title": { "hi": "ज्वार बुवाई", "en": "Sorghum sowing" },
+        "howTo": { "hi": "उचित नमी पर कतार में बुवाई करें।", "en": "Sow in rows at adequate moisture." },
+        "avoidRain": false
+      },
+      {
+        "id": "jowar-weed",
+        "dayOffset": 20,
+        "kind": "weed",
+        "title": { "hi": "निराई-गुड़ाई", "en": "Weeding & hoeing" },
+        "howTo": {
+          "hi": "कतारों के बीच गुड़ाई कर नमी संरक्षित करें।",
+          "en": "Inter-cultivate between rows to conserve moisture."
+        },
+        "avoidRain": false
+      },
+      {
+        "id": "jowar-inspect",
+        "dayOffset": 50,
+        "kind": "inspect",
+        "title": { "hi": "तना मक्खी व सिट्टा जाँच", "en": "Shoot fly & head check" },
+        "howTo": {
+          "hi": "पत्तियों व सिट्टों की कीट जाँच करें।",
+          "en": "Inspect shoots and emerging panicles."
+        },
+        "avoidRain": false
+      },
+      {
+        "id": "jowar-harvest",
+        "dayOffset": 105,
+        "kind": "harvest",
+        "title": { "hi": "ज्वार कटाई", "en": "Sorghum harvest" },
+        "howTo": {
+          "hi": "दाना कठोर होने पर भुट्टे काटें।",
+          "en": "Harvest earheads when grain is hard."
+        },
+        "avoidRain": true
+      }
+    ]
+  },
+  {
+    "id": "care-groundnut-v1",
+    "version": 1,
+    "_placeholderNote": "PLACEHOLDER — founder to verify",
+    "tasks": [
+      {
+        "id": "gnut-sow",
+        "dayOffset": 0,
+        "kind": "sow",
+        "title": { "hi": "मूँगफली बुवाई", "en": "Groundnut sowing" },
+        "howTo": {
+          "hi": "बीजोपचार के बाद हल्की व भुरभुरी मिट्टी में बुवाई करें।",
+          "en": "Treat kernels and sow in friable soil."
+        },
+        "avoidRain": false
+      },
+      {
+        "id": "gnut-weed",
+        "dayOffset": 22,
+        "kind": "weed",
+        "title": { "hi": "निराई व गुड़ाई", "en": "Weeding & inter-cultivation" },
+        "howTo": {
+          "hi": "सुइयाँ बनने (40 दिन) से पहले निराई पूरी करें।",
+          "en": "Complete weeding before pegging begins."
+        },
+        "avoidRain": false
+      },
+      {
+        "id": "gnut-feed",
+        "dayOffset": 38,
+        "kind": "feed",
+        "title": { "hi": "जिप्सम व मिट्टी चढ़ाना", "en": "Gypsum application & earthing" },
+        "howTo": {
+          "hi": "सुइयाँ उतरते समय जड़ों के पास जिप्सम मिलाएँ।",
+          "en": "Apply gypsum near root zone at pegging."
+        },
+        "avoidRain": true
+      },
+      {
+        "id": "gnut-harvest",
+        "dayOffset": 110,
+        "kind": "harvest",
+        "title": { "hi": "मूँगफली खुदाई", "en": "Groundnut digging" },
+        "howTo": {
+          "hi": "अधिकांश फलियों के भीतर काला दाग दिखने पर उखाड़ें व सुखाएँ।",
+          "en": "Harvest when inner pods darken and dry pods well."
+        },
+        "avoidRain": true
+      }
+    ]
+  },
+  {
+    "id": "care-potato-v1",
+    "version": 1,
+    "_placeholderNote": "PLACEHOLDER — founder to verify",
+    "tasks": [
+      {
+        "id": "potato-sow",
+        "dayOffset": 0,
+        "kind": "sow",
+        "title": { "hi": "आलू कंद रोपाई", "en": "Seed tuber planting" },
+        "howTo": {
+          "hi": "अंकुरित रोगमुक्त कंदों को मेड़ों में लगाएँ।",
+          "en": "Plant sprouted, disease-free tubers on ridges."
+        },
+        "avoidRain": false
+      },
+      {
+        "id": "potato-feed",
+        "dayOffset": 25,
+        "kind": "feed",
+        "title": { "hi": "निराई और मिट्टी चढ़ाना", "en": "Weeding & earthing up" },
+        "howTo": {
+          "hi": "खाद देकर कंद ढकने के लिए मेड़ पर मिट्टी चढ़ाएँ।",
+          "en": "Top-dress and earth up ridges so tubers stay covered."
+        },
+        "avoidRain": false
+      },
+      {
+        "id": "potato-spray",
+        "dayOffset": 45,
+        "kind": "spray",
+        "title": { "hi": "पछेती झुलसा बचाव छिड़काव", "en": "Late blight preventive spray" },
+        "howTo": {
+          "hi": "कोहरे और नमी वाले दिनों में झुलसा की नियमित जाँच व सुरक्षा करें।",
+          "en": "Monitor during foggy humid days and spray protectively."
+        },
+        "organicOption": {
+          "hi": "ताम्र युक्त जैव या ट्राइकोडर्मा घोल",
+          "en": "Approved copper or Trichoderma protectant"
+        },
+        "avoidRain": true
+      },
+      {
+        "id": "potato-harvest",
+        "dayOffset": 95,
+        "kind": "harvest",
+        "title": { "hi": "आलू खुदाई", "en": "Potato harvesting" },
+        "howTo": {
+          "hi": "खुदाई से 10 दिन पहले सिंचाई बंद करें और पत्तियाँ काटें।",
+          "en": "Stop irrigation and dehaulm 10 days before digging."
+        },
+        "avoidRain": true
+      }
+    ]
+  },
+  {
+    "id": "care-onion-v1",
+    "version": 1,
+    "_placeholderNote": "PLACEHOLDER — founder to verify",
+    "tasks": [
+      {
+        "id": "onion-transplant",
+        "dayOffset": 0,
+        "kind": "transplant",
+        "title": { "hi": "प्याज़ पौध रोपाई", "en": "Onion seedling transplanting" },
+        "howTo": {
+          "hi": "6–7 सप्ताह की पौध को समतल क्यारियों में रोपें।",
+          "en": "Transplant 6–7 week seedlings on flat beds."
+        },
+        "avoidRain": false
+      },
+      {
+        "id": "onion-weed",
+        "dayOffset": 20,
+        "kind": "weed",
+        "title": { "hi": "हल्की निराई", "en": "Shallow weeding" },
+        "howTo": {
+          "hi": "उथली जड़ों को नुकसान पहुँचाए बिना खरपतवार निकालें।",
+          "en": "Weed shallowly without disturbing bulbs."
+        },
+        "avoidRain": false
+      },
+      {
+        "id": "onion-spray",
+        "dayOffset": 45,
+        "kind": "spray",
+        "title": { "hi": "थ्रिप्स और बैंगनी धब्बा रोकथाम", "en": "Thrips & purple blotch control" },
+        "howTo": {
+          "hi": "पत्तियों पर सफेद धब्बे या थ्रिप्स दिखने पर छिड़काव करें।",
+          "en": "Spray when silvery thrips streaks appear."
+        },
+        "organicOption": {
+          "hi": "नीला चिपचिपा जाल + नीम तेल",
+          "en": "Blue sticky traps + neem oil"
+        },
+        "avoidRain": true
+      },
+      {
+        "id": "onion-harvest",
+        "dayOffset": 115,
+        "kind": "harvest",
+        "title": { "hi": "गर्दन मुड़ने पर खुदाई", "en": "Harvest at neck fall" },
+        "howTo": {
+          "hi": "50% पौधों की गर्दन झुकने पर खुदाई व छाया में सुखाई करें।",
+          "en": "Lift bulbs at 50% neck fall and cure in shade."
+        },
+        "avoidRain": true
+      }
+    ]
+  },
+  {
+    "id": "care-tomato-v1",
+    "version": 1,
+    "_placeholderNote": "PLACEHOLDER — founder to verify",
+    "tasks": [
+      {
+        "id": "tomato-transplant",
+        "dayOffset": 0,
+        "kind": "transplant",
+        "title": { "hi": "टमाटर पौध रोपाई", "en": "Tomato transplanting" },
+        "howTo": {
+          "hi": "शाम के समय मेड़ों पर पौध लगाएँ।",
+          "en": "Transplant seedlings on raised beds in the evening."
+        },
+        "avoidRain": false
+      },
+      {
+        "id": "tomato-protect",
+        "dayOffset": 30,
+        "kind": "protect",
+        "title": { "hi": "बाँस व सुतली से सहारा (स्टेकिंग)", "en": "Staking plants" },
+        "howTo": {
+          "hi": "पौधों को लकड़ी/बाँस से सहारा दें ताकि फल मिट्टी से न छूएँ।",
+          "en": "Stake plants so fruits stay off wet soil."
+        },
+        "avoidRain": false
+      },
+      {
+        "id": "tomato-spray",
+        "dayOffset": 45,
+        "kind": "spray",
+        "title": { "hi": "फल छेदक व पत्ती धब्बा सुरक्षा", "en": "Fruit borer & blight protection" },
+        "howTo": {
+          "hi": "फूल व फल अवस्था में नियमित जाँच व छिड़काव करें।",
+          "en": "Inspect flowers and fruits; spray if needed."
+        },
+        "organicOption": { "hi": "नीम तेल + फेरोमोन ट्रैप", "en": "Neem oil + pheromone traps" },
+        "avoidRain": true
+      },
+      {
+        "id": "tomato-harvest",
+        "dayOffset": 75,
+        "kind": "harvest",
+        "title": { "hi": "टमाटर तुड़ाई शुरू", "en": "Begin tomato picking" },
+        "howTo": {
+          "hi": "फल लाल-नारंगी होने पर सुबह के समय तुड़ाई करें।",
+          "en": "Pick breaker-to-red fruits in the morning."
+        },
+        "avoidRain": true
+      }
+    ]
+  },
+  {
+    "id": "care-ginger-v1",
+    "version": 1,
+    "_placeholderNote": "PLACEHOLDER — founder to verify",
+    "tasks": [
+      {
+        "id": "ginger-sow",
+        "dayOffset": 0,
+        "kind": "sow",
+        "title": { "hi": "अदरक प्रकंद रोपाई व मल्चिंग", "en": "Rhizome planting & mulching" },
+        "howTo": {
+          "hi": "उठी क्यारियों में उपचारित प्रकंद लगाएँ और हरी पत्तियों की मल्च बिछाएँ।",
+          "en": "Plant treated rhizomes on raised beds and apply leaf mulch."
+        },
+        "organicOption": { "hi": "गोबर खाद + हरी पत्ती मल्च", "en": "FYM + green leaf mulch" },
+        "avoidRain": false
+      },
+      {
+        "id": "ginger-weed",
+        "dayOffset": 45,
+        "kind": "weed",
+        "title": { "hi": "निराई व दोबारा मल्चिंग", "en": "Weeding & second mulching" },
+        "howTo": {
+          "hi": "खरपतवार निकालकर कम्पोस्ट व नई मल्च डालें।",
+          "en": "Weed, apply compost, and replenish mulch."
+        },
+        "avoidRain": false
+      },
+      {
+        "id": "ginger-inspect",
+        "dayOffset": 90,
+        "kind": "inspect",
+        "title": { "hi": "प्रकंद सड़न (सॉफ्ट रॉट) जाँच", "en": "Rhizome rot inspection" },
+        "howTo": {
+          "hi": "क्यारियों में जल निकासी सुनिश्चित करें व पीले पौधे जाँचें।",
+          "en": "Ensure bed drainage and inspect yellowing clumps."
+        },
+        "avoidRain": false
+      },
+      {
+        "id": "ginger-harvest",
+        "dayOffset": 210,
+        "kind": "harvest",
+        "title": { "hi": "अदरक खुदाई", "en": "Ginger harvesting" },
+        "howTo": {
+          "hi": "पत्तियाँ पीली पड़कर सूखने पर सावधानी से खुदाई करें।",
+          "en": "Dig rhizomes carefully when tops yellow and dry."
+        },
+        "avoidRain": true
+      }
+    ]
+  },
+  {
+    "id": "care-tea-v1",
+    "version": 1,
+    "_placeholderNote": "PLACEHOLDER — founder to verify",
+    "tasks": [
+      {
+        "id": "tea-transplant",
+        "dayOffset": 0,
+        "kind": "transplant",
+        "title": { "hi": "चाय पौध रोपाई व निकासी", "en": "Tea planting & drainage" },
+        "howTo": {
+          "hi": "ढलान या उठी क्यारी में छाया वृक्षों के साथ रोपाई करें।",
+          "en": "Plant on well-drained slopes with shade trees."
+        },
+        "avoidRain": false
+      },
+      {
+        "id": "tea-weed",
+        "dayOffset": 45,
+        "kind": "weed",
+        "title": { "hi": "हाथ से निराई व मल्चिंग", "en": "Hand weeding & mulching" },
+        "howTo": {
+          "hi": "जड़ों के पास खरपतवार हटाकर जैविक मल्च रखें।",
+          "en": "Clear base weeds and mulch around young bushes."
+        },
+        "avoidRain": false
+      },
+      {
+        "id": "tea-spray",
+        "dayOffset": 90,
+        "kind": "spray",
+        "title": { "hi": "चाय मच्छर कीट व रेड रस्ट जाँच", "en": "Tea mosquito bug & blister check" },
+        "howTo": {
+          "hi": "कोमल पत्तियों की नियमित जाँच व जैव सुरक्षा करें।",
+          "en": "Inspect young flushes and apply organic protection."
+        },
+        "organicOption": { "hi": "नीम आधारित जैव छिड़काव", "en": "Neem-based bio-spray" },
+        "avoidRain": true
+      },
+      {
+        "id": "tea-harvest",
+        "dayOffset": 180,
+        "kind": "harvest",
+        "title": { "hi": "हल्की छँटाई / पहली तुड़ाई", "en": "Tipping / initial plucking" },
+        "howTo": {
+          "hi": "दो पत्ती और एक कली की स्वच्छ तुड़ाई करें।",
+          "en": "Pluck two leaves and a bud cleanly."
+        },
+        "avoidRain": false
+      }
+    ]
+  },
+  {
+    "id": "care-pineapple-v1",
+    "version": 1,
+    "_placeholderNote": "PLACEHOLDER — founder to verify",
+    "tasks": [
+      {
+        "id": "pine-transplant",
+        "dayOffset": 0,
+        "kind": "transplant",
+        "title": { "hi": "अनानास सकर्स रोपाई", "en": "Pineapple sucker planting" },
+        "howTo": {
+          "hi": "दोहरी कतारों में स्वस्थ सकर्स रोपें।",
+          "en": "Plant cured suckers in double rows."
+        },
+        "avoidRain": false
+      },
+      {
+        "id": "pine-weed",
+        "dayOffset": 45,
+        "kind": "weed",
+        "title": { "hi": "निराई और मल्चिंग", "en": "Weeding & mulching" },
+        "howTo": {
+          "hi": "कतारों के बीच घास हटाकर मल्च बिछाएँ।",
+          "en": "Remove weeds and mulch inter-rows."
+        },
+        "avoidRain": false
+      },
+      {
+        "id": "pine-feed",
+        "dayOffset": 120,
+        "kind": "feed",
+        "title": { "hi": "जैविक पोषण व मिट्टी चढ़ाना", "en": "Nutrition & earthing up" },
+        "howTo": {
+          "hi": "पौधों के आधार पर खाद और मिट्टी दें।",
+          "en": "Apply manure and earth up plant bases."
+        },
+        "avoidRain": true
+      },
+      {
+        "id": "pine-harvest",
+        "dayOffset": 360,
+        "kind": "harvest",
+        "title": { "hi": "अनानास कटाई", "en": "Pineapple harvest" },
+        "howTo": {
+          "hi": "नीचे की आँखें पीली होने पर डंठल सहित काटें।",
+          "en": "Harvest with short stalk when basal eyes turn yellow."
+        },
+        "avoidRain": false
+      }
+    ]
+  },
+  {
+    "id": "care-orange-v1",
+    "version": 1,
+    "_placeholderNote": "PLACEHOLDER — founder to verify",
+    "tasks": [
+      {
+        "id": "orange-transplant",
+        "dayOffset": 0,
+        "kind": "transplant",
+        "title": { "hi": "नागपुर संतरा कलम रोपाई", "en": "Nagpur orange sapling planting" },
+        "howTo": {
+          "hi": "अच्छी जल निकासी वाले गड्ढों में रोगमुक्त कलमी पौधे लगाएँ।",
+          "en": "Plant disease-free budded saplings in well-drained pits."
+        },
+        "avoidRain": false
+      },
+      {
+        "id": "orange-irrigate",
+        "dayOffset": 30,
+        "kind": "irrigate",
+        "title": { "hi": "थाला सिंचाई व मल्चिंग", "en": "Basin irrigation & mulching" },
+        "howTo": {
+          "hi": "तने से दूर गोल थाले में सिंचाई कर मल्च बिछाएँ।",
+          "en": "Irrigate ring basin away from trunk and mulch."
+        },
+        "avoidRain": false
+      },
+      {
+        "id": "orange-spray",
+        "dayOffset": 90,
+        "kind": "spray",
+        "title": { "hi": "सिट्रस सायला व गमोसिस सुरक्षा", "en": "Citrus psylla & gummosis care" },
+        "howTo": {
+          "hi": "नई कोंपलों पर सायला और तने पर गोंद रिसाव जाँचें।",
+          "en": "Check new flushes for psylla and trunk for gummosis."
+        },
+        "organicOption": {
+          "hi": "तने पर बोर्डो पेस्ट व नीम छिड़काव",
+          "en": "Bordeaux paste on trunk & neem spray"
+        },
+        "avoidRain": true
+      },
+      {
+        "id": "orange-harvest",
+        "dayOffset": 270,
+        "kind": "harvest",
+        "title": { "hi": "बहार फल तुड़ाई", "en": "Bahar fruit harvest" },
+        "howTo": {
+          "hi": "फल रंग बदलने पर कैंची से काटकर छाया में ग्रेडिंग करें।",
+          "en": "Clip mature fruits cleanly and grade in shade."
+        },
+        "avoidRain": true
+      }
+    ]
+  }
+]

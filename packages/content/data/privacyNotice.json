@@ -1,0 +1,63 @@
+{
+  "version": "2026-12-v1",
+  "effectiveDate": "2026-12-12",
+  "_placeholderNote": "PLACEHOLDER — founder to have lawyer review full notice text and fill grievance officer contact before launch",
+  "grievanceContact": {
+    "name": "Grievance Officer (PLACEHOLDER — founder to fill)",
+    "email": "privacy@anvaddya.in",
+    "responseSlaDays": 7,
+    "statutoryDueDays": 90
+  },
+  "hi": {
+    "title": "अन्वद्य फ़ार्म्स निजता सूचना (संस्करण 2026-12-v1)",
+    "summary": "हम आपका डेटा केवल आपको फसल सलाह, मौसम चेतावनी और माँगी गई कृषि सेवाएँ देने के लिए लेते हैं। हम आधार नंबर, बैंक खाता विवरण, फ़ोटो, जाति या धर्म की जानकारी नहीं लेते।",
+    "sections": [
+      {
+        "heading": "1. हम कौन-सा डेटा लेते हैं (केवल 18+ उपयोगकर्ता)",
+        "body": "नाम, मोबाइल नंबर, ईमेल (Google लॉगिन पर), गाँव/ज़िला/राज्य, खेत की सीमा व क्षेत्रफल, मिट्टी व जल स्रोत, पिछली फसलों का इतिहास, फसल देखभाल लॉग, सहमति रिकॉर्ड, तथा सेवा/गोपनीयता अनुरोध में दी गई लोकेशन और विवरण।"
+      },
+      {
+        "heading": "2. उद्देश्य और आपकी मर्ज़ी",
+        "body": "मुख्य उद्देश्य (ज़रूरी): फ़सल सलाह, 10-दिन मौसम चेतावनी और माँगी गई सेवा का समन्वय। वैकल्पिक उद्देश्य (आप कभी भी बंद कर सकते हैं): (क) व्हाट्सऐप चेतावनी, (ख) बिना नाम के शोध द्वारा सलाह सुधारना, (ग) ऑफ़र और अपडेट (डिफ़ॉल्ट रूप से बंद)।"
+      },
+      {
+        "heading": "3. डेटा कहाँ सुरक्षित रहता है और किसके साथ साझा होता है",
+        "body": "आपका व्यक्तिगत डेटा भारत (Google Cloud / Firebase Firestore, asia-south1 मुंबई) में सुरक्षित रहता है। आपकी सेवा या सहायता के लिए यह हमारी ज़ोन टीम और तकनीकी प्रोसेसर—Firebase (डेटाबेस व लॉगिन), Cloudflare (एपीआई रूटिंग), Meta WhatsApp (लॉगिन व आपकी सहमति पर संदेश), और चरण 1 में Resend (सेवा/गोपनीयता अनुरोध ईमेल)—तक सीमित रहता है।"
+      },
+      {
+        "heading": "4. डेटा रखने की अवधि",
+        "body": "आपका डेटा खाता हटाने के अनुरोध तक या लगातार 3 वर्ष की निष्क्रियता तक (पहले सूचना देकर) रखा जाता है। देखभाल लॉग कम से कम 1 वर्ष और व्हाट्सऐप लॉगिन सत्र कुछ मिनटों के लिए रहते हैं। ईमेल किए गए अनुरोध बंद होने के बाद तय अवधि में हटा दिए जाते हैं।"
+      },
+      {
+        "heading": "5. आपके अधिकार (DPDP अधिनियम 2023)",
+        "body": "आपको अपना डेटा डाउनलोड करने, सुधारने, खाता हटाने (30 दिनों के भीतर), किसी को नामित करने, सहमति वापस लेने, और शिकायत करने का अधिकार है। हम 7 दिनों में समाधान का प्रयास करते हैं (अधिकतम वैधानिक सीमा 90 दिन)। समाधान न होने पर आप भारत के डेटा संरक्षण बोर्ड (Data Protection Board of India) में शिकायत कर सकते हैं।"
+      }
+    ]
+  },
+  "en": {
+    "title": "Anvaddya Farms Privacy Notice (Version 2026-12-v1)",
+    "summary": "We collect only the data needed to give you crop advice, weather risk alerts, and services you request. We do not collect Aadhaar, bank details, photos, caste, or religion. Users must be 18 or older.",
+    "sections": [
+      {
+        "heading": "1. Data We Collect (18+ Users Only)",
+        "body": "Your name, phone number, email (if signing in with Google), village/district/state, plot boundaries and area, soil and water sources, past crop history, care task logs, consent records, and location/details you provide in service or privacy requests."
+      },
+      {
+        "heading": "2. Purposes & Consent Choices",
+        "body": "Core purpose (required): crop recommendations, 10-day weather risk alerts, and arranging services you request. Optional purposes (toggle any time): (a) WhatsApp alerts, (b) pseudonymised research to improve advice, and (c) offers and updates (off by default)."
+      },
+      {
+        "heading": "3. Storage & Processors",
+        "body": "Personal data is stored in India (Firebase Firestore, asia-south1 Mumbai). Access is restricted to our team and zone staff supporting you, plus essential processors: Firebase (storage and auth), Cloudflare (API routing), Meta WhatsApp Cloud API (login and opted-in alerts), and Resend (delivering Phase 1 service and privacy request emails)."
+      },
+      {
+        "heading": "4. Retention",
+        "body": "Profile and farm data are kept until you request deletion or after 3 years of inactivity (with prior warning). Activity logs are kept for at least 1 year; login sessions expire within minutes. Phase 1 request emails are deleted from the inbox after closure and retention expiry."
+      },
+      {
+        "heading": "5. Your Rights (DPDP Act 2023)",
+        "body": "You can download your data, correct it, delete your account (completed within 30 days), nominate a representative, withdraw consent at any time, and raise a grievance. We aim to resolve requests within 7 days (statutory outer limit: 90 days). You also have the right to complain to the Data Protection Board of India."
+      }
+    ]
+  }
+}

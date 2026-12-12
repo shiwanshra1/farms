@@ -1,0 +1,258 @@
+[
+  {
+    "id": "pm-kisan",
+    "name": {
+      "hi": "पीएम-किसान सम्मान निधि",
+      "en": "PM-KISAN Samman Nidhi"
+    },
+    "summary": {
+      "hi": "पात्र किसान परिवारों को तीन किस्तों में सालाना ₹6,000 की सीधी आर्थिक सहायता।",
+      "en": "Direct income support of ₹6,000 per year in three instalments to eligible landholding farmer families."
+    },
+    "states": [],
+    "kind": "income",
+    "officialUrl": "https://pmkisan.gov.in/",
+    "documentsNeeded": [
+      { "hi": "भूमि अभिलेख (खतौनी / 7-12)", "en": "Land ownership record (Khatauni / 7-12)" },
+      { "hi": "मोबाइल नंबर और बैंक खाता ई-केवाईसी", "en": "Mobile number and bank e-KYC" }
+    ],
+    "eligibilitySummary": {
+      "hi": "कृषि भूमि धारक पात्र किसान परिवार।",
+      "en": "Eligible cultivable landholding farmer families."
+    },
+    "_placeholderNote": "PLACEHOLDER — founder to verify eligibility rules and deadlines"
+  },
+  {
+    "id": "pmfby",
+    "name": {
+      "hi": "प्रधानमंत्री फसल बीमा योजना (PMFBY)",
+      "en": "Pradhan Mantri Fasal Bima Yojana (PMFBY)"
+    },
+    "summary": {
+      "hi": "बाढ़, सूखा, ओलावृष्टि और प्राकृतिक आपदा से फसल नुकसान पर बीमा सुरक्षा।",
+      "en": "Crop insurance covering yield loss from flood, drought, hail, and natural calamities."
+    },
+    "states": [],
+    "kind": "insurance",
+    "officialUrl": "https://pmfby.gov.in/",
+    "kharifDeadline": "2026-07-31",
+    "rabiDeadline": "2026-12-31",
+    "documentsNeeded": [
+      { "hi": "भूमि रिकॉर्ड या बटाईदार प्रमाण", "en": "Land record or tenant agreement" },
+      { "hi": "बुवाई प्रमाण पत्र / स्व-घोषणा", "en": "Sowing certificate / self-declaration" }
+    ],
+    "eligibilitySummary": {
+      "hi": "अधिसूचित क्षेत्रों में अधिसूचित फसल उगाने वाले सभी किसान (ऋणी व गैर-ऋणी)।",
+      "en": "All farmers growing notified crops in notified areas (loanee and non-loanee)."
+    },
+    "_placeholderNote": "PLACEHOLDER — founder to verify seasonal enrolment deadlines per state"
+  },
+  {
+    "id": "kcc",
+    "name": {
+      "hi": "किसान क्रेडिट कार्ड (KCC)",
+      "en": "Kisan Credit Card (KCC)"
+    },
+    "summary": {
+      "hi": "बीज, खाद और खेती के खर्च के लिए रियायती ब्याज दर पर फसल ऋण।",
+      "en": "Short-term crop credit at subsidised interest rates for seeds, inputs, and cultivation."
+    },
+    "states": [],
+    "kind": "credit",
+    "officialUrl": "https://www.myscheme.gov.in/schemes/kcc",
+    "documentsNeeded": [
+      { "hi": "भूमि स्वामित्व या पट्टा दस्तावेज़", "en": "Land ownership or lease document" },
+      { "hi": "बैंक पासबुक और पहचान पत्र", "en": "Bank passbook and identity proof" }
+    ],
+    "eligibilitySummary": {
+      "hi": "किसान, काश्तकार, पट्टेदार तथा स्वयं सहायता समूह।",
+      "en": "Owner-cultivators, tenant farmers, sharecroppers, and SHGs."
+    },
+    "_placeholderNote": "PLACEHOLDER — founder to verify URL and terms"
+  },
+  {
+    "id": "pmksy",
+    "name": {
+      "hi": "प्रधानमंत्री कृषि सिंचाई योजना (प्रति बूंद अधिक फसल)",
+      "en": "PMKSY (Per Drop More Crop)"
+    },
+    "summary": {
+      "hi": "ड्रिप और स्प्रिंकलर सिंचाई प्रणाली लगाने पर सरकारी अनुदान सहायता।",
+      "en": "Subsidy support for installing drip and sprinkler micro-irrigation systems."
+    },
+    "states": [],
+    "kind": "irrigation",
+    "officialUrl": "https://pmksy.gov.in/",
+    "documentsNeeded": [
+      {
+        "hi": "भूमि स्वामित्व प्रमाण और सिंचाई स्रोत विवरण",
+        "en": "Land record and water source details"
+      }
+    ],
+    "eligibilitySummary": {
+      "hi": "नियमित जल स्रोत वाले किसान जो सूक्ष्म सिंचाई अपनाना चाहते हैं।",
+      "en": "Farmers with an eligible water source adopting micro-irrigation."
+    },
+    "_placeholderNote": "PLACEHOLDER — founder to verify state subsidy percentages"
+  },
+  {
+    "id": "pmmsy",
+    "name": {
+      "hi": "प्रधानमंत्री मत्स्य संपदा योजना (PMMSY)",
+      "en": "Pradhan Mantri Matsya Sampada Yojana (PMMSY)"
+    },
+    "summary": {
+      "hi": "एकीकृत खेत तालाब और मत्स्य पालन इकाई स्थापित करने के लिए सहायता।",
+      "en": "Financial assistance for integrated farm ponds and aquaculture units."
+    },
+    "states": [],
+    "kind": "fisheries",
+    "officialUrl": "https://pmmsy.dof.gov.in/",
+    "documentsNeeded": [
+      { "hi": "तालाब भूमि दस्तावेज़ और परियोजना प्रस्ताव", "en": "Pond land record and project proposal" }
+    ],
+    "eligibilitySummary": {
+      "hi": "मत्स्य पालक, किसान और किसान उत्पादक संगठन।",
+      "en": "Fish farmers, agricultural farmers, and FPOs."
+    },
+    "_placeholderNote": "PLACEHOLDER — founder to verify eligibility and subsidy caps"
+  },
+  {
+    "id": "up-krishi-yantra",
+    "name": {
+      "hi": "यूपी कृषि यंत्र अनुदान योजना",
+      "en": "UP Agricultural Machinery Subsidy"
+    },
+    "summary": {
+      "hi": "उत्तर प्रदेश में रोटावेटर, सीड ड्रिल और ट्रैक्टर चलित यंत्रों पर अनुदान।",
+      "en": "Subsidy on rotavators, seed drills, and farm equipment for Uttar Pradesh farmers."
+    },
+    "states": ["UP"],
+    "kind": "subsidy",
+    "officialUrl": "https://agriculture.up.gov.in/",
+    "documentsNeeded": [
+      { "hi": "यूपी किसान पंजीकरण संख्या और खतौनी", "en": "UP farmer registration ID and Khatauni" }
+    ],
+    "eligibilitySummary": {
+      "hi": "यूपी कृषि पोर्टल पर पंजीकृत किसान।",
+      "en": "Farmers registered on the UP Agriculture portal."
+    },
+    "_placeholderNote": "PLACEHOLDER — founder to verify UP portal scheme rules"
+  },
+  {
+    "id": "up-pm-kusum-solar",
+    "name": {
+      "hi": "यूपी पीएम-कुसुम सोलर पंप योजना",
+      "en": "UP PM-KUSUM Solar Pump Subsidy"
+    },
+    "summary": {
+      "hi": "सिंचाई के लिए सोलर वाटर पंप लगाने पर राज्य और केंद्र का संयुक्त अनुदान।",
+      "en": "Combined state and central subsidy on solar irrigation pumps in Uttar Pradesh."
+    },
+    "states": ["UP"],
+    "kind": "irrigation",
+    "officialUrl": "https://agriculture.up.gov.in/",
+    "documentsNeeded": [
+      { "hi": "बोरवेल/जल स्रोत घोषणा और भूमि अभिलेख", "en": "Borewell declaration and land record" }
+    ],
+    "eligibilitySummary": {
+      "hi": "उत्तर प्रदेश में सिंचाई स्रोत वाले पंजीकृत किसान।",
+      "en": "Registered UP farmers with an eligible borewell or water source."
+    },
+    "_placeholderNote": "PLACEHOLDER — founder to verify UP solar pump caps"
+  },
+  {
+    "id": "hr-meri-fasal-mera-byora",
+    "name": {
+      "hi": "मेरी फसल मेरा ब्यौरा (हरियाणा)",
+      "en": "Meri Fasal Mera Byora (Haryana)"
+    },
+    "summary": {
+      "hi": "MSP खरीद, फसल मुआवज़ा और सभी हरियाणा कृषि योजनाओं के लिए एकल पंजीकरण।",
+      "en": "Single Haryana portal for MSP procurement, calamity relief, and state subsidies."
+    },
+    "states": ["HR"],
+    "kind": "other",
+    "officialUrl": "https://fasal.haryana.gov.in/",
+    "documentsNeeded": [
+      {
+        "hi": "परिवार पहचान पत्र और भूमि खेवट/खतौनी",
+        "en": "Parivar Pehchan Patra and land khewat details"
+      }
+    ],
+    "eligibilitySummary": {
+      "hi": "हरियाणा में फसल बोने वाले सभी किसान और काश्तकार।",
+      "en": "All farmers and cultivators sowing crops in Haryana."
+    },
+    "_placeholderNote": "PLACEHOLDER — founder to verify Haryana seasonal registration dates"
+  },
+  {
+    "id": "hr-bhavantar-bharpai",
+    "name": {
+      "hi": "भावांतर भरपाई योजना (हरियाणा)",
+      "en": "Bhavantar Bharpai Yojana (Haryana)"
+    },
+    "summary": {
+      "hi": "बागवानी व चयनित फसलों के भाव संरक्षित मूल्य से कम रहने पर अंतर की भरपाई।",
+      "en": "Price-deficiency compensation for notified horticulture and field crops in Haryana."
+    },
+    "states": ["HR"],
+    "kind": "income",
+    "officialUrl": "https://fasal.haryana.gov.in/",
+    "documentsNeeded": [
+      { "hi": "मेरी फसल मेरा ब्यौरा पंजीकरण और मंडी जे-फॉर्म", "en": "MFMB registration and mandi J-Form" }
+    ],
+    "eligibilitySummary": {
+      "hi": "हरियाणा की अधिसूचित फसलों के पंजीकृत उत्पादक।",
+      "en": "Registered Haryana growers of notified crops."
+    },
+    "_placeholderNote": "PLACEHOLDER — founder to verify covered crops and protected prices"
+  },
+  {
+    "id": "mh-namo-shetkari",
+    "name": {
+      "hi": "नमो शेतकरी महासन्मान निधि (महाराष्ट्र)",
+      "en": "Namo Shetkari Mahasanman Nidhi (Maharashtra)"
+    },
+    "summary": {
+      "hi": "महाराष्ट्र के पात्र किसानों को पीएम-किसान के अतिरिक्त सालाना ₹6,000 सहायता।",
+      "en": "Additional ₹6,000 per year state income support for eligible farmers in Maharashtra."
+    },
+    "states": ["MH"],
+    "kind": "income",
+    "officialUrl": "https://nsmny.mahait.org/",
+    "documentsNeeded": [
+      {
+        "hi": "7/12 उतारा और पीएम-किसान पात्रता",
+        "en": "7/12 land extract and PM-KISAN eligibility"
+      }
+    ],
+    "eligibilitySummary": {
+      "hi": "महाराष्ट्र के पीएम-किसान लाभार्थी किसान।",
+      "en": "PM-KISAN beneficiary farmers in Maharashtra."
+    },
+    "_placeholderNote": "PLACEHOLDER — founder to verify Maharashtra scheme URL and rules"
+  },
+  {
+    "id": "mh-pokra",
+    "name": {
+      "hi": "नानाजी देशमुख कृषि संजीवनी प्रकल्प (PoCRA)",
+      "en": "Nanaji Deshmukh Krishi Sanjivani (PoCRA)"
+    },
+    "summary": {
+      "hi": "विदर्भ व मराठवाड़ा में जलवायु-अनुकूल खेती, ड्रिप, शेडनेट व बागवानी अनुदान।",
+      "en": "Climate-resilient farming grants for drip, shade-nets, and orchards in Vidarbha."
+    },
+    "states": ["MH"],
+    "kind": "irrigation",
+    "officialUrl": "https://mahapocra.gov.in/",
+    "documentsNeeded": [
+      { "hi": "7/12 उतारा और 8-अ प्रमाणपत्र", "en": "7/12 extract and 8-A holding certificate" }
+    ],
+    "eligibilitySummary": {
+      "hi": "नागपुर सहित चयनित जिलों के पात्र गाँवों के किसान।",
+      "en": "Farmers in notified villages of Vidarbha districts including Nagpur."
+    },
+    "_placeholderNote": "PLACEHOLDER — founder to verify village list and component subsidies"
+  }
+]

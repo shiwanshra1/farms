@@ -1,0 +1,51 @@
+{
+  "_placeholderNote": "PLACEHOLDER — founder to verify district and state soil guesses",
+  "byDistrict": [
+    {
+      "districtId": "up-ballia",
+      "stateId": "UP",
+      "defaultSoil": "alluvial",
+      "alternatives": ["loamy", "clay"],
+      "note": {
+        "hi": "गंगा-घाघरा दोआब की जलोढ़ मिट्टी (अनुमानित)",
+        "en": "Gangetic alluvial plains soil (PLACEHOLDER guess)"
+      }
+    },
+    {
+      "districtId": "hr-karnal",
+      "stateId": "HR",
+      "defaultSoil": "alluvial",
+      "alternatives": ["loamy", "saline"],
+      "note": {
+        "hi": "सिंचित जलोढ़ व दोमट मिट्टी (अनुमानित)",
+        "en": "Irrigated alluvial and loamy soil (PLACEHOLDER guess)"
+      }
+    },
+    {
+      "districtId": "mh-nagpur",
+      "stateId": "MH",
+      "defaultSoil": "black",
+      "alternatives": ["clay", "red"],
+      "note": {
+        "hi": "विदर्भ की काली कपासी मिट्टी (अनुमानित)",
+        "en": "Vidarbha black cotton soil (PLACEHOLDER guess)"
+      }
+    }
+  ],
+  "byStateFallback": {
+    "PB": "alluvial",
+    "HR": "alluvial",
+    "UP": "alluvial",
+    "BR": "alluvial",
+    "JH": "red",
+    "MP": "black",
+    "GJ": "black",
+    "MH": "black",
+    "WB": "alluvial",
+    "AS": "alluvial",
+    "ML": "laterite",
+    "MZ": "laterite",
+    "RJ": "sandy",
+    "CT": "red"
+  }
+}
