@@ -3,7 +3,7 @@ import { ScrollView, View } from 'react-native';
 import { Link, router, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { fallbackChain } from '@anvaddya/i18n';
-import { formatINR, type ContentBundle, type HomeDoc } from '@anvaddya/shared';
+import { formatINR, type ContentBundle } from '@anvaddya/shared';
 import { color } from '@/theme';
 import { useT } from '@/i18n/context';
 import { AppText, Badge, BigButton, Card, CurvedHeader, Icon, IconWord, OfflineBanner, Skeleton } from '@/components';
@@ -19,26 +19,16 @@ import { requestReminderSync } from '@/features/alerts/RemindersSync';
 import { saveTaskDone } from '@/features/crops/api';
 import { taskDoneLog } from '@/features/crops/crop';
 import { TaskCard } from '@/features/crops/TaskCard';
-import { PlantView } from '@/features/crops/PlantView';
+import { CropCarousel } from '@/features/today/CropCarousel';
 import { actedAlerts, cachedFirstName, markAlert, rememberActed, remindTomorrow, useHome } from '@/features/today/api';
-import { istDayOf, progressOf, skyWeatherOf, STRIP_DAYS, weatherIcon } from '@/features/today/today';
+import { istDayOf, skyWeatherOf, STRIP_DAYS, weatherIcon } from '@/features/today/today';
 import { SoonRow } from '@/features/me/components/SoonRow';
 import { devToolsOn } from '@/lib/devTools';
 
 const SAVE_WAIT_MS = 2500;
 
-/** Stage name and picture key of a home crop card, from any variant of the crop with that stage. */
-function stageOf(bundle: ContentBundle, c: HomeDoc['crops'][number]) {
-  for (const v of bundle.variants) {
-    if (v.cropId !== c.cropId) continue;
-    const s = v.stages.find((x) => x.key === c.stageKey);
-    if (s) return s;
-  }
-  return undefined;
-}
-
 /**
- * F10 Today. Firestore: the farmer's `home` doc only (1 read, live while open); tasks and the
+ * F10 Today / U4 Home. Firestore: the farmer's `home` doc only (1 read, live while open); tasks and the
  * first name come from the phone's cache (no billed reads), content from the cached bundle.
  */
 export default function TodayScreen() {
@@ -147,6 +137,9 @@ export default function TodayScreen() {
           </Card>
         ) : (
           <>
+            <View className="-mx-4">
+              <CropCarousel home={home} bundle={bundle} today={today} />
+            </View>
             <Card
               testID="today-weather"
               title={t('today.weatherTitle')}
@@ -233,42 +226,6 @@ export default function TodayScreen() {
               </AppText>
             )}
 
-            <AppText variant="title">{t('today.cropsTitle')}</AppText>
-            {home.crops.length ? (
-              home.crops.map((c) => {
-                const stage = stageOf(bundle, c);
-                const stageName = stage ? localName(stage.name, chain) : c.stageKey;
-                const crop = bundle.crops.find((x) => x.id === c.cropId);
-                const cropName = crop ? localName(crop.name, chain) : c.cropId;
-                const line = t('today.cropLine', { day: c.day, total: c.totalDays, stage: stageName });
-                const pressing = tasks.find((x) => x.planId === c.planId);
-                return (
-                  <Card key={c.planId} testID={`today-crop-${c.planId}`} title={cropName} speak={`${cropName}. ${line}`}>
-                    <PlantView
-                      testID={`today-crop-${c.planId}-plant`}
-                      progress={progressOf(c)}
-                      stageArt={stage?.art}
-                      taskKind={pressing?.task.kind}
-                      weather={skyWeatherOf(days[0]?.symbol)}
-                      label={`${cropName}, ${line}`}
-                    />
-                    <AppText weight="medium">{line}</AppText>
-                    <BigButton
-                      testID={`today-crop-${c.planId}-open`}
-                      label={t('alerts.open')}
-                      icon="sprout"
-                      variant="secondary"
-                      onPress={() => router.push({ pathname: '/crop/[planId]', params: { planId: c.planId } })}
-                    />
-                  </Card>
-                );
-              })
-            ) : (
-              <AppText tone="muted" testID="today-no-crops">
-                {t('today.noCrops')}
-              </AppText>
-            )}
-
             {home.priceNudge
               ? (() => {
                   const p = home.priceNudge;
@@ -295,16 +252,7 @@ export default function TodayScreen() {
 
         <View className="flex-row flex-wrap gap-3">
           <Link href="/farm" asChild>
-            <IconWord testID="today-farm" icon="sprout" word={t('today.farm')} />
-          </Link>
-          <Link href="/mandi" asChild>
-            <IconWord testID="today-mandi" icon="store" word={t('today.mandi')} />
-          </Link>
-          <Link href="/seva" asChild>
-            <IconWord testID="today-seva" icon="hand-heart" word={t('today.seva')} />
-          </Link>
-          <Link href="/requests" asChild>
-            <IconWord testID="today-requests" icon="clipboard-list-outline" word={t('today.myRequests')} />
+            <IconWord testID="today-farm" icon="sprout" word={t('nav.farms')} />
           </Link>
           <Link href="/schemes" asChild>
             <IconWord testID="today-schemes" icon="file-document-multiple-outline" word={t('today.schemes')} />
@@ -312,11 +260,8 @@ export default function TodayScreen() {
           <Link href="/insurance" asChild>
             <IconWord testID="today-insurance" icon="shield-check-outline" word={t('today.insurance')} />
           </Link>
-          <Link href="/profile" asChild>
-            <IconWord testID="today-profile" icon="account-circle-outline" word={t('today.profile')} />
-          </Link>
-          <Link href="/inbox" asChild>
-            <IconWord testID="today-inbox" icon="bell-outline" word={t('today.inbox')} />
+          <Link href="/requests" asChild>
+            <IconWord testID="today-requests" icon="clipboard-list-outline" word={t('today.myRequests')} />
           </Link>
           {devToolsOn() ? (
             <Link href="/dev/home" asChild>

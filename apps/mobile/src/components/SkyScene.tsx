@@ -44,8 +44,14 @@ export function SkyScene({ sky, height = 260, children, testID }: { sky: SkyStat
   const [top, bottom] = skyColors[sky];
   const cloudTint = sky === 'storm' ? pastel.storm : pastel.cloud;
   return (
-    <View testID={testID} style={{ height, overflow: 'hidden' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <View testID={testID ? `${testID}-${moving ? 'moving' : 'still'}` : undefined} style={{ position: 'absolute', inset: 0 }}>
+    <View testID={testID} style={{ height, overflow: 'hidden' }}>
+      {/* Only the drawing is hidden from screen readers; chips and tags placed on the sky are read. */}
+      <View
+        testID={testID ? `${testID}-${moving ? 'moving' : 'still'}` : undefined}
+        style={{ position: 'absolute', inset: 0 }}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
         <Svg width="100%" height="100%">
           <Defs>
             <LinearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
