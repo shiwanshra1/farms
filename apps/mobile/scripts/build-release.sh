@@ -10,7 +10,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 SDK=C:/dev/android-sdk
 API=${API:-https://anvaddya-api.anvaddya-api.workers.dev}
-export APP_VARIANT=production NODE_ENV=production EXPO_PUBLIC_API_BASE_URL="$API" EXPO_PUBLIC_USE_EMULATORS=0 EXPO_PUBLIC_WHATSAPP_LOGIN=
+export APP_VARIANT=production NODE_ENV=production EXPO_PUBLIC_API_BASE_URL="$API" EXPO_PUBLIC_USE_EMULATORS=0 EXPO_PUBLIC_WHATSAPP_LOGIN= EXPO_PUBLIC_DEV_TOOLS=
 export ANDROID_HOME=$SDK ANDROID_SDK_ROOT=$SDK
 mkdir -p C:/dev/jt && export JAVA_TOOL_OPTIONS="-Djdk.net.unixdomain.tmpdir=C:/dev/jt -Djava.io.tmpdir=C:/dev/jt"
 CI=1 npx expo prebuild --platform android --clean --no-install

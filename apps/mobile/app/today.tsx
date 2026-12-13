@@ -22,6 +22,7 @@ import { PlantView } from '@/features/crops/PlantView';
 import { actedAlerts, cachedFirstName, markAlert, rememberActed, remindTomorrow, useHome } from '@/features/today/api';
 import { istDayOf, progressOf, skyWeatherOf, STRIP_DAYS, weatherIcon } from '@/features/today/today';
 import { SoonRow } from '@/features/me/components/SoonRow';
+import { devToolsOn } from '@/lib/devTools';
 
 const SAVE_WAIT_MS = 2500;
 
@@ -311,9 +312,11 @@ export default function TodayScreen() {
           <Link href="/inbox" asChild>
             <IconWord testID="today-inbox" icon="bell-outline" word={t('today.inbox')} />
           </Link>
-          <Link href="/dev/home" asChild>
-            <IconWord testID="today-more" icon="dots-horizontal" word={t('today.more')} />
-          </Link>
+          {devToolsOn() ? (
+            <Link href="/dev/home" asChild>
+              <IconWord testID="today-dev" icon="tools" word={t('today.developer')} />
+            </Link>
+          ) : null}
         </View>
         <SoonRow place="today" />
       </ScrollView>

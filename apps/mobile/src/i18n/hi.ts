@@ -347,6 +347,7 @@ export const hi: Messages = {
     inbox: 'सूचनाएँ',
     farm: 'खेत',
     more: 'और',
+    developer: 'डेवलपर',
     savedFailed: 'सहेज नहीं सके। फिर कोशिश करें।',
   },
   alertDetail: {
