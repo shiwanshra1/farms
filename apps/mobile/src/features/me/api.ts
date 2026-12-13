@@ -1,5 +1,5 @@
 import { getIdToken, type User } from '@react-native-firebase/auth';
-import { addDoc, collection, doc, getDoc, getDocs, limit, orderBy, query, serverTimestamp, updateDoc } from '@react-native-firebase/firestore';
+import { addDoc, collection, doc, getDoc, getDocFromCache, getDocs, limit, orderBy, query, serverTimestamp, updateDoc } from '@react-native-firebase/firestore';
 import { consentRecord, languageCode, OPTIONAL_PURPOSES, path, type LanguageCode, type Purpose } from '@anvaddya/shared';
 import { auth, firestore } from '@/lib/firebase';
 import { consentDoc, draftConsent } from '@/features/onboarding/consent';
@@ -20,9 +20,12 @@ export interface MyDetails {
 
 const str = (x: unknown) => (typeof x === 'string' ? x : null);
 
-/** F36/F37: the farmer profile (1 read). */
-export async function loadDetails(farmerId: string): Promise<MyDetails> {
-  const v = ((await getDoc(doc(firestore(), path.farmer(farmerId)))).data() ?? {}) as Record<string, unknown>;
+/** F36/F37: the farmer profile (1 read). U3: `cacheFirst` reads the phone's copy first (usually 0 reads). */
+export async function loadDetails(farmerId: string, opts: { cacheFirst?: boolean } = {}): Promise<MyDetails> {
+  const ref = doc(firestore(), path.farmer(farmerId));
+  let snap = opts.cacheFirst ? await getDocFromCache(ref).catch(() => null) : null;
+  if (!snap?.exists()) snap = await getDoc(ref);
+  const v = (snap.data() ?? {}) as Record<string, unknown>;
   const lang = languageCode.safeParse(v.language);
   return {
     name: str(v.name) ?? '',

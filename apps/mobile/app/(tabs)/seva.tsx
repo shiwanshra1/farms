@@ -10,7 +10,7 @@ import { SoonRow } from '@/features/me/components/SoonRow';
 export default function SevaScreen() {
   const { t } = useT();
   return (
-    <SafeAreaView className="flex-1 bg-background">
+    <SafeAreaView edges={['top', 'left', 'right']} className="flex-1 bg-background">
       <ScrollView testID="seva" contentContainerClassName="gap-4 p-4 pb-12">
         <AppText variant="headline">{t('seva.title')}</AppText>
         <AppText tone="muted">{t('seva.intro')}</AppText>
