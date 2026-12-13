@@ -9,3 +9,5 @@ export * from './mandi';
 export * from './resend';
 export * from './metno';
 export * from './risk';
+export * from './forecast';
+export * from './projection';

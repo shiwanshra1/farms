@@ -2,7 +2,8 @@ import { SignJWT, exportJWK, generateKeyPair, type JWK } from 'jose';
 import { beforeAll, describe, expect, it } from 'vitest';
 import * as data from '@anvaddya/content';
 import { AGMARKNET_CURRENT, JWKS_CACHE_KEY, monthMinus } from '@anvaddya/server';
-import type { Role } from '@anvaddya/shared';
+import type { MandiCompareRes, MandiForecastRes, Role } from '@anvaddya/shared';
+import { FORECAST_CACHE } from '../src/mandi/forecastData';
 import { createApp } from '../src/app';
 import type { Env } from '../src/env';
 import { buildBundle, CONTENT_BUNDLE_KEY, type ContentFiles } from '../src/content/bundle';
@@ -230,5 +231,84 @@ describe('GET /v1/mandi and /v1/mandi/trend', () => {
     const app = createApp();
     const res = await app.request('/v1/mandi/import', { method: 'POST', headers: { authorization: `Bearer ${await token('agent')}` } }, env);
     expect(res.status).toBe(403);
+  });
+});
+
+describe('GET /v1/mandi/forecast and /v1/mandi/compare (UX 1.1 §9, §5.5)', () => {
+  // 6 years of Ballia wheat with a pre-harvest peak, district level (market '').
+  const SHAPE = [1.12, 1.15, 1.1, 0.86, 0.84, 0.92, 0.97, 1.0, 1.0, 1.0, 1.02, 1.02];
+  function seedSeries(env: Env, years: number) {
+    const end = Number(TODAY.slice(0, 4)) * 12 + Number(TODAY.slice(5, 7)) - 2;
+    const months = Array.from({ length: years * 12 }, (_, k) => {
+      const i = end - years * 12 + 1 + k;
+      return [`${Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`, Math.round(2200 * SHAPE[i % 12]!), null, null, 20];
+    });
+    raw(env).prepare(`INSERT INTO mandi_series (district_lgd, market, commodity, months, updated) VALUES ('126', '', 'Wheat', ?, ?)`).run(JSON.stringify(months), TODAY);
+    raw(env).prepare(`INSERT INTO mandi_markets (market, district_lgd, state_lgd, last_seen) VALUES ('Ballia', '126', '9', ?), ('Agra', '118', '9', ?), ('Kanpur', '157', '9', ?)`).run(TODAY, TODAY, TODAY);
+  }
+  const get = async (env: Env, url: string) => createApp().request(url, { headers: { authorization: `Bearer ${await token()}` } }, env);
+
+  it('monthly forecast: 6 points with a band, best month, 12 months of history; cached in KV for the day', async () => {
+    const env = await makeEnv();
+    seedSeries(env, 6);
+    const res = await get(env, '/v1/mandi/forecast?district=126&commodity=wheat');
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as MandiForecastRes;
+    expect(body.source).toBe('agmarknet');
+    expect(body.history).toHaveLength(12);
+    expect(body.forecast).toMatchObject({ method: 'seasonal-naive-trend@1', granularity: 'month', basis: 'district', districtLgd: '126' });
+    expect(body.forecast!.points).toHaveLength(6);
+    expect(body.forecast!.yearsUsed).toBeGreaterThanOrEqual(5);
+    const store = (env.KV as unknown as { store: Map<string, string> }).store;
+    expect([...store.keys()].filter((k) => k.startsWith(FORECAST_CACHE.prefix))).toHaveLength(2);
+    // A second call reads the cache, not D1.
+    raw(env).exec('DELETE FROM mandi_series');
+    expect(((await (await get(env, '/v1/mandi/forecast?district=126&commodity=wheat')).json()) as MandiForecastRes).forecast).not.toBeNull();
+  });
+
+  it('no forecast under 3 years of data; the cache stops writing at the daily cap', async () => {
+    const env = await makeEnv();
+    seedSeries(env, 2);
+    const store = (env.KV as unknown as { store: Map<string, string> }).store;
+    store.set(`${FORECAST_CACHE.prefix}writes:${TODAY}`, String(FORECAST_CACHE.dailyWriteCap));
+    const body = (await (await get(env, '/v1/mandi/forecast?district=126&commodity=wheat')).json()) as MandiForecastRes;
+    expect(body.forecast).toBeNull();
+    expect(body.history.length).toBeGreaterThan(0);
+    expect([...store.keys()].filter((k) => k.startsWith(FORECAST_CACHE.prefix))).toHaveLength(1);
+  });
+
+  it('daily estimate: 30 points from the last 90 days', async () => {
+    const env = await makeEnv();
+    const ins = raw(env).prepare(`INSERT INTO mandi_prices (state, district, market, commodity, variety, date, min, max, modal, district_lgd, state_lgd) VALUES ('Uttar Pradesh', 'Ballia', 'Ballia', 'Wheat', 'Dara', ?, 2400, 2600, ?, '126', '9')`);
+    for (let d = 60; d >= 1; d--) ins.run(daysAgo(d), 2400 + (60 - d) * 2);
+    const body = (await (await get(env, '/v1/mandi/forecast?district=126&commodity=wheat&granularity=day')).json()) as MandiForecastRes;
+    expect(body.history).toHaveLength(60);
+    expect(body.forecast).toMatchObject({ method: 'short-trend@1', granularity: 'day' });
+    expect(body.forecast!.points).toHaveLength(30);
+  });
+
+  it('compare: district markets and the 3 best-paying markets elsewhere in the state', async () => {
+    const env = await makeEnv();
+    seedSeries(env, 1);
+    const ins = raw(env).prepare(`INSERT INTO mandi_prices (state, district, market, commodity, variety, date, min, max, modal, district_lgd, state_lgd) VALUES ('Uttar Pradesh', 'x', ?, 'Wheat', ?, ?, NULL, NULL, ?, ?, '9')`);
+    ins.run('Ballia', 'Dara', daysAgo(1), 2500, '126');
+    ins.run('Ballia', 'Dara', daysAgo(3), 2300, '126');
+    ins.run('Agra', 'Dara', daysAgo(2), 2700, '118');
+    ins.run('Kanpur', 'Dara', daysAgo(2), 2600, '157');
+    ins.run('Kanpur', 'Old', daysAgo(20), 9999, '157');
+    const res = await get(env, '/v1/mandi/compare?district=126&commodity=wheat');
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as MandiCompareRes;
+    expect(body.district).toEqual([{ market: 'Ballia', commodity: 'Wheat', commodityId: 'wheat', date: daysAgo(1), min: 2500, max: 2500, modal: 2500 }]);
+    expect(body.stateTop.map((p) => [p.market, p.modal, p.districtLgd])).toEqual([
+      ['Agra', 2700, '118'],
+      ['Kanpur', 2600, '157'],
+    ]);
+  });
+
+  it('rejects a non-LGD district and needs sign-in', async () => {
+    const env = await makeEnv();
+    expect((await get(env, '/v1/mandi/forecast?district=up-ballia&commodity=wheat')).status).toBe(400);
+    expect((await createApp().request('/v1/mandi/compare?district=126&commodity=wheat', {}, env)).status).toBe(401);
   });
 });
