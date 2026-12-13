@@ -44,6 +44,10 @@ const en = {
     privacy_erasure: 'Privacy: delete my account',
     privacy_grievance: 'Privacy: complaint',
     other: 'Other',
+    land_sell: 'Land: sell',
+    land_buy: 'Land: buy',
+    land_lease_in: 'Land: take on lease',
+    land_lease_out: 'Land: give on lease',
   } satisfies Record<ServiceRequestType, string>,
 };
 export type EmailText = typeof en;
@@ -89,6 +93,10 @@ const hi: EmailText = {
     privacy_erasure: 'निजता: खाता हटाएँ',
     privacy_grievance: 'निजता: शिकायत',
     other: 'अन्य',
+    land_sell: 'ज़मीन: बेचनी है',
+    land_buy: 'ज़मीन: खरीदनी है',
+    land_lease_in: 'ज़मीन: पट्टे पर लेनी है',
+    land_lease_out: 'ज़मीन: पट्टे पर देनी है',
   },
 };
 const packs: Partial<Record<LanguageCode, EmailText>> = { en, hi };
