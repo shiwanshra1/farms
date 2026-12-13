@@ -304,6 +304,9 @@ export default function TodayScreen() {
           <Link href="/insurance" asChild>
             <IconWord testID="today-insurance" icon="shield-check-outline" word={t('today.insurance')} />
           </Link>
+          <Link href="/profile" asChild>
+            <IconWord testID="today-profile" icon="account-circle-outline" word={t('today.profile')} />
+          </Link>
           <Link href="/inbox" asChild>
             <IconWord testID="today-inbox" icon="bell-outline" word={t('today.inbox')} />
           </Link>

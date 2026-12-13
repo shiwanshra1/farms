@@ -114,4 +114,24 @@ describe('WhatsApp login (TRD §6.2)', () => {
     const r = await status(s.sid);
     expect(r).toEqual({ http: 409, body: { status: 'conflict' } });
   });
+
+  it('A15: a WhatsApp user who links Google keeps one uid with both logins', async () => {
+    const s = await start();
+    await inbound('919822222222', `LOGIN ${s.code}`);
+    const wa = await signInCustom((await status(s.sid)).body.customToken!);
+    const boot = async (idToken: string) =>
+      (await createApp().request('/v1/auth/bootstrap', { method: 'POST', headers: { authorization: `Bearer ${idToken}`, 'content-type': 'application/json' }, body: '{}' }, env())).json() as Promise<{ uid: string }>;
+    expect((await boot(wa.idToken)).uid).toBe(wa.localId);
+    // linkWithCredential: signInWithIdp with the current user's idToken links Google to it.
+    const google = JSON.stringify({ sub: 'g-wa-linker', email: 'wa.linker@demo.test', email_verified: true });
+    const res = await fetch(`${idt}/accounts:signInWithIdp?key=demo-key`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ idToken: wa.idToken, requestUri: 'http://localhost', postBody: `providerId=google.com&id_token=${encodeURIComponent(google)}`, returnSecureToken: true }),
+    });
+    const linked = (await res.json()) as { localId: string; idToken: string };
+    expect(linked.localId).toBe(wa.localId);
+    expect((await boot(linked.idToken)).uid).toBe(wa.localId);
+    expect((await fs.get<{ providers: string[] }>(`users/${wa.localId}`))!.data.providers.sort()).toEqual(['google', 'whatsapp']);
+  });
 });

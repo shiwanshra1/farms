@@ -83,6 +83,12 @@ const env: Env = {
   CONSOLE_BASE_URL: vars.CONSOLE_BASE_URL ?? 'http://localhost:3000',
   MET_USER_AGENT: vars.MET_USER_AGENT ?? 'AnvaddyaFarms/1.0 (+https://anvaddya.in)',
   WHATSAPP_TEMPLATES_ENABLED: vars.WHATSAPP_TEMPLATES_ENABLED ?? 'false',
+  // A15: WhatsApp login locally. Without Meta keys, a test secret lets a signed webhook POST stand in for Meta.
+  WHATSAPP_APP_SECRET: vars.WHATSAPP_APP_SECRET,
+  WHATSAPP_VERIFY_TOKEN: vars.WHATSAPP_VERIFY_TOKEN,
+  WHATSAPP_TOKEN: vars.WHATSAPP_TOKEN,
+  WHATSAPP_PHONE_NUMBER_ID: vars.WHATSAPP_PHONE_NUMBER_ID,
+  WHATSAPP_BUSINESS_NUMBER: vars.WHATSAPP_BUSINESS_NUMBER,
   // A local service account (git-ignored .dev.vars) lets alert pushes reach a real phone; absent, pushes are skipped.
   FIREBASE_CLIENT_EMAIL: vars.FIREBASE_CLIENT_EMAIL,
   FIREBASE_PRIVATE_KEY: vars.FIREBASE_PRIVATE_KEY,

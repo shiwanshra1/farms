@@ -53,8 +53,10 @@ export const auth = new Hono<AppEnv>().post('/bootstrap', requireAuth, validateJ
   }
   if (!farmerId && role === 'farmer') farmerId = newFarmerId();
 
-  const provider = PROVIDER[token.firebase?.sign_in_provider ?? ''];
-  const providers = [...new Set([...(existing?.providers ?? []), ...(provider ? [provider] : [])])];
+  // The sign-in method plus any linked identity (A15: a WhatsApp user who links Google).
+  const linked = [token.firebase?.sign_in_provider ?? '', ...Object.keys(token.firebase?.identities ?? {})];
+  const fresh = linked.map((p) => PROVIDER[p]).filter((p): p is User['providers'][number] => !!p);
+  const providers = [...new Set([...(existing?.providers ?? []), ...fresh])];
   const doc = userSchema.parse({
     role,
     ...(existing?.zones ? { zones: existing.zones } : {}),
