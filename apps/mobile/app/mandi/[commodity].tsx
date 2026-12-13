@@ -1,10 +1,24 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, Share, View } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { groupIndian, type MandiCompareRes, type MandiForecastRes, type MandiPrice } from '@anvaddya/shared';
+import {
+  groupIndian,
+  type MandiCompareRes,
+  type MandiForecastRes,
+  type MandiPrice,
+} from '@anvaddya/shared';
 import { useT } from '@/i18n/context';
-import { AppText, Badge, BigButton, Card, ChoiceRow, ForecastChart, Skeleton } from '@/components';
+import {
+  AppText,
+  Badge,
+  BigButton,
+  Card,
+  ChoiceRow,
+  ForecastChart,
+  IconWord,
+  Skeleton,
+} from '@/components';
 import { loadCompare, loadForecast } from '@/features/mandi/api';
 import { dayMonth, monthOf, riseSentence, shareText } from '@/features/mandi/price';
 
@@ -17,11 +31,19 @@ type View_ = 'month' | 'day';
  * best 3 in the state, Share on WhatsApp. Worker only: 0 Firestore reads.
  */
 export default function CropPriceScreen() {
-  const params = useLocalSearchParams<{ commodity: string; name?: string; district: string; market?: string }>();
+  const params = useLocalSearchParams<{
+    commodity: string;
+    name?: string;
+    district: string;
+    market?: string;
+  }>();
   const { t } = useT();
   const name = params.name ?? params.commodity;
   const [view, setView] = useState<View_>('month');
-  const [fc, setFc] = useState<Record<View_, Load<MandiForecastRes>>>({ month: { kind: 'loading' }, day: { kind: 'loading' } });
+  const [fc, setFc] = useState<Record<View_, Load<MandiForecastRes>>>({
+    month: { kind: 'loading' },
+    day: { kind: 'loading' },
+  });
   const [cmp, setCmp] = useState<Load<MandiCompareRes>>({ kind: 'loading' });
 
   const load = useCallback(
@@ -58,14 +80,20 @@ export default function CropPriceScreen() {
   const month = fc.month.kind === 'ok' ? fc.month.data : null;
   const current = fc[view];
   const districtPrices = cmp.kind === 'ok' ? cmp.data.district : [];
-  const here: MandiPrice | undefined = districtPrices.find((p) => p.market === params.market) ?? districtPrices[0];
+  const here: MandiPrice | undefined =
+    districtPrices.find((p) => p.market === params.market) ?? districtPrices[0];
   const todayModal = here?.modal ?? month?.forecast?.lastPrice;
-  const rise = month && todayModal !== undefined ? riseSentence(t, month.forecast, todayModal) : null;
+  const rise =
+    month && todayModal !== undefined ? riseSentence(t, month.forecast, todayModal) : null;
 
   const chart = (res: MandiForecastRes, v: View_) => {
     const f = res.forecast;
     const best = f?.bestPeriod ? f.points.findIndex((p) => p.period === f.bestPeriod) : -1;
-    const bestLabel = f?.bestPeriod ? t('price.best', { month: v === 'month' ? monthOf(t, f.bestPeriod) : dayMonth(t, f.bestPeriod) }) : undefined;
+    const bestLabel = f?.bestPeriod
+      ? t('price.best', {
+          month: v === 'month' ? monthOf(t, f.bestPeriod) : dayMonth(t, f.bestPeriod),
+        })
+      : undefined;
     return (
       <ForecastChart
         testID={`price-chart-${v}`}
@@ -73,8 +101,19 @@ export default function CropPriceScreen() {
         forecast={f?.points ?? []}
         {...(best >= 0 ? { bestIndex: best } : {})}
         {...(bestLabel ? { bestLabel } : {})}
-        {...(res.mspRsPerQtl ? { floor: { value: res.mspRsPerQtl, label: t('price.msp', { msp: groupIndian(res.mspRsPerQtl) }) } } : {})}
-        summary={v === 'month' ? t('price.summaryYear', { months: res.history.length }) : t('price.summary90', { days: res.history.length })}
+        {...(res.mspRsPerQtl
+          ? {
+              floor: {
+                value: res.mspRsPerQtl,
+                label: t('price.msp', { msp: groupIndian(res.mspRsPerQtl) }),
+              },
+            }
+          : {})}
+        summary={
+          v === 'month'
+            ? t('price.summaryYear', { months: res.history.length })
+            : t('price.summary90', { days: res.history.length })
+        }
       />
     );
   };
@@ -84,7 +123,13 @@ export default function CropPriceScreen() {
       <AppText tone="danger" testID={testID}>
         {t('price.failed')}
       </AppText>
-      <BigButton testID={`${testID}-retry`} label={t('mandi.retry')} icon="refresh" variant="secondary" onPress={retry} />
+      <BigButton
+        testID={`${testID}-retry`}
+        label={t('mandi.retry')}
+        icon="refresh"
+        variant="secondary"
+        onPress={retry}
+      />
     </View>
   );
 
@@ -92,7 +137,12 @@ export default function CropPriceScreen() {
     const line = t('mandi.priceLine', { modal: groupIndian(p.modal) });
     const on = t('mandi.on', { date: dayMonth(t, p.date) });
     return (
-      <Card key={`${prefix}-${p.market}`} testID={`${prefix}-${p.market}`} title={p.market} speak={[p.market, line, on].join('. ')}>
+      <Card
+        key={`${prefix}-${p.market}`}
+        testID={`${prefix}-${p.market}`}
+        title={p.market}
+        speak={[p.market, line, on].join('. ')}
+      >
         <AppText weight="bold">{line}</AppText>
         <AppText tone="muted">{on}</AppText>
       </Card>
@@ -103,7 +153,18 @@ export default function CropPriceScreen() {
   return (
     <SafeAreaView edges={['left', 'right']} className="flex-1 bg-background">
       <ScrollView testID="price" contentContainerClassName="gap-4 p-4 pb-12">
-        <AppText variant="headline">{t('price.title', { crop: name })}</AppText>
+        <View className="flex-row items-center justify-between gap-3">
+          <AppText variant="headline" className="flex-1">
+            {t('price.title', { crop: name })}
+          </AppText>
+          {/* U11: ask by voice for another crop's price or another screen. */}
+          <IconWord
+            testID="price-voice"
+            icon="microphone-outline"
+            word={t('voiceNav.title')}
+            onPress={() => router.push('/voice')}
+          />
+        </View>
 
         {cmp.kind === 'loading' && fc.month.kind === 'loading' ? (
           <Skeleton />
@@ -111,20 +172,34 @@ export default function CropPriceScreen() {
           <Card
             testID="price-today"
             title={t('price.today', { market: here?.market ?? params.market ?? '' })}
-            speak={[name, here?.market, t('mandi.priceLine', { modal: groupIndian(todayModal ?? 0) })].filter(Boolean).join('. ')}
+            speak={[
+              name,
+              here?.market,
+              t('mandi.priceLine', { modal: groupIndian(todayModal ?? 0) }),
+            ]
+              .filter(Boolean)
+              .join('. ')}
           >
             <AppText variant="headline" weight="bold">
               {t('mandi.priceLine', { modal: groupIndian(todayModal ?? 0) })}
             </AppText>
-            {here ? <AppText>{t('price.range', { min: groupIndian(here.min), max: groupIndian(here.max) })}</AppText> : null}
-            {here ? <AppText tone="muted">{t('price.on', { date: dayMonth(t, here.date) })}</AppText> : null}
+            {here ? (
+              <AppText>
+                {t('price.range', { min: groupIndian(here.min), max: groupIndian(here.max) })}
+              </AppText>
+            ) : null}
+            {here ? (
+              <AppText tone="muted">{t('price.on', { date: dayMonth(t, here.date) })}</AppText>
+            ) : null}
             {here ? (
               <BigButton
                 testID="price-share"
                 label={t('price.share')}
                 icon="whatsapp"
                 variant="secondary"
-                onPress={() => void Share.share({ message: shareText(t, name, here, month?.forecast) })}
+                onPress={() =>
+                  void Share.share({ message: shareText(t, name, here, month?.forecast) })
+                }
               />
             ) : null}
           </Card>
@@ -132,21 +207,41 @@ export default function CropPriceScreen() {
 
         <View className="flex-row gap-2">
           <View className="flex-1">
-            <ChoiceRow testID="price-view-month" label={t('price.oneYear')} selected={view === 'month'} onPress={() => pick('month')} />
+            <ChoiceRow
+              testID="price-view-month"
+              label={t('price.oneYear')}
+              selected={view === 'month'}
+              onPress={() => pick('month')}
+            />
           </View>
           <View className="flex-1">
-            <ChoiceRow testID="price-view-day" label={t('price.days90')} selected={view === 'day'} onPress={() => pick('day')} />
+            <ChoiceRow
+              testID="price-view-day"
+              label={t('price.days90')}
+              selected={view === 'day'}
+              onPress={() => pick('day')}
+            />
           </View>
         </View>
 
-        <Card testID="price-chart-card" title={view === 'month' ? t('price.chartYear') : t('price.chart90')}>
+        <Card
+          testID="price-chart-card"
+          title={view === 'month' ? t('price.chartYear') : t('price.chart90')}
+        >
           {current.kind === 'loading' ? (
             <Skeleton />
           ) : current.kind === 'error' ? (
             failed('price-failed', () => load(view))
           ) : (
             <>
-              {view === 'day' && current.data.forecast ? <Badge testID="price-estimate" label={t('price.estimate')} tone="weather" icon="chart-bell-curve" /> : null}
+              {view === 'day' && current.data.forecast ? (
+                <Badge
+                  testID="price-estimate"
+                  label={t('price.estimate')}
+                  tone="weather"
+                  icon="chart-bell-curve"
+                />
+              ) : null}
               {chart(current.data, view)}
               {view === 'month' && !current.data.forecast ? (
                 <AppText testID="price-no-forecast" tone="muted">
@@ -164,7 +259,13 @@ export default function CropPriceScreen() {
         </Card>
 
         {month?.forecast ? (
-          <Card testID="price-rise" title={t('price.riseTitle')} speak={[t('price.riseTitle'), rise?.main ?? t('price.noRise'), rise?.chance].filter(Boolean).join(' ')}>
+          <Card
+            testID="price-rise"
+            title={t('price.riseTitle')}
+            speak={[t('price.riseTitle'), rise?.main ?? t('price.noRise'), rise?.chance]
+              .filter(Boolean)
+              .join(' ')}
+          >
             <AppText>{rise?.main ?? t('price.noRise')}</AppText>
             {rise?.chance ? <AppText tone="muted">{rise.chance}</AppText> : null}
           </Card>
@@ -178,13 +279,17 @@ export default function CropPriceScreen() {
         ) : (
           <>
             {cmp.data.district.filter((p) => p.market !== here?.market).length ? (
-              cmp.data.district.filter((p) => p.market !== here?.market).map((p) => priceCard(p, 'price-nearby'))
+              cmp.data.district
+                .filter((p) => p.market !== here?.market)
+                .map((p) => priceCard(p, 'price-nearby'))
             ) : (
               <AppText tone="muted" testID="price-no-nearby">
                 {t('price.noNearby')}
               </AppText>
             )}
-            {cmp.data.stateTop.length ? <AppText variant="title">{t('price.stateTop')}</AppText> : null}
+            {cmp.data.stateTop.length ? (
+              <AppText variant="title">{t('price.stateTop')}</AppText>
+            ) : null}
             {cmp.data.stateTop.map((p) => priceCard(p, 'price-state'))}
           </>
         )}
