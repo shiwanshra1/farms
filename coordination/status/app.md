@@ -41,8 +41,6 @@ Only the app agent edits this file.
 
 ## Requests to other tracks
 - **Founder:** a white, transparent notification icon (96×96 PNG) for `expo-notifications` (`icon` option in `app.config.ts`); until then Android shows a default icon on reminders.
-- **Founder (plant art):** the plant will be SVG layers (sky × ground × plant stage × task hint) generated in Antigravity into a `plant-art` folder (prompt given in chat on 13 Dec), replacing `plant.riv`; the founder sends the folder path.
-- **Founder / illustrator:** `apps/mobile/assets/rive/plant.riv` with a state machine taking `progress` (0–1) and `weather` (0–3) (TRD §11). Until then `PlantView` draws a placeholder; when the file arrives, add `rive-react-native` 9.8 (needs a new dev build) and swap `PlantView`'s body.
 - **Shared (founder OK needed):** an optional `variety` on `cropPlan` so F18 can ask "Variety (optional)"; today F18 does not ask, because nothing could store it.
 - **Founder — B11 production:** `wrangler secret put RESEND_API_KEY` and `wrangler secret put REQUEST_EMAIL_TO`; set `CONSOLE_BASE_URL` to the real console origin; verify a sending domain in Resend and set `REQUEST_EMAIL_FROM` (the test sender only reaches the Resend account owner). Consider replacing the Resend key, which was pasted in chat.
 - **Founder — B9 production:** put the data.gov.in key in with `wrangler secret put DATA_GOV_IN_API_KEY` when Cloudflare is set up (it is in local `.dev.vars` already).
@@ -58,6 +56,7 @@ Only the app agent edits this file.
 - **Console (C2 content data):** shared content schemas changed in S1: money is integer rupees (`costPerAcreRs`, not paise); water sources are `canal | tubewell | borewell | pond | rainfed`; state IDs are plain strings (ISO 3166-2:IN suffix like `UP`). Please follow these in `packages/content/data/`.
 
 ## Proposed decisions
+- **Plant art (done 13 Dec):** the crop picture is SVG layers from `apps/mobile/assets/plant-art` (sky by IST time and weather, ground by season, plant by the stage's `art` key, a hint for the undone task due today or late; thirsty / pale plant when irrigation / feeding is due), rendered with `react-native-svg` (new dev build). `node apps/mobile/scripts/build-plant-art.mjs` regenerates the bundled module after art changes. Dawn 5–6, day 7–16, dusk 17–18 IST and the season months (winter Nov–Jan, spring Feb–Mar, summer Apr–Jun, monsoon Jul–Oct) are PLACEHOLDERS in `src/features/crops/art/scene.ts` until content carries them (B8).
 - **A10:** reminders are scheduled on the phone only (no server push for tasks), so a phone that stays off past 07:00 shows them when it comes back on; Android may deliver within an hour of 07:00 (inexact alarms, no exact-alarm permission needed).
 - **Plant art:** SVG layers instead of Rive (founder agreed in chat 13 Dec to generate them); time of day and season shown too. Which months are which season comes from content (ask at B8). The art files carry their own colours, an exception to "colours only from tokens", until the founder's theme arrives.
 - **A9:** a running crop's timeline and care plan use the current bundle's variant, not the `contentVersion` it started with (the app keeps one bundle). If a variant changes mid-season, the timeline follows the new values; keeping old bundles would cost storage on the phone.
@@ -125,3 +124,4 @@ Only the app agent edits this file.
 - 13 Dec: B11 done. Resend key and `REQUEST_EMAIL_TO` are in `apps/api/.dev.vars`. Next: A9.
 - 13 Dec: A9 done. Local test data: farmer `f_6688f68ec4fd4d86b881` (emulator only) with plot `pA9`, wheat plan `cpA9` and a mustard plan. Next: A10.
 - 13 Dec: A10 done (local 07:00 task reminders + F40 inbox; new dev build with expo-notifications). Next: B8 (weather via MET Norway, no key).
+- 13 Dec: plant art wired in (SVG layers, day/night, season, task hints); verified on the emulator. Next: B8.

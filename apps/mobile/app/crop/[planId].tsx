@@ -14,7 +14,7 @@ import { istToday } from '@/features/plan/plan';
 
 /**
  * F19 Crop timeline: plant at its stage, day X of Y, tasks for the next 7 days with I did it.
- * Cost: 1 plan read + 1 logs query; each I did it is 1 write. Weather input waits for B6/A11.
+ * Cost: 1 plan read + 1 logs query; each I did it is 1 write. Weather input waits for B8.
  */
 export default function CropTimelineScreen() {
   const { t, lang } = useT();
@@ -51,12 +51,19 @@ export default function CropTimelineScreen() {
   const stageName = tl.stage ? localName(tl.stage.name, chain) : '';
   const status = tl.notStarted ? t('crop.notStarted', { date: data.plan.sowDate }) : tl.finished ? t('crop.finished') : t('crop.dayOf', { day: tl.day, total: tl.totalDays });
   const tasks = upcomingTasks(data.plan.sowDate, data.template, data.done, today);
+  // The picture hints at the most pressing undone task due today or late.
+  const pressing = tasks.find((x) => !x.done && x.due <= today);
 
   return (
     <SafeAreaView className="flex-1 bg-background">
       <ScrollView testID="crop" contentContainerClassName="gap-5 p-4 pb-12">
         <Card title={data.cropName} speak={`${data.cropName}. ${status}. ${stageName ? t('crop.stage', { stage: stageName }) : ''}`}>
-          <PlantView testID="crop-plant" progress={tl.progress} label={t('crop.plantArt', { crop: data.cropName, pct: Math.round(tl.progress * 100) })} />
+          <PlantView
+            testID="crop-plant"
+            progress={tl.progress}
+            stageArt={tl.stage?.art}
+            taskKind={pressing?.task.kind}
+            label={t('crop.plantArt', { crop: data.cropName, pct: Math.round(tl.progress * 100) })} />
           <AppText variant="title" testID="crop-day">
             {status}
           </AppText>
