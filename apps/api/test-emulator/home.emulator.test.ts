@@ -185,7 +185,10 @@ describe('B10 homeBuilder', () => {
     expect(h.weather.risk).toBe(true);
     expect(h.topAlert).toMatchObject({ kind: 'risk', threat: 'heavy_rain', title: { en: 'Heavy rain' } });
     expect(h.topAlert!.body.en).toContain('Clear the drains.');
-    expect(h.crops).toEqual([{ planId: 'cp1', plotId: 'p1', cropId: 'wheat', day: 30, totalDays: expect.any(Number), stageKey: expect.any(String) }]);
+    expect(h.crops).toHaveLength(1);
+    expect(h.crops[0]).toMatchObject({ planId: 'cp1', plotId: 'p1', cropId: 'wheat', day: 30, totalDays: expect.any(Number), stageKey: expect.any(String) });
+    // D6: every crop card carries a health score (0–100, a band and its reasons).
+    expect(h.crops[0]!.health).toMatchObject({ score: expect.any(Number), band: expect.stringMatching(/^(good|watch|act)$/) });
     expect(h.priceNudge).toEqual({ cropId: 'wheat', mandi: 'Ballia', priceRsPerQtl: 2600, changePct: 4 });
 
     // A farmer in another cell with no crop: no weather yet, no alert, no crops, no nudge.

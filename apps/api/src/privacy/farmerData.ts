@@ -1,0 +1,74 @@
+import { deleteAuthUser, type FirebaseConfig, type Firestore } from '@anvaddya/server';
+import { col, path, sub } from '@anvaddya/shared';
+
+/** Every subcollection under farmers/{id} (PRD §10). New ones must be added here. */
+export const FARMER_SUBCOLLECTIONS = [sub.plots, sub.history, sub.cropPlans, sub.logs, sub.alerts, sub.consents] as const;
+
+export interface FarmerExport {
+  farmerId: string;
+  exportedAt: string;
+  farmer: Record<string, unknown> | null;
+  /** By subcollection name: id → fields. */
+  records: Record<string, Record<string, Record<string, unknown>>>;
+  serviceRequests: Record<string, Record<string, unknown>>;
+  account: Record<string, unknown> | null;
+}
+
+async function subDocs(fs: Firestore, farmerId: string, name: string) {
+  const ids = await fs.listIds(`${path.farmer(farmerId)}/${name}`);
+  const docs = await fs.getMany(ids.map((id) => `${path.farmer(farmerId)}/${name}/${id}`));
+  return docs;
+}
+
+/**
+ * PRD §6.6 right of access: everything held about one farmer as JSON (the farmer doc with the 1.1
+ * profile fields, every subcollection incl. cropPlans.costs, their service requests incl. land
+ * details, and the login account). Admin only; the caller audits it.
+ */
+export async function exportFarmer(fs: Firestore, farmerId: string, now = new Date()): Promise<FarmerExport> {
+  const farmer = (await fs.get(path.farmer(farmerId)))?.data ?? null;
+  const records: FarmerExport['records'] = {};
+  for (const name of FARMER_SUBCOLLECTIONS) {
+    records[name] = Object.fromEntries((await subDocs(fs, farmerId, name)).map((d) => [d.id, d.data]));
+  }
+  const requests = await fs.query(col.serviceRequests, { where: [['farmerId', 'EQUAL', farmerId]] });
+  const authUid = typeof farmer?.authUid === 'string' ? farmer.authUid : null;
+  const account = authUid ? ((await fs.get(path.user(authUid)))?.data ?? null) : null;
+  return {
+    farmerId,
+    exportedAt: now.toISOString(),
+    farmer,
+    records,
+    serviceRequests: Object.fromEntries(requests.map((d) => [d.id, d.data])),
+    account,
+  };
+}
+
+/**
+ * PRD §6.6 erasure: deletes the farmer doc, every subcollection, home/{id}, their service requests,
+ * phone/email index entries, users/{uid} and the Auth user. Returns counts for the audit line.
+ */
+export async function eraseFarmer(fs: Firestore, cfg: FirebaseConfig, farmerId: string): Promise<Record<string, number>> {
+  const counts: Record<string, number> = {};
+  const farmer = (await fs.get(path.farmer(farmerId)))?.data ?? null;
+  const authUid = typeof farmer?.authUid === 'string' ? farmer.authUid : null;
+  for (const name of FARMER_SUBCOLLECTIONS) {
+    const ids = await fs.listIds(`${path.farmer(farmerId)}/${name}`);
+    for (const id of ids) await fs.delete(`${path.farmer(farmerId)}/${name}/${id}`);
+    counts[name] = ids.length;
+  }
+  const requests = await fs.query(col.serviceRequests, { where: [['farmerId', 'EQUAL', farmerId]], select: [] });
+  for (const r of requests) await fs.delete(r.path);
+  counts.serviceRequests = requests.length;
+  if (typeof farmer?.phone === 'string') await fs.delete(path.phoneIndex(farmer.phone));
+  if (authUid) {
+    const emails = await fs.query(col.emailIndex, { where: [['uid', 'EQUAL', authUid]], select: [] });
+    for (const e of emails) await fs.delete(e.path);
+    await fs.delete(path.user(authUid));
+    await deleteAuthUser(cfg, authUid);
+  }
+  await fs.delete(path.home(farmerId));
+  await fs.delete(path.farmer(farmerId));
+  counts.farmer = farmer ? 1 : 0;
+  return counts;
+}

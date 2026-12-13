@@ -1,6 +1,6 @@
 import { getIdToken, type User } from '@react-native-firebase/auth';
 import { addDoc, collection, deleteField, doc, getDoc, getDocFromCache, getDocs, limit, orderBy, query, serverTimestamp, updateDoc } from '@react-native-firebase/firestore';
-import { consentRecord, languageCode, OPTIONAL_PURPOSES, path, type LanguageCode, type Purpose } from '@anvaddya/shared';
+import { consentRecord, languageCode, OPTIONAL_PURPOSES, path, UPI_ID_RE, type LanguageCode, type Purpose } from '@anvaddya/shared';
 import { auth, firestore } from '@/lib/firebase';
 import { consentDoc, draftConsent } from '@/features/onboarding/consent';
 import { settle } from '@/lib/offline';
@@ -108,4 +108,59 @@ export async function setNotifyMe(feature: string, on: boolean): Promise<void> {
     body: JSON.stringify({ feature, on }),
   });
   if (!res.ok) throw new Error(`notify-me ${res.status}`);
+}
+
+/** U10 Farm records (decision D7): optional, core purpose; no bank account numbers. */
+export interface FarmRecords {
+  kisanId: string;
+  kccHolder: boolean | null;
+  pmKisan: boolean | null;
+  upiId: string;
+  nomineeName: string;
+  nomineePhone: string;
+}
+
+export function recordsOf(v: Record<string, unknown>): FarmRecords {
+  return {
+    kisanId: str(v.kisanId) ?? '',
+    kccHolder: typeof v.kccHolder === 'boolean' ? v.kccHolder : null,
+    pmKisan: typeof v.pmKisan === 'boolean' ? v.pmKisan : null,
+    upiId: str(v.upiId) ?? '',
+    nomineeName: str(v.nomineeName) ?? '',
+    nomineePhone: str(v.nomineePhone) ?? '',
+  };
+}
+
+/** Cache first (usually 0 reads; the profile doc is already on the phone). */
+export async function loadRecords(farmerId: string): Promise<FarmRecords> {
+  const ref = doc(firestore(), path.farmer(farmerId));
+  let snap = await getDocFromCache(ref).catch(() => null);
+  if (!snap?.exists()) snap = await getDoc(ref);
+  return recordsOf((snap.data() ?? {}) as Record<string, unknown>);
+}
+
+/** The update for Farm records: empty boxes remove the field. Pure, for tests. */
+export function recordsPatch(r: FarmRecords, toE164: (s: string) => string | null): Record<string, unknown> | 'badUpi' | 'badKisanId' | 'badNomineePhone' {
+  const kisanId = r.kisanId.trim();
+  const upi = r.upiId.trim();
+  const phone = r.nomineePhone.trim();
+  if (kisanId && !/^[A-Za-z0-9-]{4,32}$/.test(kisanId)) return 'badKisanId';
+  if (upi && !UPI_ID_RE.test(upi)) return 'badUpi';
+  const e164 = phone ? toE164(phone) : null;
+  if (phone && !e164) return 'badNomineePhone';
+  const or = <T,>(v: T | null | '', del: unknown) => (v === null || v === '' ? del : v);
+  const gone = deleteField();
+  return {
+    kisanId: or(kisanId, gone),
+    kccHolder: or(r.kccHolder, gone),
+    pmKisan: or(r.pmKisan, gone),
+    upiId: or(upi, gone),
+    nomineeName: or(r.nomineeName.trim().slice(0, 80), gone),
+    nomineePhone: or(e164, gone),
+  };
+}
+
+/** 1 write. */
+export async function saveRecords(farmerId: string, patch: Record<string, unknown>): Promise<void> {
+  await settle(updateDoc(doc(firestore(), path.farmer(farmerId)), { ...patch, updatedAt: serverTimestamp() }));
 }

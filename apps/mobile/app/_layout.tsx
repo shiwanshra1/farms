@@ -15,6 +15,7 @@ import {
   NotoSansDevanagari_700Bold,
 } from '@expo-google-fonts/noto-sans-devanagari';
 import { I18nProvider } from '@/i18n/context';
+import { SettingsProvider } from '@/features/settings/settings';
 import { SessionProvider } from '@/features/auth/session';
 import { RemindersSync } from '@/features/alerts/RemindersSync';
 
@@ -39,13 +40,18 @@ export default function RootLayout() {
 
   return (
     <I18nProvider>
-      <SessionProvider>
-        <StatusBar style="dark" />
-        <RemindersSync />
-        <Stack screenOptions={{ headerShown: false }}>
-          <Stack.Screen name="menu" options={{ presentation: 'modal', animation: 'slide_from_left' }} />
-        </Stack>
-      </SessionProvider>
+      <SettingsProvider>
+        <SessionProvider>
+          <StatusBar style="dark" />
+          <RemindersSync />
+          <Stack screenOptions={{ headerShown: false }}>
+            <Stack.Screen
+              name="menu"
+              options={{ presentation: 'modal', animation: 'slide_from_left' }}
+            />
+          </Stack>
+        </SessionProvider>
+      </SettingsProvider>
     </I18nProvider>
   );
 }
