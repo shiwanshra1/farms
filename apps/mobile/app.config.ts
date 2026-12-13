@@ -11,6 +11,9 @@ const googleServicesFile = existsSync('./google-services.json')
 
 const isDev = process.env.APP_VARIANT !== 'production';
 
+/** packages/tokens leaf[600] and cream[100]: config files cannot import the TS tokens package. */
+const BRAND = { leaf: '#3B712D', cream: '#FBF7EE' };
+
 const config: ExpoConfig = {
   name: 'Anvaddya Farms',
   slug: 'anvaddya-farms',
@@ -18,16 +21,19 @@ const config: ExpoConfig = {
   version: '0.1.0',
   orientation: 'portrait',
   userInterfaceStyle: 'light',
+  icon: './assets/brand/icon.png',
   platforms: ['android'],
   android: {
     package: 'in.anvaddya.app',
+    versionCode: 1,
+    adaptiveIcon: { foregroundImage: './assets/brand/adaptive-icon.png', backgroundColor: BRAND.leaf },
     googleServicesFile,
   },
   plugins: [
     'expo-router',
     'expo-font',
     'expo-status-bar',
-    'expo-splash-screen',
+    ['expo-splash-screen', { image: './assets/brand/splash.png', imageWidth: 220, resizeMode: 'contain', backgroundColor: BRAND.cream }],
     '@react-native-firebase/app',
     '@react-native-firebase/auth',
     '@react-native-firebase/messaging',

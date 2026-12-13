@@ -9,22 +9,22 @@
   "triggers": { "crons": ["0 13 * * *", "0 21 * * *", "*/5 * * * *", "*/10 * * * *", "30 0 * * *"] },
   "vars": {
     "FIREBASE_PROJECT_ID": "anvaddya-farms",
-    "ALLOWED_ORIGINS": "http://localhost:3000",
+    "ALLOWED_ORIGINS": "https://anvaddya-console.anvaddya-api.workers.dev,http://localhost:3000",
     "WHATSAPP_TEMPLATES_ENABLED": "false",
     "MET_USER_AGENT": "AnvaddyaFarms/1.0 (+https://anvaddya.in)",
     // B11. Set the real console origin and a verified sender before launch; REQUEST_EMAIL_TO and
     // RESEND_API_KEY are secrets (`wrangler secret put`).
-    "CONSOLE_BASE_URL": "http://localhost:3000",
+    "CONSOLE_BASE_URL": "https://anvaddya-console.anvaddya-api.workers.dev",
     "REQUEST_EMAIL_FROM": "onboarding@resend.dev"
   },
   // IDs are placeholders until the founder creates them: `wrangler kv namespace create KV` and
   // `wrangler d1 create anvaddya`. Local dev (`wrangler dev`) works without real IDs.
-  "kv_namespaces": [{ "binding": "KV", "id": "PLACEHOLDER_KV_ID" }],
+  "kv_namespaces": [{ "binding": "KV", "id": "cb6036e61c174f50b03bbf071359b7e3" }],
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "anvaddya",
-      "database_id": "PLACEHOLDER_D1_ID",
+      "database_id": "00def148-4ca8-45b9-b275-148e8afc0901",
       "migrations_dir": "migrations"
     }
   ]
