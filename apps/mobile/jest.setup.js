@@ -12,4 +12,13 @@ jest.mock('@react-native-firebase/auth', () => ({
   onAuthStateChanged: jest.fn(() => () => undefined),
 }));
 jest.mock('@react-native-firebase/firestore', () => ({}));
+// B8 push: no native FCM under Jest.
+jest.mock('@react-native-firebase/messaging', () => ({
+  getMessaging: jest.fn(),
+  getToken: jest.fn(() => Promise.resolve('test-token')),
+  onTokenRefresh: jest.fn(() => () => undefined),
+  onMessage: jest.fn(() => () => undefined),
+  onNotificationOpenedApp: jest.fn(() => () => undefined),
+  getInitialNotification: jest.fn(() => Promise.resolve(null)),
+}));
 jest.mock('@react-native-google-signin/google-signin', () => ({}));

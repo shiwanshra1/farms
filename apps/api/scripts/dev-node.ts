@@ -81,6 +81,11 @@ const env: Env = {
   REQUEST_EMAIL_TO: vars.REQUEST_EMAIL_TO,
   REQUEST_EMAIL_FROM: vars.REQUEST_EMAIL_FROM,
   CONSOLE_BASE_URL: vars.CONSOLE_BASE_URL ?? 'http://localhost:3000',
+  MET_USER_AGENT: vars.MET_USER_AGENT ?? 'AnvaddyaFarms/1.0 (+https://anvaddya.in)',
+  WHATSAPP_TEMPLATES_ENABLED: vars.WHATSAPP_TEMPLATES_ENABLED ?? 'false',
+  // A local service account (git-ignored .dev.vars) lets alert pushes reach a real phone; absent, pushes are skipped.
+  FIREBASE_CLIENT_EMAIL: vars.FIREBASE_CLIENT_EMAIL,
+  FIREBASE_PRIVATE_KEY: vars.FIREBASE_PRIVATE_KEY,
 };
 
 const app = createApp();

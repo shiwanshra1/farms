@@ -11,6 +11,7 @@ import { useT } from '@/i18n/context';
 import { loadReminderCrops } from './api';
 import { ensurePermission, planOf, setForegroundHandler, syncTaskReminders } from './notifications';
 import { taskReminders } from './reminders';
+import { startPush, type PushData } from './push';
 
 let runner: (() => Promise<void>) | null = null;
 /** Call after anything that changes tasks (I did it, a new crop, Start season). */
@@ -75,11 +76,21 @@ export function RemindersSync() {
     const open = (r: Notifications.NotificationResponse | null) => {
       const planId = planOf(r);
       if (planId) router.push({ pathname: '/crop/[planId]', params: { planId } });
+      else if ((r?.notification.request.content.data as PushData | undefined)?.kind === 'risk') router.push('/inbox');
     };
     void Notifications.getLastNotificationResponseAsync().then(open);
     const sub = Notifications.addNotificationResponseReceivedListener(open);
     return () => sub.remove();
   }, []);
+
+  // B8: weather and crop alerts by push; a tapped alert opens the inbox.
+  useEffect(() => {
+    if (!user) return;
+    return startPush(user, (d) => {
+      if (d.kind === 'risk') router.push('/inbox');
+    });
+    // Re-register only for a new sign-in; the user object changes on token refresh.
+  }, [uid]);
 
   return null;
 }
