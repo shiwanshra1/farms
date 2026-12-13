@@ -38,7 +38,7 @@ export default function Gate() {
       const profiled = await isMarkedProfiled(user.uid);
       const farmDone = await isFarmDone(user.uid);
       const hasDrafts = (await loadDrafts(user.uid)).length > 0;
-      if (consented && profiled && farmDone) return '/dev/home' as const;
+      if (consented && profiled && farmDone) return '/today' as const;
       if (consented && profiled && hasDrafts) return '/onboarding/farm' as const;
       const farmerId = (await currentFarmerId(user)) ?? (await bootstrap(user, lang)).farmerId;
       if (!farmerId) return '/onboarding/consent' as const;
@@ -51,11 +51,11 @@ export default function Gate() {
         if (state === null) return '/onboarding/about' as const;
         await markProfiled(user.uid, state);
       }
-      if (farmDone) return '/dev/home' as const;
+      if (farmDone) return '/today' as const;
       if (hasDrafts) return '/onboarding/farm' as const;
       if (!(await hasSavedPlots(farmerId))) return '/onboarding/land' as const;
       await markFarmDone(user.uid);
-      return '/dev/home' as const;
+      return '/today' as const;
     })()
       .catch(() => '/onboarding/consent' as const)
       .then((to) => live && setTarget(to));

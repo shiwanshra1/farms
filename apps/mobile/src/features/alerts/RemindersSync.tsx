@@ -15,6 +15,12 @@ import { startPush, type PushData } from './push';
 
 let runner: (() => Promise<void>) | null = null;
 /** Call after anything that changes tasks (I did it, a new crop, Start season). */
+/** A tapped risk alert opens its detail (F11), or the inbox when the alert id is missing. */
+function openRisk(d: PushData | undefined): void {
+  if (d?.alertId) router.push({ pathname: '/alert/[id]', params: { id: d.alertId } });
+  else router.push('/inbox');
+}
+
 export function requestReminderSync(): void {
   void runner?.().catch(() => undefined);
 }
@@ -76,18 +82,18 @@ export function RemindersSync() {
     const open = (r: Notifications.NotificationResponse | null) => {
       const planId = planOf(r);
       if (planId) router.push({ pathname: '/crop/[planId]', params: { planId } });
-      else if ((r?.notification.request.content.data as PushData | undefined)?.kind === 'risk') router.push('/inbox');
+      else if ((r?.notification.request.content.data as PushData | undefined)?.kind === 'risk') openRisk(r?.notification.request.content.data as PushData);
     };
     void Notifications.getLastNotificationResponseAsync().then(open);
     const sub = Notifications.addNotificationResponseReceivedListener(open);
     return () => sub.remove();
   }, []);
 
-  // B8: weather and crop alerts by push; a tapped alert opens the inbox.
+  // B8: weather and crop alerts by push; a tapped alert opens its detail.
   useEffect(() => {
     if (!user) return;
     return startPush(user, (d) => {
-      if (d.kind === 'risk') router.push('/inbox');
+      if (d.kind === 'risk') openRisk(d);
     });
     // Re-register only for a new sign-in; the user object changes on token refresh.
   }, [uid]);

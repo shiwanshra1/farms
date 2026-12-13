@@ -1,4 +1,4 @@
-import { collection, getDocs, limit, orderBy, query, where } from '@react-native-firebase/firestore';
+import { collection, getDocs, getDocsFromCache, limit, orderBy, query, where } from '@react-native-firebase/firestore';
 import { farmerAlert, path, type ContentBundle } from '@anvaddya/shared';
 import { fallbackChain } from '@anvaddya/i18n';
 import { firestore } from '@/lib/firebase';
@@ -7,9 +7,12 @@ import { doneTaskKeys } from '@/features/crops/api';
 import { parsePlan, planContent } from '@/features/crops/crop';
 import type { ReminderCrop } from './reminders';
 
-/** Running crops with their care templates and done tasks: 1 query + 1 logs query per crop (a farmer has a few). */
-export async function loadReminderCrops(farmerId: string, bundle: ContentBundle, lang: string): Promise<ReminderCrop[]> {
-  const snap = await getDocs(query(collection(firestore(), path.cropPlans(farmerId)), where('status', '==', 'active')));
+/**
+ * Running crops with their care templates and done tasks: 1 query + 1 logs query per crop (a
+ * farmer has a few). `cacheOnly` reads only the phone's cache (no billed reads; Today uses it).
+ */
+export async function loadReminderCrops(farmerId: string, bundle: ContentBundle, lang: string, opts: { cacheOnly?: boolean } = {}): Promise<ReminderCrop[]> {
+  const snap = await (opts.cacheOnly ? getDocsFromCache : getDocs)(query(collection(firestore(), path.cropPlans(farmerId)), where('status', '==', 'active')));
   const plans = snap.docs.flatMap((d) => parsePlan(d.id, d.data()) ?? []);
   const chain = fallbackChain(lang as Parameters<typeof fallbackChain>[0]);
   return Promise.all(
@@ -18,7 +21,7 @@ export async function loadReminderCrops(farmerId: string, bundle: ContentBundle,
       if (!pc) return [];
       const crop = bundle.crops.find((c) => c.id === p.cropId);
       return [
-        doneTaskKeys(farmerId, p.id).then((done) => ({
+        doneTaskKeys(farmerId, p.id, opts.cacheOnly).then((done) => ({
           planId: p.id,
           sowDate: p.sowDate,
           cropName: crop ? localName(crop.name, chain) : p.cropId,

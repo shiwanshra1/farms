@@ -120,13 +120,13 @@ const FARMERS: DemoFarmer[] = [
   {
     id: 'demo-f1', name: 'Ram Prasad (demo)', phone: '+919000000101', ...UP, villageName: 'Bansdih',
     plot: { sw: { lat: 25.8601, lng: 84.0501 }, dLat: 0.0012, dLng: 0.0014, soil: 'alluvial' },
-    crop: { cropId: 'wheat', variantId: 'wheat-placeholder', sowDate: '2026-11-20' },
+    crop: { cropId: 'wheat', variantId: 'wheat-up-east-rabi', sowDate: '2026-11-20' },
     login: 'farmer1@demo.anvaddya.test',
   },
   {
     id: 'demo-f2', name: 'Sita Devi (demo)', phone: '+919000000102', ...UP, villageName: 'Rasra',
     plot: { sw: { lat: 25.8552, lng: 83.8551 }, dLat: 0.0008, dLng: 0.0009, soil: 'loamy' },
-    crop: { cropId: 'mustard', variantId: 'mustard-placeholder', sowDate: '2026-10-25' },
+    crop: { cropId: 'mustard', variantId: 'mustard-up-east-rabi', sowDate: '2026-10-25' },
   },
   {
     id: 'demo-f3', name: 'Mohan Yadav (demo)', phone: '+919000000103', ...UP, villageName: 'Reoti',
@@ -135,7 +135,7 @@ const FARMERS: DemoFarmer[] = [
   {
     id: 'demo-f4', name: 'Gurpreet Singh (demo)', phone: '+919000000104', ...HR, villageName: 'Gharaunda',
     plot: { sw: { lat: 29.5401, lng: 76.9701 }, dLat: 0.0020, dLng: 0.0022, soil: 'loamy' },
-    crop: { cropId: 'wheat', variantId: 'wheat-placeholder', sowDate: '2026-11-10' },
+    crop: { cropId: 'wheat', variantId: 'wheat-hr-rabi', sowDate: '2026-11-10' },
     login: 'farmer4@demo.anvaddya.test',
   },
   {
