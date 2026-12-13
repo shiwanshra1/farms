@@ -1,7 +1,7 @@
 import * as content from '@anvaddya/content';
-import type { CareTemplate, CropRegionVariant } from '@anvaddya/shared';
+import type { CareTemplate, CropRegionVariant, CropStage } from '@anvaddya/shared';
 import { addDays } from '@/features/plan/plan';
-import { carePlan, planContent, runningCropChoices, runningCropPlan, taskDoneLog, timeline, upcomingTasks } from '../crop';
+import { carePlan, nextTasks, planContent, runningCropChoices, runningCropPlan, stageSteps, taskDoneLog, timeline, upcomingTasks, yieldRange } from '../crop';
 
 const variants = content.variants as unknown as CropRegionVariant[];
 const templates = content.careTemplates as unknown as CareTemplate[];
@@ -53,5 +53,38 @@ describe('docs', () => {
     const c = runningCropChoices({ variants, crops: content.crops as never }, 'middle-gangetic-up');
     expect(c.map((x) => x.crop.id)).toContain('wheat');
     expect(c.every((x) => x.variants.every((v) => v.agroRegionId === 'middle-gangetic-up'))).toBe(true);
+  });
+});
+
+describe('U5 helpers', () => {
+  const stages = [
+    { key: 'a', fromDay: 0, toDay: 9, name: { en: 'A' } },
+    { key: 'b', fromDay: 10, toDay: 29, name: { en: 'B' } },
+    { key: 'c', fromDay: 30, toDay: 60, name: { en: 'C' } },
+  ] as unknown as CropStage[];
+
+  it('stage timeline: start date = sow date + first day; the stage running today is current', () => {
+    expect(stageSteps('2026-12-01', stages, '2026-12-13').map((s) => [s.key, s.from, s.state])).toEqual([
+      ['a', '2026-12-01', 'done'],
+      ['b', '2026-12-11', 'current'],
+      ['c', '2026-12-31', 'next'],
+    ]);
+    expect(stageSteps('2026-12-20', stages, '2026-12-13')[0]!.state).toBe('current');
+  });
+
+  it('next tasks: the next 5 undone, from 3 days overdue on', () => {
+    const tpl = {
+      id: 't',
+      version: 1,
+      tasks: Array.from({ length: 8 }, (_, i) => ({ id: `k${i}`, dayOffset: i * 5, kind: 'inspect', title: { en: 'x' }, howTo: { en: 'x' }, avoidRain: false })),
+    } as unknown as CareTemplate;
+    // Sown 1 Dec, today 13 Dec: k0 (1 Dec) and k1 (6 Dec) are too old; k2 (11 Dec) is 2 days late.
+    expect(nextTasks('2026-12-01', tpl, ['k3'], '2026-12-13').map((x) => x.task.id)).toEqual(['k2', 'k4', 'k5', 'k6', 'k7']);
+  });
+
+  it('yield range = typical yield × area × 0.8 / 1.15, whole quintals', () => {
+    expect(yieldRange({ typicalYieldQtlPerAcre: 18 }, 1.65)).toEqual({ low: 24, high: 34 });
+    expect(yieldRange({ typicalYieldQtlPerAcre: 0 }, 2)).toBeNull();
+    expect(yieldRange({ typicalYieldQtlPerAcre: 18 }, 0)).toBeNull();
   });
 });

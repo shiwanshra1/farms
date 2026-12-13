@@ -1,13 +1,25 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
+import * as Speech from 'expo-speech';
 import TimelineScreen from '../[planId]';
 import CareScreen from '../care';
 import AddScreen from '../add';
 import { I18nProvider } from '@/i18n/context';
 import { saveRunningCrop, saveTaskDone } from '@/features/crops/api';
+import { loadPlotCached } from '@/features/plots/api';
 import { addDays, istToday } from '@/features/plan/plan';
 
 let mockParams: Record<string, string> = {};
+jest.mock('@maplibre/maplibre-react-native', () => {
+  const { View } = jest.requireActual('react-native');
+  const React = jest.requireActual('react');
+  return {
+    Map: ({ children }: { children: unknown }) => React.createElement(View, null, children),
+    Camera: () => null,
+    GeoJSONSource: ({ children }: { children: unknown }) => children,
+    Layer: () => null,
+  };
+});
 jest.mock('expo-router', () => ({
   router: { replace: jest.fn(), push: jest.fn(), back: jest.fn() },
   useLocalSearchParams: () => mockParams,
@@ -25,6 +37,16 @@ jest.mock('@/features/content/api', () => {
 jest.mock('@/features/plots/api', () => ({
   loadPlots: jest.fn(async () => [{ id: 'p1', name: 'North field', areaAcres: 1.65, agroRegionId: 'middle-gangetic-up' }]),
   activeCropsByPlot: jest.fn(async () => ({})),
+  loadPlotCached: jest.fn(async () => ({
+    id: 'p1',
+    name: 'North field',
+    areaAcres: 1.6512,
+    boundary: [
+      { lat: 25.7, lng: 84.1 },
+      { lat: 25.701, lng: 84.1 },
+      { lat: 25.701, lng: 84.101 },
+    ],
+  })),
 }));
 let mockDone: string[] = [];
 const mockSowDate = () => new Date(Date.now() + 5.5 * 3600_000 - 30 * 86_400_000).toISOString().slice(0, 10);
@@ -57,12 +79,46 @@ describe('F19 Crop timeline', () => {
     await press('task-wheat-weed-done');
     expect(saveTaskDone).toHaveBeenCalledTimes(1);
     expect((saveTaskDone as jest.Mock).mock.calls[0]).toEqual(['f1', { kind: 'task_done', planId: 'cp1', plotId: 'p1', taskKey: 'wheat-weed', date: istToday(), schemaVersion: 1 }]);
-    expect(await screen.findByTestId('task-wheat-weed-due')).toHaveTextContent(/Done/);
-    expect(screen.queryByTestId('task-wheat-weed-done')).toBeNull();
+    // Done tasks leave the "next tasks" list.
+    await waitFor(() => expect(screen.queryByTestId('task-wheat-weed-done')).toBeNull());
     // Later phases are only Coming soon.
     expect(screen.getByTestId('crop-logHarvest')).toHaveTextContent(/Coming soon/);
     await press('crop-care');
     expect(router.push).toHaveBeenCalledWith({ pathname: '/crop/care', params: { planId: 'cp1' } });
+  });
+});
+
+describe('U5 Crop detail 1.1', () => {
+  it('field outline from the cached plot, stage dates, stats, next tasks and the money card', async () => {
+    await wrap(<TimelineScreen />);
+    expect(await screen.findByTestId('crop-plot-map')).toBeTruthy();
+    expect(loadPlotCached).toHaveBeenCalledWith('f1', 'p1');
+    await press('crop-plot');
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/farm/[plotId]', params: { plotId: 'p1' } });
+    // Stage dates = sow date + each stage's first day; vegetative is current at day 30.
+    const sow = mockSowDate();
+    const content = jest.requireActual('@anvaddya/content');
+    const v = content.variants.find((x: { id: string }) => x.id === 'wheat-up-east-rabi');
+    for (const st of v.stages) {
+      const el = screen.getByTestId(`crop-stage-${st.key}${st.key === 'vegetative' ? '-now' : ''}`);
+      expect(el.props.accessibilityLabel).toContain(`from ${addDays(sow, st.fromDay)}`);
+    }
+    expect(screen.getByTestId('crop-stat-since')).toHaveTextContent(/30/);
+    expect(screen.getByTestId('crop-stat-left')).toHaveTextContent(/100/);
+    expect(screen.getByTestId('crop-stat-grown')).toHaveTextContent(/23%/);
+    expect(screen.getByTestId('crop-stat-area')).toHaveTextContent(/1.65 acres/);
+    expect(screen.getByTestId('crop-money-cost')).toHaveTextContent(/Expected cost ₹/);
+  });
+
+  it('the speaker reads crop, stage, next task and cost, in Hindi too', async () => {
+    await render(<I18nProvider initial="hi"><TimelineScreen /></I18nProvider>);
+    await screen.findByTestId('crop-day');
+    // The first speaker is the hero card's.
+    await fireEvent.press(screen.getAllByRole('button', { name: /सुनें|Listen/ })[0]!);
+    const said = (Speech.speak as jest.Mock).mock.calls[0]![0] as string;
+    expect(said).toMatch(/^गेहूँ/);
+    expect(said).toMatch(/अगला: /);
+    expect(said).toMatch(/अनुमानित लागत ₹/);
   });
 });
 

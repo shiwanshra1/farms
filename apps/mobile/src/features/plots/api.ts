@@ -1,4 +1,4 @@
-import { collection, doc, getDocs, limit, query, serverTimestamp, updateDoc, where } from '@react-native-firebase/firestore';
+import { collection, doc, getDoc, getDocFromCache, getDocs, limit, query, serverTimestamp, updateDoc, where } from '@react-native-firebase/firestore';
 import { historyEntry, path, plot, type SoilType, type WaterSource } from '@anvaddya/shared';
 import { firestore } from '@/lib/firebase';
 
@@ -19,6 +19,15 @@ export async function loadPlots(farmerId: string): Promise<SavedPlot[]> {
     const p = plotFields.safeParse(d.data());
     return p.success ? [{ ...p.data, id: d.id }] : [];
   });
+}
+
+/** U5: one plot, from the phone's cache first (usually 0 billed reads, else 1). */
+export async function loadPlotCached(farmerId: string, plotId: string): Promise<SavedPlot | null> {
+  const ref = doc(firestore(), `${path.plots(farmerId)}/${plotId}`);
+  let snap = await getDocFromCache(ref).catch(() => null);
+  if (!snap?.exists()) snap = await getDoc(ref);
+  const p = plotFields.safeParse(snap.data());
+  return p.success ? { ...p.data, id: plotId } : null;
 }
 
 /** F14: the plot's past seasons, one read per entry (two from F08, more later). */

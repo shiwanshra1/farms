@@ -1,32 +1,54 @@
-import { useCallback } from 'react';
-import { ScrollView, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { Pressable, ScrollView, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { fallbackChain } from '@anvaddya/i18n';
+import { formatINR } from '@anvaddya/shared';
 import { useT } from '@/i18n/context';
-import { AppText, Badge, BigButton, Card, Skeleton } from '@/components';
+import { AppText, Badge, BigButton, Card, Skeleton, SkyScene, StatTile } from '@/components';
 import { localName } from '@/features/farm/farm';
 import { PlantView } from '@/features/crops/PlantView';
 import { TaskCard } from '@/features/crops/TaskCard';
-import { timeline, upcomingTasks } from '@/features/crops/crop';
+import { nextTasks, stageSteps, timeline, yieldRange } from '@/features/crops/crop';
 import { useCrop } from '@/features/crops/useCrop';
+import { loadPlotCached, type SavedPlot } from '@/features/plots/api';
+import { PlotMap } from '@/features/plots/PlotMap';
+import { cardSky } from '@/features/today/carousel';
 import { istToday } from '@/features/plan/plan';
 
+const DAY_MS = 86_400_000;
+const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / DAY_MS);
+
 /**
- * F19 Crop timeline: plant at its stage, day X of Y, tasks for the next 7 days with I did it.
- * Cost: 1 plan read + 1 logs query; each I did it is 1 write. Weather input waits for B8.
+ * F19 → U5 Crop detail (UX 1.1 §5.2): hero sky + plant, field outline, stage timeline, stats,
+ * next 5 tasks with Done, and the money card (cost now; income and profit arrive with D5).
+ * Cost: 1 plan read + 1 logs query (as before) + the plot from the phone's cache (usually 0).
  */
-export default function CropTimelineScreen() {
+export default function CropDetailScreen() {
   const { t, lang } = useT();
   const chain = fallbackChain(lang);
   const { planId } = useLocalSearchParams<{ planId: string }>();
   const { data, failed, reload, markDone, saving, problem } = useCrop(planId);
+  const [plot, setPlot] = useState<SavedPlot | null>(null);
 
   useFocusEffect(
     useCallback(() => {
       void reload();
     }, [reload]),
   );
+  const farmerId = data?.farmerId;
+  const plotId = data?.plan.plotId;
+  useEffect(() => {
+    if (!farmerId || !plotId) return;
+    let live = true;
+    void loadPlotCached(farmerId, plotId).then(
+      (p) => live && setPlot(p),
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [farmerId, plotId]);
 
   if (failed) {
     return (
@@ -50,38 +72,131 @@ export default function CropTimelineScreen() {
   const tl = timeline(data.plan.sowDate, data.variant, today);
   const stageName = tl.stage ? localName(tl.stage.name, chain) : '';
   const status = tl.notStarted ? t('crop.notStarted', { date: data.plan.sowDate }) : tl.finished ? t('crop.finished') : t('crop.dayOf', { day: tl.day, total: tl.totalDays });
-  const tasks = upcomingTasks(data.plan.sowDate, data.template, data.done, today);
-  // The picture hints at the most pressing undone task due today or late.
-  const pressing = tasks.find((x) => !x.done && x.due <= today);
+  const tasks = nextTasks(data.plan.sowDate, data.template, data.done, today);
+  const pressing = tasks.find((x) => x.due <= today);
+  const steps = stageSteps(data.plan.sowDate, data.variant.stages, today);
+  const since = Math.max(0, daysBetween(data.plan.sowDate, today));
+  const left = Math.max(0, data.variant.durationDays - since);
+  const grown = Math.round(tl.progress * 100);
+  const area = data.plan.areaAcres;
+  const yields = yieldRange(data.variant, area);
+  const cost = data.variant.costPerAcreRs > 0 ? formatINR(Math.round(data.variant.costPerAcreRs * area)) : null;
+  const next = tasks[0];
+  const nextWhen = next ? (next.due <= today ? t('ui.dueToday') : t('ui.inDays', { count: daysBetween(today, next.due) })) : '';
+  const speak = [
+    data.cropName,
+    status,
+    stageName ? t('crop.stage', { stage: stageName }) : '',
+    next ? t('crop.nextTaskSay', { task: localName(next.task.title, chain), when: nextWhen }) : '',
+    cost ? t('crop.projectionCost', { cost }) : '',
+  ]
+    .filter(Boolean)
+    .join('. ');
 
   return (
     <SafeAreaView className="flex-1 bg-background">
       <ScrollView testID="crop" contentContainerClassName="gap-5 p-4 pb-12">
-        <Card title={data.cropName} speak={`${data.cropName}. ${status}. ${stageName ? t('crop.stage', { stage: stageName }) : ''}`}>
-          <PlantView
-            testID="crop-plant"
-            progress={tl.progress}
-            stageArt={tl.stage?.art}
-            taskKind={pressing?.task.kind}
-            label={t('crop.plantArt', { crop: data.cropName, pct: Math.round(tl.progress * 100) })} />
+        <Card title={data.cropName} speak={speak}>
+          <View className="overflow-hidden rounded-card">
+            <SkyScene sky={cardSky(undefined, new Date())} height={300} testID="crop-sky">
+              <View className="absolute bottom-0 left-0 right-0 items-center">
+                <View style={{ width: 220 }}>
+                  <PlantView
+                    noSky
+                    testID="crop-plant"
+                    progress={tl.progress}
+                    stageArt={tl.stage?.art}
+                    taskKind={pressing?.task.kind}
+                    label={t('crop.plantArt', { crop: data.cropName, pct: grown })}
+                  />
+                </View>
+              </View>
+            </SkyScene>
+          </View>
           <AppText variant="title" testID="crop-day">
             {status}
           </AppText>
           {stageName ? <AppText testID="crop-stage">{t('crop.stage', { stage: stageName })}</AppText> : null}
         </Card>
 
-        <AppText variant="title">{t('crop.upcoming')}</AppText>
+        {plot ? (
+          <Card title={t('crop.plotTitle')} speak={`${t('crop.plotTitle')}: ${plot.name}`}>
+            <Pressable
+              testID="crop-plot"
+              accessibilityRole="button"
+              accessibilityLabel={`${t('crop.openPlot')}: ${plot.name}`}
+              onPress={() => router.push({ pathname: '/farm/[plotId]', params: { plotId: plot.id } })}
+            >
+              <PlotMap boundary={plot.boundary} height={160} testID="crop-plot-map" />
+              <AppText weight="medium">{`${plot.name} · ${t('crop.acres', { area: Math.round(plot.areaAcres * 100) / 100 })}`}</AppText>
+            </Pressable>
+          </Card>
+        ) : null}
+
+        <AppText variant="title">{t('crop.timelineTitle')}</AppText>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2" testID="crop-stages">
+          {steps.map((s) => (
+            <View
+              key={s.key}
+              testID={`crop-stage-${s.key}${s.state === 'current' ? '-now' : ''}`}
+              accessible
+              accessibilityLabel={`${localName(s.stage.name, chain)}, ${t('crop.stageFrom', { date: s.from })}${s.state === 'current' ? `, ${t('crop.stageNow')}` : ''}`}
+              className={`min-w-[120px] gap-1 rounded-tile border p-3 ${s.state === 'current' ? 'border-primary bg-primary-soft' : 'border-border bg-surface'}`}
+            >
+              <AppText weight="bold">{localName(s.stage.name, chain)}</AppText>
+              <AppText variant="caption" tone="muted">
+                {t('crop.stageFrom', { date: s.from })}
+              </AppText>
+              {s.state === 'current' ? <Badge tone="todo" icon="map-marker" label={t('crop.stageNow')} /> : null}
+            </View>
+          ))}
+        </ScrollView>
+
+        <AppText variant="title">{t('crop.statsTitle')}</AppText>
+        <View className="flex-row flex-wrap gap-2" testID="crop-stats">
+          <View className="w-[48%]">
+            <StatTile label={t('crop.statSince')} value={String(since)} testID="crop-stat-since" />
+          </View>
+          <View className="w-[48%]">
+            <StatTile label={t('crop.statLeft')} value={String(left)} testID="crop-stat-left" />
+          </View>
+          <View className="w-[48%]">
+            <StatTile label={t('crop.statGrown')} value={`${grown}%`} testID="crop-stat-grown" />
+          </View>
+          <View className="w-[48%]">
+            <StatTile label={t('crop.statArea')} value={t('crop.acres', { area })} testID="crop-stat-area" />
+          </View>
+          {yields ? (
+            <View className="w-[48%]">
+              <StatTile label={`${t('crop.statYield')} (${t('ui.estimate')})`} value={t('crop.yieldRange', yields)} testID="crop-stat-yield" />
+            </View>
+          ) : null}
+        </View>
+
+        <AppText variant="title">{t('crop.nextTasksTitle')}</AppText>
         {tasks.length ? (
           tasks.map((item) => (
             <TaskCard key={item.task.id} item={item} today={today} saving={saving === item.task.id} failed={problem === item.task.id} onDone={() => void markDone(item.task.id)} />
           ))
         ) : (
           <AppText tone="muted" testID="crop-no-tasks">
-            {t('crop.noTasks')}
+            {t('crop.noNextTasks')}
           </AppText>
         )}
-
         <BigButton testID="crop-care" label={t('crop.carePlan')} icon="clipboard-list-outline" onPress={() => router.push({ pathname: '/crop/care', params: { planId: data.plan.id } })} />
+
+        <Card testID="crop-money" title={t('crop.projectionTitle')} speak={[cost ? t('crop.projectionCost', { cost }) : '', t('crop.projectionSoon')].filter(Boolean).join('. ')}>
+          {cost ? (
+            <View className="flex-row flex-wrap items-center gap-2">
+              <AppText weight="medium" testID="crop-money-cost">
+                {t('crop.projectionCost', { cost })}
+              </AppText>
+              <Badge tone="weather" icon="information-outline" label={t('ui.estimate')} />
+            </View>
+          ) : null}
+          <AppText tone="muted">{t('crop.projectionSoon')}</AppText>
+        </Card>
+
         <View className="flex-row flex-wrap gap-2">
           {(['logAction', 'logProblem', 'logHarvest'] as const).map((k) => (
             <Badge key={k} testID={`crop-${k}`} tone="soon" icon="clock-outline" label={`${t(`crop.${k}`)} · ${t('crop.soon')}`} />
