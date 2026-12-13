@@ -33,6 +33,8 @@ const config: ExpoConfig = {
     '@react-native-firebase/messaging',
     '@react-native-google-signin/google-signin',
     '@maplibre/maplibre-react-native',
+    // A10 stage alerts: local notifications only (no push server here; FCM stays in messaging).
+    'expo-notifications',
     [
       'expo-location',
       {
