@@ -1,5 +1,5 @@
-import { sendPush, type Firestore } from '@anvaddya/server';
-import { SCHEMA_VERSION, path, type Farmer, type RiskEvent, type User } from '@anvaddya/shared';
+import { sendPush, sendTemplate, type Firestore } from '@anvaddya/server';
+import { SCHEMA_VERSION, hasConsent, path, type ConsentRecord, type Farmer, type RiskEvent, type User } from '@anvaddya/shared';
 import type { Env } from '../env';
 import { firebaseConfig, firestore } from '../lib/firebase';
 import { OPEN_APP, WHEN, fillText, pick } from '../i18n/risk';
@@ -24,11 +24,25 @@ export function defaultPush(env: Env): PushFn {
   };
 }
 
+/** A WhatsApp template alert (paid). Sent only with WHATSAPP_TEMPLATES_ENABLED=true and the farmer's opt-in. */
+export type WaFn = (msg: { to: string; lang: string; params: string[] }) => Promise<boolean>;
+
+/** PLACEHOLDER — founder to create and get this template approved in Meta (body: {{1}} title, {{2}} text). */
+export const RISK_TEMPLATE = 'risk_alert';
+
+export function defaultWa(env: Env): WaFn {
+  return async ({ to, lang, params }) => {
+    if (!env.WHATSAPP_TOKEN || !env.WHATSAPP_PHONE_NUMBER_ID) return false;
+    return sendTemplate({ token: env.WHATSAPP_TOKEN, phoneNumberId: env.WHATSAPP_PHONE_NUMBER_ID }, to, { name: RISK_TEMPLATE, language: lang === 'en' ? 'en' : 'hi', params });
+  };
+}
+
 export interface SendResult {
   eventId: string;
   alerts: number;
   pushes: number;
   needsCall: number;
+  whatsapp: number;
   done: boolean;
 }
 
@@ -44,30 +58,37 @@ export function riskAlertBody(e: Pick<RiskEvent, 'from' | 'to' | 'draft'>, lang:
 }
 
 /** Sends the next batch of one approved event; marks it sent after the last farmer. */
-export async function sendRiskEvent(env: Env, fs: Firestore, eventId: string, push: PushFn, farmersPerRun = FARMERS_PER_RUN): Promise<SendResult> {
+export async function sendRiskEvent(env: Env, fs: Firestore, eventId: string, push: PushFn, farmersPerRun = FARMERS_PER_RUN, wa: WaFn = defaultWa(env)): Promise<SendResult> {
   const ev = await fs.get<RiskEvent>(`riskEvents/${eventId}`);
-  if (!ev || ev.data.status !== 'approved') return { eventId, alerts: 0, pushes: 0, needsCall: 0, done: true };
+  if (!ev || ev.data.status !== 'approved') return { eventId, alerts: 0, pushes: 0, needsCall: 0, whatsapp: 0, done: true };
   const e = ev.data;
-  const start = Number((await env.KV.get(cursorKey(eventId))) ?? 0);
-  const batch = e.affectedFarmerIds.slice(start, start + farmersPerRun);
   const waOn = env.WHATSAPP_TEMPLATES_ENABLED === 'true';
-  const res: SendResult = { eventId, alerts: 0, pushes: 0, needsCall: 0, done: false };
+  const start = Number((await env.KV.get(cursorKey(eventId))) ?? 0);
+  // With templates on, each farmer costs 2 more subrequests (consent read, template send).
+  const batch = e.affectedFarmerIds.slice(start, start + (waOn ? Math.max(1, farmersPerRun - 1) : farmersPerRun));
+  const res: SendResult = { eventId, alerts: 0, pushes: 0, needsCall: 0, whatsapp: 0, done: false };
   const now = new Date();
 
   for (const farmerId of batch) {
-    const farmer = (await fs.get<Pick<Farmer, 'language' | 'channels'>>(path.farmer(farmerId)))?.data;
+    const farmer = (await fs.get<Pick<Farmer, 'language' | 'channels' | 'phone'>>(path.farmer(farmerId)))?.data;
     if (!farmer) continue;
     const lang = farmer.language ?? 'hi';
     const body = riskAlertBody(e, lang);
-    // WhatsApp templates are off until Meta approves them: those farmers go on the team's call list.
-    const needsCall = !waOn && farmer.channels.some((c) => c === 'whatsapp' || c === 'voice');
+    // A paid template only with the flag on AND the farmer's whatsapp_alerts consent (TRD §6.2,
+    // PRD §10); otherwise WhatsApp/voice farmers go on the team's call list.
+    let waEligible = false;
+    if (waOn && farmer.phone && farmer.channels.includes('whatsapp')) {
+      const [latest] = await fs.query<ConsentRecord>('consents', { parent: path.farmer(farmerId), orderBy: [['createdAt', 'DESCENDING']], limit: 1 });
+      waEligible = hasConsent(latest?.data, 'whatsapp_alerts');
+    }
+    let needsCall = !waEligible && farmer.channels.some((c) => c === 'whatsapp' || c === 'voice');
     const created = await fs.create(`${path.alerts(farmerId)}/${eventId}`, {
       kind: 'risk',
       title: e.draft.title,
       body,
       riskEventId: eventId,
       threat: e.threat,
-      sentVia: ['app'],
+      sentVia: waEligible ? ['app', 'whatsapp'] : ['app'],
       sentAt: now,
       ...(needsCall ? { needsCall: true } : {}),
       createdAt: now,
@@ -76,6 +97,14 @@ export async function sendRiskEvent(env: Env, fs: Firestore, eventId: string, pu
     });
     if (!created) continue; // already sent by an earlier run
     res.alerts++;
+    if (waEligible) {
+      const okWa = await wa({ to: farmer.phone!, lang, params: [pick(e.draft.title, lang), body[lang] ?? body.hi!] }).catch(() => false);
+      if (okWa) res.whatsapp++;
+      else {
+        needsCall = true;
+        await fs.set(`${path.alerts(farmerId)}/${eventId}`, { needsCall: true, sentVia: ['app'], updatedAt: now }, { merge: true });
+      }
+    }
     if (needsCall) res.needsCall++;
     const users = await fs.query<Pick<User, 'fcmTokens'>>('users', { where: [['farmerId', 'EQUAL', farmerId]], limit: 3 });
     const tokens = [...new Set(users.flatMap((u) => u.data.fcmTokens ?? []))].slice(-3);

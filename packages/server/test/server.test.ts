@@ -18,7 +18,7 @@ describe('whatsapp', () => {
             {
               value: {
                 metadata: { phone_number_id: '123' },
-                messages: [{ from: '919876543210', id: 'wamid.1', timestamp: '1', type: 'text', text: { body: 'LOGIN 482193' } }],
+                messages: [{ from: '919876543210', id: 'wamid.1', timestamp: '1', type: 'text', text: { body: 'LOGIN 4821' } }],
               },
             },
           ],
@@ -27,7 +27,7 @@ describe('whatsapp', () => {
     };
     const [m] = parseWebhook(body);
     expect(m?.from).toBe('919876543210');
-    expect(LOGIN_RE.exec(m!.text)?.[1]).toBe('482193');
+    expect(LOGIN_RE.exec(m!.text)?.[1]).toBe('4821');
   });
   it('verifies HMAC signatures', async () => {
     const secret = 's3cret';

@@ -11,6 +11,7 @@ import { serviceRequests } from './routes/serviceRequests';
 import { health } from './routes/health';
 import { risk, weather } from './routes/risk';
 import { home } from './routes/home';
+import { waAuth, whatsapp } from './routes/whatsapp';
 
 export function createApp(): Hono<AppEnv> {
   const app = new Hono<AppEnv>();
@@ -31,7 +32,9 @@ export function createApp(): Hono<AppEnv> {
   );
 
   app.route('/v1/health', health);
+  app.route('/v1/auth/wa', waAuth);
   app.route('/v1/auth', auth);
+  app.route('/v1/whatsapp', whatsapp);
   app.route('/v1/admin', admin);
   app.route('/v1/content', content);
   app.route('/v1/plans', plans);

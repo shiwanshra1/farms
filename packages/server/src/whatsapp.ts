@@ -3,7 +3,8 @@
  * flow and quick replies happen inside the 24-hour window the farmer opens.
  */
 
-export const LOGIN_RE = /^\s*LOGIN\s+(\d{6})\s*$/i;
+/** "LOGIN 1234": 4 digits, as the shared `waStartRes` contract says (TRD §6.2). */
+export const LOGIN_RE = /^\s*LOGIN\s+(\d{4})\s*$/i;
 export const CONSENT_YES_RE = /^\s*(HAAN|HAN|HA|YES|हाँ|हां)\s*$/i;
 export const STOP_RE = /^\s*(STOP|BAND|बंद)\s*$/i;
 
@@ -57,11 +58,38 @@ function timingSafeEqual(a: string, b: string): boolean {
 }
 
 /** Free-form reply inside the 24h window the farmer opened. */
-export async function sendText(cfg: { token: string; phoneNumberId: string }, toE164: string, body: string): Promise<boolean> {
-  const res = await fetch(`https://graph.facebook.com/v23.0/${cfg.phoneNumberId}/messages`, {
+export async function sendText(cfg: { token: string; phoneNumberId: string }, toE164: string, body: string, fetchImpl: typeof fetch = fetch): Promise<boolean> {
+  const res = await fetchImpl(`https://graph.facebook.com/v23.0/${cfg.phoneNumberId}/messages`, {
     method: 'POST',
     headers: { authorization: `Bearer ${cfg.token}`, 'content-type': 'application/json' },
     body: JSON.stringify({ messaging_product: 'whatsapp', to: toE164.replace('+', ''), type: 'text', text: { body } }),
+  });
+  return res.ok;
+}
+
+/**
+ * A pre-approved template message (outside the 24h window; Meta charges for it). Callers must
+ * check WHATSAPP_TEMPLATES_ENABLED and the farmer's `whatsapp_alerts` consent first.
+ */
+export async function sendTemplate(
+  cfg: { token: string; phoneNumberId: string },
+  toE164: string,
+  template: { name: string; language: string; params: string[] },
+  fetchImpl: typeof fetch = fetch,
+): Promise<boolean> {
+  const res = await fetchImpl(`https://graph.facebook.com/v23.0/${cfg.phoneNumberId}/messages`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${cfg.token}`, 'content-type': 'application/json' },
+    body: JSON.stringify({
+      messaging_product: 'whatsapp',
+      to: toE164.replace('+', ''),
+      type: 'template',
+      template: {
+        name: template.name,
+        language: { code: template.language },
+        components: [{ type: 'body', parameters: template.params.map((text) => ({ type: 'text', text })) }],
+      },
+    }),
   });
   return res.ok;
 }
@@ -71,10 +99,10 @@ export function waMeLink(businessNumberE164: string, text: string): string {
   return `https://wa.me/${businessNumberE164.replace(/\D/g, '')}?text=${encodeURIComponent(text)}`;
 }
 
-/** 6-digit numeric code from a CSPRNG. */
+/** 4-digit numeric code from a CSPRNG (unique among live sessions via the code→sid index). */
 export function randomCode(): string {
-  const n = crypto.getRandomValues(new Uint32Array(1))[0]! % 1_000_000;
-  return n.toString().padStart(6, '0');
+  const n = crypto.getRandomValues(new Uint32Array(1))[0]! % 10_000;
+  return n.toString().padStart(4, '0');
 }
 
 /** 128-bit random id, hex. */
