@@ -36,6 +36,18 @@ export const daySummary = z.object({
 });
 export type DaySummary = z.infer<typeof daySummary>;
 
+/** One forecast hour, kept for the next 24 hours in weatherCells so Home can show "now" (UX 1.1 D1). */
+export const hourSummary = z.object({
+  /** Start of the hour, ISO 8601 UTC. */
+  at: z.iso.datetime(),
+  tempC: z.number(),
+  windKph: z.number().nonnegative(),
+  humidityPct: z.number().min(0).max(100),
+  rainMm: z.number().nonnegative(),
+  symbol: z.string().optional(),
+});
+export type HourSummary = z.infer<typeof hourSummary>;
+
 export const riskFlag = z.object({
   date: localDate,
   threat,
@@ -171,6 +183,7 @@ export const weatherCell = z.object({
   fetchedAt: instant,
   expiresAt: instant,
   days: z.array(daySummary).max(10),
+  hours: z.array(hourSummary).max(24).optional(),
   flags: z.array(riskFlag),
   ...docMeta,
 });

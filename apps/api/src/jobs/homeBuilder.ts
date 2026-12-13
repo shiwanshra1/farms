@@ -1,6 +1,8 @@
-import { CROP_COMMODITIES, docRef, type Firestore, type FsDoc, type Where } from '@anvaddya/server';
+import { CROP_COMMODITIES, docRef, weatherNowFrom, type Firestore, type FsDoc, type Where } from '@anvaddya/server';
 import {
   SCHEMA_VERSION,
+  addDays,
+  computeTasks,
   cropDay,
   path,
   stageForDay,
@@ -9,6 +11,8 @@ import {
   type DaySummary,
   type Farmer,
   type HomeDoc,
+  type HourSummary,
+  type NextTask,
   type Plot,
   type RiskEvent,
   type RiskFlagDoc,
@@ -43,10 +47,11 @@ export const ACTIVE_DAYS = 30;
 const DAY_MS = 86_400_000;
 
 type FarmerRow = Pick<Farmer, 'language' | 'districtId' | 'lastActiveAt' | 'deletedAt'>;
-type PlotRow = Pick<Plot, 'h3Cell' | 'districtId'>;
+type PlotRow = Pick<Plot, 'h3Cell' | 'districtId'> & Partial<Pick<Plot, 'name' | 'areaAcres'>>;
 type PlanRow = Pick<CropPlan, 'plotId' | 'cropId' | 'variantId' | 'sowDate' | 'status'>;
 interface CellRow {
   days?: DaySummary[];
+  hours?: HourSummary[];
   flags?: RiskFlagDoc[];
 }
 
@@ -54,8 +59,21 @@ interface CellRow {
 const homeBundle = z.object({
   version: z.string(),
   variants: z.array(
-    z.object({ id: z.string(), durationDays: z.number().int().positive(), stages: z.array(z.object({ key: z.string(), fromDay: z.number(), toDay: z.number() })) }),
+    z.object({
+      id: z.string(),
+      durationDays: z.number().int().positive(),
+      stages: z.array(z.object({ key: z.string(), fromDay: z.number(), toDay: z.number() })),
+      careTemplateId: z.string().optional(),
+    }),
   ),
+  careTemplates: z
+    .array(
+      z.object({
+        id: z.string(),
+        tasks: z.array(z.object({ id: z.string(), dayOffset: z.number().int(), kind: z.string(), avoidRain: z.boolean().default(false) })),
+      }),
+    )
+    .default([]),
 });
 export type HomeBundle = z.infer<typeof homeBundle>;
 
@@ -79,6 +97,47 @@ export interface HomeInput {
   nudge?: PriceNudge;
   today: string;
   now: Date;
+}
+
+/** Care task kind (content) → the countdown kinds on the Home card (UX 1.1 §5.1). */
+const COUNTDOWN_KIND: Record<string, NextTask['kind']> = {
+  spray: 'spray',
+  protect: 'spray',
+  feed: 'fertiliser',
+  irrigate: 'irrigation',
+  weed: 'weeding',
+};
+/** The card shows next spray, fertiliser and irrigation first. */
+const COUNTDOWN_ORDER: NextTask['kind'][] = ['spray', 'fertiliser', 'irrigation', 'weeding', 'other'];
+/** How far ahead the builder looks for the next task of each kind. */
+export const NEXT_TASK_HORIZON_DAYS = 120;
+
+/**
+ * Pure: the next due task of each kind (today or later, rain shift applied), at most 3, spray /
+ * fertiliser / irrigation first. Done tasks are not known here (that needs the logs, an extra
+ * read); the app recomputes with its logs when the bundle is on the phone.
+ */
+export function nextTasksFor(
+  tasks: { id: string; dayOffset: number; kind: string; avoidRain: boolean }[],
+  sowDate: string,
+  today: string,
+  forecast: { date: string; rainMm: number }[],
+): NextTask[] {
+  const due = computeTasks({
+    sowDate,
+    tasks: tasks as Parameters<typeof computeTasks>[0]['tasks'],
+    forecast,
+    from: today,
+    to: addDays(today, NEXT_TASK_HORIZON_DAYS),
+  });
+  const first = new Map<NextTask['kind'], string>();
+  for (const t of due) {
+    const kind = COUNTDOWN_KIND[t.task.kind] ?? 'other';
+    if (!first.has(kind)) first.set(kind, t.due);
+  }
+  return COUNTDOWN_ORDER.filter((k) => first.has(k))
+    .slice(0, 3)
+    .map((kind) => ({ kind, dueOn: first.get(kind)! }));
 }
 
 const millis = (v: unknown): number | null => {
@@ -132,12 +191,30 @@ export function buildHome(input: HomeInput): HomeDoc {
     if (!v) return [];
     const day = cropDay(p.data.sowDate, today);
     const stage = stageForDay(v.stages, day);
-    return [{ planId: p.id, plotId: p.data.plotId, cropId: p.data.cropId, day, totalDays: v.durationDays, stageKey: stage?.key ?? v.stages[0]?.key ?? 'unknown' }];
+    const pl = plots.find((x) => x.id === p.data.plotId)?.data;
+    const care = v.careTemplateId ? bundle.careTemplates.find((c) => c.id === v.careTemplateId) : undefined;
+    const nextTasks = care ? nextTasksFor(care.tasks, p.data.sowDate, today, days) : [];
+    return [
+      {
+        planId: p.id,
+        plotId: p.data.plotId,
+        cropId: p.data.cropId,
+        day,
+        totalDays: v.durationDays,
+        stageKey: stage?.key ?? v.stages[0]?.key ?? 'unknown',
+        ...(pl?.name ? { plotName: pl.name.slice(0, 60) } : {}),
+        ...(pl?.areaAcres && pl.areaAcres > 0 ? { areaAcres: Math.max(0.01, Math.round(pl.areaAcres * 100) / 100) } : {}),
+        variantId: p.data.variantId,
+        sowDate: p.data.sowDate,
+        ...(nextTasks.length ? { nextTasks } : {}),
+      },
+    ];
   });
+  const weatherNow = weatherNowFrom(weather?.hours, now);
 
   const home: HomeDoc = {
     farmerId,
-    weather: { cell, days, risk: flagged || mine.length > 0 },
+    weather: { cell, days, risk: flagged || mine.length > 0, ...(weatherNow ? { now: weatherNow } : {}) },
     ...(topAlert ? { topAlert } : {}),
     crops,
     ...(input.nudge ? { priceNudge: input.nudge } : {}),
@@ -227,7 +304,7 @@ async function buildFor(ctx: Context, farmers: FsDoc<FarmerRow>[]): Promise<numb
     ['__name__', 'LESS_THAN', docRef(`farmers/${last}/\uf8ff/\uf8ff`)],
   ];
   const [plots, plans] = await Promise.all([
-    ctx.fs.query<PlotRow>('plots', { allDescendants: true, where: range, select: ['h3Cell', 'districtId'] }),
+    ctx.fs.query<PlotRow>('plots', { allDescendants: true, where: range, select: ['h3Cell', 'districtId', 'name', 'areaAcres'] }),
     ctx.fs.query<PlanRow>('cropPlans', {
       allDescendants: true,
       where: [['status', 'EQUAL', 'active'], ...range],

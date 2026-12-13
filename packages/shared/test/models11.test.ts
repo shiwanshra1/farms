@@ -9,6 +9,8 @@ import {
   HOME_DOC_MAX_BYTES,
   healthBand,
   homeDoc,
+  hourSummary,
+  weatherCell,
   mandiForecastRes,
   newServiceRequest,
   normalisePlaceName,
@@ -288,5 +290,18 @@ describe('S3 content 1.1 is optional', () => {
     expect(contentBundle.safeParse(b).success).toBe(true);
     const { commodities: _c, msp: _m, costs: _k, stateDefaultRegion: _r, ...old } = b;
     expect(contentBundle.safeParse(old).success).toBe(true);
+  });
+});
+
+describe('D1 weather cell hours', () => {
+  const hour = { at: '2026-12-13T05:00:00Z', tempC: 18.2, windKph: 7.2, humidityPct: 64, rainMm: 0, symbol: 'fair' };
+  it('accepts up to 24 hours and rejects bad values', () => {
+    expect(hourSummary.safeParse(hour).success).toBe(true);
+    expect(hourSummary.safeParse({ ...hour, humidityPct: 120 }).success).toBe(false);
+    expect(hourSummary.safeParse({ ...hour, at: '2026-12-13' }).success).toBe(false);
+    const cell = { fetchedAt: new Date(), expiresAt: new Date(), days: [], flags: [], createdAt: new Date(), updatedAt: new Date(), schemaVersion: 1 };
+    expect(weatherCell.safeParse(cell).success).toBe(true);
+    expect(weatherCell.safeParse({ ...cell, hours: Array(24).fill(hour) }).success).toBe(true);
+    expect(weatherCell.safeParse({ ...cell, hours: Array(25).fill(hour) }).success).toBe(false);
   });
 });
