@@ -1,6 +1,8 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { CROP_COMMODITIES, mandiTrend, median, monthMinus } from '@anvaddya/server';
+import { CROP_COMMODITIES, addDaysIso, mandiTrend, median, monthMinus } from '@anvaddya/server';
+import { lgdCode } from '@anvaddya/shared';
+import type { MonthEntry } from '../mandi/series';
 import type { AppEnv } from '../env';
 import { ApiError } from '../lib/errors';
 import { requireAdmin, requireAuth } from '../middleware/auth';
@@ -54,7 +56,14 @@ export const mandi = new Hono<AppEnv>();
 mandi.get('/', requireAuth, async (c) => {
   const q = parseQuery(mandiQuery, c.req.query());
   const commodities = names(q.commodity);
-  const markets = (await c.env.DB.prepare('SELECT market FROM mandi_map WHERE district_id = ?').bind(q.district).all<{ market: string }>()).results.map((r) => r.market);
+  // An LGD district code (place search, UX 1.1 §6) or one of our content district ids (B9).
+  const markets = (
+    lgdCode.safeParse(q.district).success
+      ? await c.env.DB.prepare('SELECT market FROM mandi_markets WHERE district_lgd = ? AND last_seen >= ?')
+          .bind(q.district, addDaysIso(istToday(), -30))
+          .all<{ market: string }>()
+      : await c.env.DB.prepare('SELECT market FROM mandi_map WHERE district_id = ?').bind(q.district).all<{ market: string }>()
+  ).results.map((r) => r.market);
   if (!markets.length || !commodities.length) return c.json({ district: q.district, commodity: q.commodity, markets: [] } satisfies MandiRes);
   const since = monthMinus(istToday(), 1) + '-01';
   const rows = (
@@ -106,11 +115,28 @@ mandi.get('/trend', requireAuth, async (c) => {
   const byDay = new Map<string, number[]>();
   for (const r of rows) byDay.set(r.date, [...(byDay.get(r.date) ?? []), r.modal]);
   const points = [...byDay].map(([date, xs]) => ({ date, modal: median(xs)! }));
-  return c.json({ market: q.market, commodity: q.commodity, ...mandiTrend(points, today) });
+  // Older months come from mandi_series once daily rows are pruned (UX 1.1 §8.1). D1: 1 more query.
+  const series = commodities.length
+    ? (
+        await c.env.DB.prepare(`SELECT months FROM mandi_series WHERE market = ? AND commodity IN (${qs(commodities.length)})`)
+          .bind(q.market, ...commodities)
+          .all<{ months: string }>()
+      ).results
+    : [];
+  const byMonth = new Map<string, { medians: number[]; days: number }>();
+  for (const s of series) {
+    for (const [month, med, , , days] of JSON.parse(s.months) as MonthEntry[]) {
+      const m = byMonth.get(month) ?? byMonth.set(month, { medians: [], days: 0 }).get(month)!;
+      m.medians.push(med);
+      m.days += days;
+    }
+  }
+  const months = [...byMonth].map(([month, m]) => ({ month, median: median(m.medians)!, days: m.days }));
+  return c.json({ market: q.market, commodity: q.commodity, ...mandiTrend(points, today, months) });
 });
 
 /** C20 "Re-run import" (admin): the same job the cron runs. */
 mandi.post('/import', requireAuth, requireAdmin, async (c) => {
   await auditSafe(c.env, c.get('user').uid, 'run_mandi_import', 'job');
-  return c.json(await runMandiImport(c.env));
+  return c.json(await runMandiImport(c.env, { start: true }));
 });

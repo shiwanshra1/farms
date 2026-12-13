@@ -187,7 +187,11 @@ export interface MandiTrend {
 
 export const TREND = { months: 36, recentDays: 14, flatPct: 3 } as const;
 
-export function mandiTrend(points: PricePoint[], today: string): MandiTrend {
+/**
+ * `points` are daily prices; `months` (UX 1.1 §8) are monthly medians kept after daily rows are
+ * pruned, used for any month the daily points do not cover.
+ */
+export function mandiTrend(points: PricePoint[], today: string, months: { month: string; median: number; days: number }[] = []): MandiTrend {
   const from = monthMinus(today, TREND.months);
   const byMonth = new Map<string, number[]>();
   for (const p of points) {
@@ -195,9 +199,9 @@ export function mandiTrend(points: PricePoint[], today: string): MandiTrend {
     if (month < from || p.date > today) continue;
     byMonth.set(month, [...(byMonth.get(month) ?? []), p.modal]);
   }
-  const all = [...byMonth.keys()]
-    .sort()
-    .map((month) => ({ month, median: median(byMonth.get(month)!)!, days: byMonth.get(month)!.length }));
+  const fromDaily = [...byMonth.keys()].map((month) => ({ month, median: median(byMonth.get(month)!)!, days: byMonth.get(month)!.length }));
+  const kept = months.filter((m) => m.month >= from && m.month <= today.slice(0, 7) && !byMonth.has(m.month));
+  const all = [...fromDaily, ...kept].sort((a, b) => a.month.localeCompare(b.month));
 
   const series = all.filter((s) => s.month > from);
   const thisMonth = today.slice(0, 7);

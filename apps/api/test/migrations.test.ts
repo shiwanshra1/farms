@@ -10,10 +10,10 @@ interface SqliteDb {
 type NodeSqlite = { DatabaseSync: new (path: string) => SqliteDb };
 type NodeFs = { readdirSync(p: URL): string[]; readFileSync(p: URL, enc: 'utf8'): string };
 
-const TABLES = ['audit_log', 'job_runs', 'mandi_map', 'mandi_prices', 'message_log', 'weather_history'];
+const TABLES = ['audit_log', 'job_runs', 'mandi_map', 'mandi_markets', 'mandi_prices', 'mandi_series', 'message_log', 'weather_history'];
 
 describe('D1 migrations', () => {
-  it('apply cleanly, twice, and create the TRD §7.5 tables', async () => {
+  it('apply cleanly (files without ALTER also twice) and create the TRD §7.5 + 1.1 tables', async () => {
     const { DatabaseSync } = (await import('node:sqlite' as string)) as NodeSqlite;
     const fs = (await import('node:fs' as string)) as NodeFs;
     const dir = new URL('../migrations/', import.meta.url);
@@ -21,9 +21,14 @@ describe('D1 migrations', () => {
     expect(files[0]).toBe('0001_init.sql');
 
     const db = new DatabaseSync(':memory:');
-    for (let run = 0; run < 2; run++) {
-      for (const f of files) db.exec(fs.readFileSync(new URL(f, dir), 'utf8'));
+    // Wrangler applies each file once; ALTER TABLE ADD COLUMN cannot be repeated.
+    for (const f of files) db.exec(fs.readFileSync(new URL(f, dir), 'utf8'));
+    for (const f of files) {
+      const sql = fs.readFileSync(new URL(f, dir), 'utf8');
+      if (!/ALTER TABLE/i.test(sql)) db.exec(sql);
     }
+    const cols = db.prepare("SELECT name FROM pragma_table_info('mandi_prices')").all().map((r) => r.name);
+    expect(cols).toEqual(expect.arrayContaining(['state_lgd', 'district_lgd']));
     const names = db
       .prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")
       .all()

@@ -74,6 +74,9 @@ const stateKeyOf = (name: string) =>
     .replace(/\s+/g, ' ')
     .trim();
 
+/** Our short state id (UP, HR…) for an LGD state name, if we have one. */
+export const stateIdOf = (lgdName: string): string | undefined => STATE_INFO[stateKeyOf(lgdName)]?.[0];
+
 /** A part holds whole districts and stops growing past this size (bytes, UTF-8): decoding ~1 MB costs ~5 ms of the free plan's 10 ms CPU. */
 export const PART_BYTES = 1_000_000;
 /** KV free tier: 25 MiB per value. */

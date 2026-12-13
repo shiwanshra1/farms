@@ -1,12 +1,14 @@
 import { SignJWT, exportJWK, generateKeyPair, type JWK } from 'jose';
 import { beforeAll, describe, expect, it } from 'vitest';
 import * as data from '@anvaddya/content';
-import { AGMARKNET_CURRENT, AGMARKNET_HISTORY, JWKS_CACHE_KEY } from '@anvaddya/server';
+import { AGMARKNET_CURRENT, JWKS_CACHE_KEY, monthMinus } from '@anvaddya/server';
 import type { Role } from '@anvaddya/shared';
 import { createApp } from '../src/app';
 import type { Env } from '../src/env';
 import { buildBundle, CONTENT_BUNDLE_KEY, type ContentFiles } from '../src/content/bundle';
-import { BACKFILL_KEY, istToday, runMandiImport } from '../src/jobs/mandiImport';
+import { istToday, MANDI_HISTORY_READY_KEY, runMandiImport } from '../src/jobs/mandiImport';
+import type { AgmarkDistrictMap } from '../src/mandi/districtMap';
+import { mergeMonths, SERIES_UPSERT } from '../src/mandi/series';
 
 const PROJECT = 'demo-anvaddya-test';
 
@@ -70,87 +72,151 @@ const dmy = (iso: string) => iso.split('-').reverse().join('/');
 const TODAY = istToday();
 const daysAgo = (n: number) => new Date(Date.parse(`${TODAY}T00:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10);
 
-/** data.gov.in stand-in: today's prices for Ballia and Karnal; Ballia wheat history. */
+const MAP: AgmarkDistrictMap = {
+  version: 'test',
+  map: { 'Uttar Pradesh|Ballia': ['9', '126'], 'Haryana|Karnal': ['6', '67'], 'Maharashtra|Nagpur': ['27', '484'] },
+  overrides: {},
+  content: { 'up-ballia': '126', 'hr-karnal': '67', 'mh-nagpur': '484' },
+  unmatched: [],
+};
+
+/**
+ * data.gov.in stand-in for dataset 1: 3 states × 3 pages of yesterday's prices (8,600 rows), plus
+ * 100 rows from a district the map does not know. Ballia wheat: markets Ballia and Rasda.
+ */
 function fakeDataGov() {
   const calls: URL[] = [];
+  const y = dmy(daysAgo(1));
+  const records: Record<string, unknown>[] = [
+    { state: 'Uttar Pradesh', district: 'Ballia', market: 'Ballia', commodity: 'Wheat', variety: 'Dara', arrival_date: y, min_price: 2700, max_price: 2900, modal_price: 2830 },
+    { state: 'Uttar Pradesh', district: 'Ballia', market: 'Ballia', commodity: 'Wheat', variety: 'Lokwan', arrival_date: y, min_price: 2750, max_price: 2950, modal_price: 2850 },
+    { state: 'Uttar Pradesh', district: 'Ballia', market: 'Rasda', commodity: 'Wheat', variety: 'Dara', arrival_date: y, min_price: 2600, max_price: 2700, modal_price: 2650 },
+  ];
+  const states = [['Uttar Pradesh', 'Ballia'], ['Haryana', 'Karnal'], ['Maharashtra', 'Nagpur']] as const;
+  for (const [si, [state, district]] of states.entries()) {
+    for (let i = 0; i < 2833; i++) {
+      records.push({ state, district, market: `${district} M${i % 7}`, commodity: 'Onion', variety: `V${si}-${i}`, arrival_date: y, min_price: 1000, max_price: 1400, modal_price: 1200 + (i % 5) * 10 });
+    }
+  }
+  for (let i = 0; i < 100; i++) {
+    records.push({ state: 'Bihar', district: 'Nowhere', market: 'Nowhere', commodity: 'Onion', variety: `X${i}`, arrival_date: y, min_price: 900, max_price: 1100, modal_price: 1000 });
+  }
   const impl = (async (input: RequestInfo | URL) => {
     const u = new URL(String(input));
     calls.push(u);
     expect(u.searchParams.get('api-key')).toBe('test-key');
-    const district = u.searchParams.get('filters[district]') ?? u.searchParams.get('filters[District]');
-    let records: Record<string, unknown>[] = [];
-    if (u.pathname.endsWith(AGMARKNET_CURRENT) && district === 'Ballia') {
-      records = [
-        { state: 'Uttar Pradesh', district: 'Ballia', market: 'Ballia', commodity: 'Wheat', variety: 'Dara', arrival_date: dmy(daysAgo(1)), min_price: 2700, max_price: 2900, modal_price: 2830 },
-        { state: 'Uttar Pradesh', district: 'Ballia', market: 'Ballia', commodity: 'Wheat', variety: 'Lokwan', arrival_date: dmy(daysAgo(1)), min_price: 2750, max_price: 2950, modal_price: 2850 },
-        { state: 'Uttar Pradesh', district: 'Ballia', market: 'Rasda', commodity: 'Wheat', variety: 'Dara', arrival_date: dmy(daysAgo(1)), min_price: 2600, max_price: 2700, modal_price: 2650 },
-        { state: 'Uttar Pradesh', district: 'Ballia', market: 'Ballia', commodity: 'Paddy(Common)', variety: 'Other', arrival_date: dmy(daysAgo(1)), min_price: 2450, max_price: 2450, modal_price: 2450 },
-      ];
-    } else if (u.pathname.endsWith(AGMARKNET_CURRENT) && district === 'Karnal') {
-      records = [{ state: 'Haryana', district: 'Karnal', market: 'Karnal', commodity: 'Wheat', variety: 'Other', arrival_date: dmy(daysAgo(1)), min_price: 2500, max_price: 2600, modal_price: 2550 }];
-    } else if (u.pathname.endsWith(AGMARKNET_HISTORY) && district === 'Ballia' && u.searchParams.get('filters[Commodity]') === 'Wheat') {
-      expect(u.searchParams.get('sort[Arrival_Date]')).toBe('desc');
-      // Newest first, every 10 days back 4 years (the job keeps 3 years and stops paging).
-      const offset = Number(u.searchParams.get('offset'));
-      const limit = Number(u.searchParams.get('limit'));
-      const all = Array.from({ length: 150 }, (_, i) => daysAgo(10 * i + 2));
-      records = all.slice(offset, offset + limit).map((d) => ({ State: 'Uttar Pradesh', District: 'Ballia', Market: 'Ballia', Commodity: 'Wheat', Variety: 'Dara', Arrival_Date: dmy(d), Min_Price: '2000', Max_Price: '2200', Modal_Price: String(2000 + Number(d.slice(0, 4)) - 2020) }));
-    }
-    return new Response(JSON.stringify({ status: 'ok', total: records.length, records }), { headers: { 'content-type': 'application/json' } });
+    expect(u.pathname.endsWith(AGMARKNET_CURRENT)).toBe(true);
+    const offset = Number(u.searchParams.get('offset'));
+    const limit = Number(u.searchParams.get('limit'));
+    const page = records.slice(offset, offset + limit);
+    return new Response(JSON.stringify({ status: 'ok', total: records.length, count: page.length, records: page }), { headers: { 'content-type': 'application/json' } });
   }) as typeof fetch;
-  return { impl, calls };
+  return { impl, calls, total: records.length };
 }
 
-describe('mandiImport', () => {
-  it("stores yesterday's prices for the launch districts, maps markets, and backfills history", async () => {
+async function fullRun(env: Env, impl: typeof fetch) {
+  let r = await runMandiImport(env, { start: true, fetchImpl: impl, map: MAP, pagesPerRun: 5 });
+  for (let i = 0; i < 20 && r && r.phase !== 'done'; i++) r = await runMandiImport(env, { fetchImpl: impl, map: MAP, pagesPerRun: 5 });
+  return r!;
+}
+
+const raw = (env: Env) => (env.DB as unknown as { raw: Sqlite }).raw;
+
+describe('mandiImport (UX 1.1 §8.1)', () => {
+  it('imports all India in slices: 9 pages resume across 2 invocations, ≤ 40 subrequests each', async () => {
     const env = await makeEnv();
     const dg = fakeDataGov();
-    const r = await runMandiImport(env, { fetchImpl: dg.impl, backfillPairs: 1 });
-    expect(r.failures).toEqual([]);
-    expect(r.districts).toBe(3); // Ballia, Karnal, Nagpur (Nagpur reported nothing)
-    expect(r.rows).toBe(5);
-    expect(r.backfilled).toEqual(['up-ballia|wheat']);
-    const db = (env.DB as unknown as { raw: Sqlite }).raw;
-    const y = db.prepare('SELECT COUNT(*) AS n FROM mandi_prices WHERE date = ?').get(daysAgo(1)) as { n: number };
-    expect(y.n).toBeGreaterThanOrEqual(5);
-    expect(db.prepare('SELECT market, district_id FROM mandi_map ORDER BY market').all()).toEqual([
-      { market: 'Ballia', district_id: 'up-ballia' },
-      { market: 'Karnal', district_id: 'hr-karnal' },
-      { market: 'Rasda', district_id: 'up-ballia' },
-    ]);
-    // History: about 3 years at one row per 10 days, nothing older.
-    const old = db.prepare("SELECT MIN(date) AS d, COUNT(*) AS n FROM mandi_prices WHERE variety = 'Dara' AND market = 'Ballia'").get() as { d: string; n: number };
-    expect(old.n).toBeGreaterThan(105);
-    expect(old.n).toBeLessThan(115);
-    expect(old.d >= daysAgo(3 * 366 + 31)).toBe(true);
-    expect(JSON.parse((await env.KV.get(BACKFILL_KEY)) ?? "[]")).toEqual(['up-ballia|wheat']);
-    const run = db.prepare("SELECT ok, notes FROM job_runs WHERE job = 'mandiImport'").get() as { ok: number; notes: string };
+    const r1 = await runMandiImport(env, { start: true, fetchImpl: dg.impl, map: MAP, pagesPerRun: 5 });
+    expect([r1!.phase, r1!.page, dg.calls.length]).toEqual(['import', 5, 5]);
+    const before = dg.calls.length;
+    const r2 = await runMandiImport(env, { fetchImpl: dg.impl, map: MAP, pagesPerRun: 5 });
+    expect([r2!.phase, r2!.page, dg.calls.length - before]).toEqual(['rollup', 9, 4]);
+    expect(dg.calls.length - before).toBeLessThanOrEqual(40);
+    expect(r2!.rows).toBe(dg.total);
+    // ≥ 95% of rows get an LGD district; the rest are listed.
+    expect(r2!.matchedPct).toBeGreaterThanOrEqual(95);
+    expect(r2!.unmatched).toEqual({ 'Bihar|Nowhere': 100 });
+    const n = raw(env).prepare('SELECT COUNT(*) AS n, COUNT(district_lgd) AS m FROM mandi_prices').get() as { n: number; m: number };
+    expect(n.m / n.n).toBeGreaterThanOrEqual(0.95);
+    // No cursor work left after done; without a cursor a continue is a no-op.
+    const done = await fullRun(env, dg.impl);
+    expect(done.phase).toBe('done');
+    expect(await runMandiImport(env, { fetchImpl: dg.impl, map: MAP })).toBeNull();
+    const run = raw(env).prepare("SELECT ok, notes FROM job_runs WHERE job = 'mandiImport'").get() as { ok: number; notes: string };
     expect(run.ok).toBe(1);
-    // The next run moves on to the next pair.
-    const r2 = await runMandiImport(env, { fetchImpl: dg.impl, backfillPairs: 1 });
-    expect(r2.backfilled).toEqual(['up-ballia|paddy']);
+    expect(JSON.parse(run.notes)).toMatchObject({ matchedPct: expect.any(Number), unmatched: { 'Bihar|Nowhere': 100 } });
+  });
+
+  it('rolls up into mandi_series (market and district level) and maps markets', async () => {
+    const env = await makeEnv();
+    await fullRun(env, fakeDataGov().impl);
+    const db = raw(env);
+    const month = daysAgo(1).slice(0, 7);
+    const ballia = db.prepare("SELECT months FROM mandi_series WHERE district_lgd = '126' AND market = 'Ballia' AND commodity = 'Wheat'").get() as { months: string };
+    // One day: median of the two varieties.
+    expect(JSON.parse(ballia.months)).toEqual([[month, 2840, 2840, 2840, 1]]);
+    const district = db.prepare("SELECT months FROM mandi_series WHERE district_lgd = '126' AND market = '' AND commodity = 'Wheat'").get() as { months: string };
+    expect(JSON.parse(district.months)).toEqual([[month, 2830, 2830, 2830, 1]]);
+    expect(db.prepare("SELECT market, district_lgd, state_lgd FROM mandi_markets WHERE market IN ('Ballia', 'Rasda') ORDER BY market").all()).toEqual([
+      { market: 'Ballia', district_lgd: '126', state_lgd: '9' },
+      { market: 'Rasda', district_lgd: '126', state_lgd: '9' },
+    ]);
+    expect(db.prepare("SELECT district_id FROM mandi_map WHERE market = 'Karnal M1'").get()).toEqual({ district_id: 'hr-karnal' });
+  });
+
+  it('the series upsert merges months: new months replace old ones, oldest first', async () => {
+    const env = await makeEnv();
+    const up = (months: unknown[]) => env.DB.prepare(SERIES_UPSERT).bind('126', 'Ballia', 'Wheat', JSON.stringify(months), '2026-12-14').run();
+    await up([['2026-10', 1, 1, 1, 1], ['2026-12', 5, 5, 5, 5]]);
+    await up([['2026-11', 2, 2, 2, 2], ['2026-12', 9, 9, 9, 9]]);
+    const row = raw(env).prepare('SELECT months FROM mandi_series').get() as { months: string };
+    expect(JSON.parse(row.months)).toEqual([
+      ['2026-10', 1, 1, 1, 1],
+      ['2026-11', 2, 2, 2, 2],
+      ['2026-12', 9, 9, 9, 9],
+    ]);
+    expect(mergeMonths([['2026-10', 1, 1, 1, 1]], [['2026-09', 3, 3, 3, 3]]).map((m) => m[0])).toEqual(['2026-09', '2026-10']);
+  });
+
+  it('prunes daily rows older than 120 days, only once history is in mandi_series', async () => {
+    const env = await makeEnv();
+    const db = raw(env);
+    const ins = db.prepare("INSERT INTO mandi_prices (date, state, district, market, commodity, variety, modal) VALUES (?, 'S', 'D', 'M', 'Wheat', '', 2000)");
+    for (const d of [daysAgo(400), daysAgo(121), daysAgo(119), daysAgo(5)]) ins.run(d);
+    const count = () => (db.prepare("SELECT COUNT(*) AS n FROM mandi_prices WHERE market = 'M'").get() as { n: number }).n;
+    await fullRun(env, fakeDataGov().impl);
+    expect(count()).toBe(4); // history not loaded yet: keep everything
+    await env.KV.put(MANDI_HISTORY_READY_KEY, '2026-12-14');
+    const r = await fullRun(env, fakeDataGov().impl);
+    expect(count()).toBe(2);
+    expect(r.pruned).toBe(2);
   });
 
   it('refuses without the key', async () => {
-    await expect(runMandiImport(await makeEnv({ DATA_GOV_IN_API_KEY: undefined }))).rejects.toThrow(/API key/);
+    await expect(runMandiImport(await makeEnv({ DATA_GOV_IN_API_KEY: undefined }), { start: true })).rejects.toThrow(/API key/);
   });
 });
 
 describe('GET /v1/mandi and /v1/mandi/trend', () => {
-  it('latest prices per market for a crop, and the 36-month trend', async () => {
+  it('latest prices per market by content id or LGD code, and the trend from daily rows + mandi_series', async () => {
     const env = await makeEnv();
-    await runMandiImport(env, { fetchImpl: fakeDataGov().impl, backfillPairs: 1 });
+    await fullRun(env, fakeDataGov().impl);
     const app = createApp();
     const auth = { headers: { authorization: `Bearer ${await token()}` } };
 
     expect((await app.request('/v1/mandi?district=up-ballia&commodity=wheat', {}, env)).status).toBe(401);
-    const res = await app.request('/v1/mandi?district=up-ballia&commodity=wheat', auth, env);
-    expect(res.status).toBe(200);
-    const body = (await res.json()) as { markets: { market: string; date: string; modal: number; min: number; max: number; varieties: number }[] };
-    expect(body.markets[0]).toEqual({ market: 'Ballia', date: daysAgo(1), min: 2700, max: 2950, modal: 2840, varieties: 2 });
-    expect(body.markets.map((m) => m.market)).toEqual(['Ballia', 'Rasda']);
+    for (const district of ['up-ballia', '126']) {
+      const res = await app.request(`/v1/mandi?district=${district}&commodity=wheat`, auth, env);
+      expect(res.status).toBe(200);
+      const body = (await res.json()) as { markets: { market: string; date: string; modal: number; min: number; max: number; varieties: number }[] };
+      expect(body.markets[0]).toEqual({ market: 'Ballia', date: daysAgo(1), min: 2700, max: 2950, modal: 2840, varieties: 2 });
+      expect(body.markets.map((m) => m.market)).toEqual(['Ballia', 'Rasda']);
+    }
     expect((await app.request('/v1/mandi?district=up-ballia&commodity=nope', auth, env)).status).toBe(400);
 
+    // 3 years of monthly history in mandi_series (as the backfill leaves it).
+    const months = Array.from({ length: 40 }, (_, i) => monthMinus(TODAY, i + 1)).reverse().map((m) => [m, 2000, 1900, 2100, 20]);
+    await env.DB.prepare(SERIES_UPSERT).bind('126', 'Ballia', 'Wheat', JSON.stringify(months), TODAY).run();
     const t = await app.request('/v1/mandi/trend?market=Ballia&commodity=wheat', auth, env);
     expect(t.status).toBe(200);
     const trend = (await t.json()) as { series: { month: string }[]; expected: { years: number } | null };
