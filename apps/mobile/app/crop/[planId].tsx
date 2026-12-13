@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { fallbackChain } from '@anvaddya/i18n';
 import { formatINR } from '@anvaddya/shared';
 import { useT } from '@/i18n/context';
-import { AppText, Badge, BigButton, Card, Skeleton, SkyScene, StatTile } from '@/components';
+import { AppText, Badge, BigButton, Card, ExploreLink, Skeleton, SkyScene, StatTile } from '@/components';
 import { localName } from '@/features/farm/farm';
 import { PlantView } from '@/features/crops/PlantView';
 import { TaskCard } from '@/features/crops/TaskCard';
@@ -15,6 +15,8 @@ import { loadPlotCached, type SavedPlot } from '@/features/plots/api';
 import { PlotMap } from '@/features/plots/PlotMap';
 import { cardSky } from '@/features/today/carousel';
 import { istToday } from '@/features/plan/plan';
+import { useHome } from '@/features/today/api';
+import { SuggestionCard } from '@/features/suggest/SuggestionCard';
 
 const DAY_MS = 86_400_000;
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / DAY_MS);
@@ -30,6 +32,8 @@ export default function CropDetailScreen() {
   const { planId } = useLocalSearchParams<{ planId: string }>();
   const { data, failed, reload, markDone, saving, problem } = useCrop(planId);
   const [plot, setPlot] = useState<SavedPlot | null>(null);
+  // Earnings and suggestions come with the home doc (same listener as Today; no extra read).
+  const { home } = useHome(data?.farmerId ?? null);
 
   useFocusEffect(
     useCallback(() => {
@@ -81,6 +85,11 @@ export default function CropDetailScreen() {
   const area = data.plan.areaAcres;
   const yields = yieldRange(data.variant, area);
   const cost = data.variant.costPerAcreRs > 0 ? formatINR(Math.round(data.variant.costPerAcreRs * area)) : null;
+  const homeCrop = home?.crops.find((c) => c.planId === data.plan.id);
+  const earnings = homeCrop?.earnings;
+  const earningsLine = earnings ? t('projection.cardLine', { low: formatINR(earnings.lowRs).replace('₹', ''), high: formatINR(earnings.highRs).replace('₹', '') }) : '';
+  const mySuggestions = (home?.suggestions ?? []).filter((x) => x.planId === data.plan.id);
+  const names = { crop: (id: string) => (id === data.plan.cropId ? data.cropName : id), scheme: (id: string) => id };
   const next = tasks[0];
   const nextWhen = next ? (next.due <= today ? t('ui.dueToday') : t('ui.inDays', { count: daysBetween(today, next.due) })) : '';
   const speak = [
@@ -185,7 +194,7 @@ export default function CropDetailScreen() {
         )}
         <BigButton testID="crop-care" label={t('crop.carePlan')} icon="clipboard-list-outline" onPress={() => router.push({ pathname: '/crop/care', params: { planId: data.plan.id } })} />
 
-        <Card testID="crop-money" title={t('crop.projectionTitle')} speak={[cost ? t('crop.projectionCost', { cost }) : '', t('crop.projectionSoon')].filter(Boolean).join('. ')}>
+        <Card testID="crop-money" title={t('crop.projectionTitle')} speak={[cost ? t('crop.projectionCost', { cost }) : '', earningsLine].filter(Boolean).join('. ')}>
           {cost ? (
             <View className="flex-row flex-wrap items-center gap-2">
               <AppText weight="medium" testID="crop-money-cost">
@@ -194,8 +203,22 @@ export default function CropDetailScreen() {
               <Badge tone="weather" icon="information-outline" label={t('ui.estimate')} />
             </View>
           ) : null}
-          <AppText tone="muted">{t('crop.projectionSoon')}</AppText>
+          {earningsLine ? (
+            <AppText weight="medium" testID="crop-money-earnings">
+              {earningsLine}
+            </AppText>
+          ) : null}
+          <ExploreLink
+            testID="crop-money-open"
+            label={t('projection.open')}
+            onPress={() => router.push({ pathname: '/projection/[planId]', params: { planId: data.plan.id, crop: data.cropName } })}
+          />
         </Card>
+
+        {mySuggestions.length ? <AppText variant="title">{t('projection.suggestionsTitle')}</AppText> : null}
+        {mySuggestions.map((x) => (
+          <SuggestionCard key={x.id} s={x} names={names} testID={`crop-suggestion-${x.kind}`} />
+        ))}
 
         <View className="flex-row flex-wrap gap-2">
           {(['logAction', 'logProblem', 'logHarvest'] as const).map((k) => (

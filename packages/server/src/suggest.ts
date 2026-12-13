@@ -172,7 +172,7 @@ export function buildSuggestions(i: SuggestInput): Suggestion[] {
     }
     if (c.needsWater) all.push(make('irrigate', 'water', { crop: c.cropId }, addDays(today, 3), { planId: c.planId, route: `/crop/${c.planId}`, daysLeft: 2 }));
     const left = c.durationDays - c.day;
-    if (left >= 0 && left <= NEXT_CROP_DAYS) all.push(make('next_crop', 'next', { crop: c.cropId, days: left }, addDays(today, left), { planId: c.planId, route: '/plan', daysLeft: left }));
+    if (left >= 0 && left <= NEXT_CROP_DAYS) all.push(make('next_crop', 'next', { crop: c.cropId, days: left }, addDays(today, left), { planId: c.planId, route: '/farm', daysLeft: left }));
   }
 
   const risk = i.risks.filter((r) => r.to >= today && days(today, r.from) <= RISK_DAYS).sort((a, b) => b.severity - a.severity || a.from.localeCompare(b.from))[0];
@@ -188,7 +188,7 @@ export function buildSuggestions(i: SuggestInput): Suggestion[] {
     }
   }
   if (!i.profile.hasVillage) all.push(make('complete_profile', 'village', {}, addDays(today, 7), { route: '/profile-edit' }));
-  if (!i.crops.length) all.push(make('add_crop', 'crop', {}, addDays(today, 7), { route: '/plan' }));
+  if (!i.crops.length) all.push(make('add_crop', 'crop', {}, addDays(today, 7), { route: '/farm' }));
 
   return rank(all);
 }

@@ -13,7 +13,7 @@ const en: Pack = {
   price_rising: { title: '{{crop}} prices may rise', body: '{{crop}} prices here usually rise by {{month}} (+{{pct}}%).', action: 'See prices' },
   hold: { title: 'Store your {{crop}} if you can', body: 'Store {{crop}} till {{month}} if you can: likely ₹{{gain}}/qtl more.', action: 'See prices' },
   sell_now: { title: 'Good day to sell {{crop}}', body: '{{crop}} is high today at ₹{{price}}/qtl. Prices may fall soon.', action: 'See prices' },
-  task_due: { title: '{{task}} for {{crop}} {{when}}', body: 'Your {{crop}} needs {{task}} {{when}}. Mark it done when finished.', action: 'Open crop' },
+  task_due: { title: '{{crop}}: {{task}} {{when}}', body: 'Your {{crop}} needs {{task}} {{when}}. Mark it done when finished.', action: 'Open crop' },
   weather_prep: { title: 'Get ready: {{threat}}', body: '{{threat}} expected {{from}} to {{to}}. See what to do now.', action: 'See weather' },
   irrigate: { title: 'Irrigate {{crop}} this week', body: 'Soil is dry in your area. Irrigate {{crop}} this week.', action: 'Open crop' },
   next_crop: { title: 'Plan your next crop', body: '{{crop}} ends in {{days}} days. Ask us which crop fits your field next.', action: 'Plan next crop' },

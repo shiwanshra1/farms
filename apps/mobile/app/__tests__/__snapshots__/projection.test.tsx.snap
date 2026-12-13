@@ -1,0 +1,231 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`H03 shows the API numbers as ranges, with the estimate chip, MSP, best time to sell and cost sources 1`] = `
+<View
+  className="flex-row flex-wrap gap-2"
+  testID="projection-numbers"
+>
+  <View
+    className="w-[48%]"
+  >
+    <View
+      accessibilityLabel="Investment, ₹28,000"
+      accessible={true}
+      className="flex-1 gap-1 rounded-card border border-border bg-surface p-3"
+      testID="projection-investment"
+    >
+      <Text
+        className="text-caption text-ink-muted "
+        style={
+          [
+            {
+              "fontFamily": "NotoSans",
+            },
+            undefined,
+          ]
+        }
+      >
+        Investment
+      </Text>
+      <Text
+        className="text-title text-ink "
+        style={
+          [
+            {
+              "fontFamily": "NotoSans-Bold",
+            },
+            undefined,
+          ]
+        }
+      >
+        ₹28,000
+      </Text>
+    </View>
+  </View>
+  <View
+    className="w-[48%]"
+  >
+    <View
+      accessibilityLabel="Expected output, 28.8–41.4 quintal"
+      accessible={true}
+      className="flex-1 gap-1 rounded-card border border-border bg-surface p-3"
+      testID="projection-output"
+    >
+      <Text
+        className="text-caption text-ink-muted "
+        style={
+          [
+            {
+              "fontFamily": "NotoSans",
+            },
+            undefined,
+          ]
+        }
+      >
+        Expected output
+      </Text>
+      <Text
+        className="text-title text-ink "
+        style={
+          [
+            {
+              "fontFamily": "NotoSans-Bold",
+            },
+            undefined,
+          ]
+        }
+      >
+        28.8–41.4 quintal
+      </Text>
+    </View>
+  </View>
+  <View
+    className="w-[48%]"
+  >
+    <View
+      accessibilityLabel="Expected income, ₹60,480 – ₹1,03,500"
+      accessible={true}
+      className="flex-1 gap-1 rounded-card border border-border bg-surface p-3"
+      testID="projection-income"
+    >
+      <Text
+        className="text-caption text-ink-muted "
+        style={
+          [
+            {
+              "fontFamily": "NotoSans",
+            },
+            undefined,
+          ]
+        }
+      >
+        Expected income
+      </Text>
+      <Text
+        className="text-title text-ink "
+        style={
+          [
+            {
+              "fontFamily": "NotoSans-Bold",
+            },
+            undefined,
+          ]
+        }
+      >
+        ₹60,480 – ₹1,03,500
+      </Text>
+    </View>
+  </View>
+  <View
+    className="w-[48%]"
+  >
+    <View
+      accessibilityLabel="Expected profit, ₹32,480 – ₹75,500"
+      accessible={true}
+      className="flex-1 gap-1 rounded-card border border-border bg-surface p-3"
+      testID="projection-profit"
+    >
+      <Text
+        className="text-caption text-ink-muted "
+        style={
+          [
+            {
+              "fontFamily": "NotoSans",
+            },
+            undefined,
+          ]
+        }
+      >
+        Expected profit
+      </Text>
+      <Text
+        className="text-title text-ink "
+        style={
+          [
+            {
+              "fontFamily": "NotoSans-Bold",
+            },
+            undefined,
+          ]
+        }
+      >
+        ₹32,480 – ₹75,500
+      </Text>
+    </View>
+  </View>
+  <View
+    className="w-[48%]"
+  >
+    <View
+      accessibilityLabel="Break-even price, ₹778 per quintal"
+      accessible={true}
+      className="flex-1 gap-1 rounded-card border border-border bg-surface p-3"
+      testID="projection-break-even"
+    >
+      <Text
+        className="text-caption text-ink-muted "
+        style={
+          [
+            {
+              "fontFamily": "NotoSans",
+            },
+            undefined,
+          ]
+        }
+      >
+        Break-even price
+      </Text>
+      <Text
+        className="text-title text-ink "
+        style={
+          [
+            {
+              "fontFamily": "NotoSans-Bold",
+            },
+            undefined,
+          ]
+        }
+      >
+        ₹778 per quintal
+      </Text>
+    </View>
+  </View>
+  <View
+    className="w-[48%]"
+  >
+    <View
+      accessibilityLabel="MSP, ₹2,425 per quintal"
+      accessible={true}
+      className="flex-1 gap-1 rounded-card border border-border bg-surface p-3"
+      testID="projection-msp"
+    >
+      <Text
+        className="text-caption text-ink-muted "
+        style={
+          [
+            {
+              "fontFamily": "NotoSans",
+            },
+            undefined,
+          ]
+        }
+      >
+        MSP
+      </Text>
+      <Text
+        className="text-title text-ink "
+        style={
+          [
+            {
+              "fontFamily": "NotoSans-Bold",
+            },
+            undefined,
+          ]
+        }
+      >
+        ₹2,425 per quintal
+      </Text>
+    </View>
+  </View>
+</View>
+`;

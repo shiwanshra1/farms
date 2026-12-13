@@ -51,6 +51,12 @@ jest.mock('@/features/today/api', () => {
     topAlert: { alertId: 'ev1', kind: 'risk', threat: 'heavy_rain', title: { en: 'Heavy rain', hi: 'भारी बारिश' }, body: { en: 'From day 3. Clear the drains.', hi: 'नालियाँ साफ़ करें।' } },
     crops: [{ planId: 'cp1', plotId: 'p1', cropId: 'wheat', day: 34, totalDays: 120, stageKey: 'vegetative' }],
     priceNudge: { cropId: 'wheat', mandi: 'Ballia', priceRsPerQtl: 2600, changePct: 4 },
+    suggestions: [
+      { id: 'weather_prep::ev1', kind: 'weather_prep', priority: 90, titleKey: 'suggest.weather_prep.title', bodyKey: 'suggest.weather_prep.body', params: { threat: 'heavy_rain', from: '2026-12-16', to: '2026-12-17' }, action: { route: '/weather', label: 'suggest.weather_prep.action' }, expiresOn: '2026-12-17' },
+      { id: 'task_due:cp1:t1', kind: 'task_due', priority: 80, planId: 'cp1', titleKey: 'suggest.task_due.title', bodyKey: 'suggest.task_due.body', params: { crop: 'wheat', task: 'spray', when: 'tomorrow' }, action: { route: '/crop/cp1', label: 'suggest.task_due.action' }, expiresOn: '2026-12-15' },
+      { id: 'insurance_deadline::pmfby', kind: 'insurance_deadline', priority: 70, titleKey: 'suggest.insurance_deadline.title', bodyKey: 'suggest.insurance_deadline.body', params: { scheme: 'pmfby', date: '2026-12-31' }, action: { route: '/insurance', label: 'suggest.insurance_deadline.action' }, expiresOn: '2026-12-31' },
+      { id: 'complete_profile::village', kind: 'complete_profile', priority: 30, titleKey: 'suggest.complete_profile.title', bodyKey: 'suggest.complete_profile.body', params: {}, action: { route: '/profile-edit', label: 'suggest.complete_profile.action' }, expiresOn: '2026-12-21' },
+    ],
     bundleVersion: 'v1',
     builtAt: new Date(),
   };
@@ -125,4 +131,19 @@ it('U1 release build: no developer entry on Today; dev build shows it', async ()
   mockDevTools.mockReturnValue(true);
   await wrap(<TodayScreen />);
   expect(await screen.findByTestId('today-dev')).toBeTruthy();
+});
+
+it('U8 Home shows the top 3 suggestions in words, each opening its screen', async () => {
+  await wrap(<TodayScreen />);
+  const strip = await screen.findByTestId('today-suggestions');
+  expect(strip).toHaveTextContent(/Suggestions for you/);
+  expect(screen.getByTestId('today-suggestion-weather_prep')).toHaveTextContent(/Get ready: Heavy rain/);
+  expect(screen.getByTestId('today-suggestion-weather_prep')).toHaveTextContent(/16 December to 17 December/);
+  expect(screen.getByTestId('today-suggestion-task_due')).toHaveTextContent(/Wheat: spraying tomorrow/);
+  expect(screen.getByTestId('today-suggestion-insurance_deadline')).toHaveTextContent(/closes on 31 December/);
+  expect(screen.queryByTestId('today-suggestion-complete_profile')).toBeNull();
+  for (const [kind, route] of [['weather_prep', '/weather'], ['task_due', '/crop/cp1'], ['insurance_deadline', '/insurance']] as const) {
+    await fireEvent.press(screen.getByTestId(`today-suggestion-${kind}-action`));
+    expect(router.push).toHaveBeenCalledWith(route);
+  }
 });
