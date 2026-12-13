@@ -24,6 +24,15 @@ export interface Env {
   MET_USER_AGENT?: string;
   /** 'true' once Meta approves the alert templates; until then alerts go to the team's call list. */
   WHATSAPP_TEMPLATES_ENABLED?: string;
+  /** Secret: Meta app secret; checks X-Hub-Signature-256 on the webhook (B12). */
+  WHATSAPP_APP_SECRET?: string;
+  /** Secret: token Meta echoes when subscribing the webhook. */
+  WHATSAPP_VERIFY_TOKEN?: string;
+  /** Secret: Cloud API access token for replies and templates. */
+  WHATSAPP_TOKEN?: string;
+  WHATSAPP_PHONE_NUMBER_ID?: string;
+  /** The business number farmers message ("LOGIN 1234"), E.164. */
+  WHATSAPP_BUSINESS_NUMBER?: string;
   /** Comma-separated console origins for CORS. */
   ALLOWED_ORIGINS?: string;
   /** Local development only (`.dev.vars`): loopback host:port of the emulators. */

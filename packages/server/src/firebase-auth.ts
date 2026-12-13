@@ -38,6 +38,17 @@ export async function createCustomToken(
     .sign(key);
 }
 
+/**
+ * The Auth emulator accepts unsigned custom tokens (alg "none"); used only when no service
+ * account is configured and the emulator host is set (local dev and tests).
+ */
+export function unsignedCustomToken(projectId: string, uid: string, claims?: Partial<AuthClaims>): string {
+  const b64 = (o: unknown) => btoa(JSON.stringify(o)).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
+  const now = Math.floor(Date.now() / 1000);
+  const body = { aud: IDENTITY_TOOLKIT_AUD, iat: now, exp: now + 3600, iss: `firebase-auth-emulator@${projectId}.iam.gserviceaccount.com`, sub: `firebase-auth-emulator@${projectId}.iam.gserviceaccount.com`, uid, ...(claims ? { claims } : {}) };
+  return `${b64({ alg: 'none', typ: 'JWT' })}.${b64(body)}.`;
+}
+
 export interface VerifiedUser extends JWTPayload {
   uid: string;
   role?: AuthClaims['role'];
