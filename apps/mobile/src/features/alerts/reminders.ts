@@ -32,12 +32,12 @@ export function fireAtIST(date: string, hour = REMINDER_HOUR_IST): Date {
 }
 
 /** Undone tasks whose 07:00 IST is still ahead, soonest first, capped at 30. */
-export function taskReminders(crops: ReminderCrop[], now: Date, today: string): Reminder[] {
+export function taskReminders(crops: ReminderCrop[], now: Date, today: string, hour: number = REMINDER_HOUR_IST): Reminder[] {
   const out: Reminder[] = [];
   for (const c of crops) {
     for (const s of computeTasks({ sowDate: c.sowDate, tasks: c.template.tasks, doneTaskKeys: c.done, from: today, to: addDays(today, LOOKAHEAD_DAYS) })) {
       if (s.done) continue;
-      const fireAt = fireAtIST(s.due);
+      const fireAt = fireAtIST(s.due, hour);
       if (fireAt.getTime() <= now.getTime()) continue;
       out.push({ id: `task:${c.planId}:${s.task.id}`, planId: c.planId, taskId: s.task.id, due: s.due, fireAt, cropName: c.cropName, task: s.task });
     }

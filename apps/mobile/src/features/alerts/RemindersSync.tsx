@@ -1,3 +1,4 @@
+import { loadSettings } from '@/features/settings/settings';
 import { useCallback, useEffect, useRef } from 'react';
 import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
@@ -24,7 +25,6 @@ function openRisk(d: PushData | undefined): void {
 export function requestReminderSync(): void {
   void runner?.().catch(() => undefined);
 }
-
 
 /**
  * Keeps the phone's 07:00 task reminders in step with the running crops (TRD §11) and opens the
@@ -54,10 +54,16 @@ export function RemindersSync() {
       const { bundle } = await loadContent();
       const crops = await loadReminderCrops(farmerId, bundle, lang);
       const chain = fallbackChain(lang);
-      await syncTaskReminders(taskReminders(crops, new Date(), istToday()), (r) => ({
-        title: t('alerts.notifyTitle', { crop: r.cropName, task: localName(r.task.title, chain) }),
-        body: t('alerts.notifyBody'),
-      }));
+      await syncTaskReminders(
+        taskReminders(crops, new Date(), istToday(), (await loadSettings()).reminderHour),
+        (r) => ({
+          title: t('alerts.notifyTitle', {
+            crop: r.cropName,
+            task: localName(r.task.title, chain),
+          }),
+          body: t('alerts.notifyBody'),
+        }),
+      );
     } finally {
       busy.current = false;
     }
@@ -82,7 +88,8 @@ export function RemindersSync() {
     const open = (r: Notifications.NotificationResponse | null) => {
       const planId = planOf(r);
       if (planId) router.push({ pathname: '/crop/[planId]', params: { planId } });
-      else if ((r?.notification.request.content.data as PushData | undefined)?.kind === 'risk') openRisk(r?.notification.request.content.data as PushData);
+      else if ((r?.notification.request.content.data as PushData | undefined)?.kind === 'risk')
+        openRisk(r?.notification.request.content.data as PushData);
     };
     void Notifications.getLastNotificationResponseAsync().then(open);
     const sub = Notifications.addNotificationResponseReceivedListener(open);

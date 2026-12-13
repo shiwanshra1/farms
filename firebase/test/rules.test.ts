@@ -576,3 +576,25 @@ describe('cropPlans: my actual costs (U9)', () => {
     await assertFails(db('otherFarmer').doc('farmers/f1/cropPlans/c1').update({ costs: { seed: 1 }, updatedAt: AT }));
   });
 });
+
+describe('farmers: farm records (U10, D7)', () => {
+  const upd = (patch: Doc) => db('farmer').doc('farmers/f1').update({ ...patch, updatedAt: AT });
+  it('the farmer saves Kisan ID, UPI, KCC, PM-KISAN and a nominee', async () => {
+    await assertSucceeds(upd({ kisanId: 'UP-1234-5678', upiId: 'ramesh.k@okaxis', kccHolder: true, pmKisan: false, nomineeName: 'Sita', nomineePhone: '+919800000009' }));
+  });
+  it.each([
+    ['a UPI ID without a bank', { upiId: 'ramesh' }],
+    ['a UPI ID with spaces', { upiId: 'ram esh@okaxis' }],
+    ['a short Kisan ID', { kisanId: 'K1' }],
+    ['a Kisan ID with symbols', { kisanId: 'KID#1234' }],
+    ['KCC as text', { kccHolder: 'yes' }],
+    ['a bad nominee phone', { nomineePhone: '98000' }],
+    ['a bank account number', { bankAccount: '123456789012' }],
+  ])('rejects %s', async (_label, patch) => {
+    await assertFails(upd(patch));
+  });
+  it('a land record number on a plot, at most 60 characters', async () => {
+    await assertSucceeds(db('farmer').doc('farmers/f1/plots/p1').update({ landRecordNo: 'Khasra 77/2', updatedAt: AT }));
+    await assertFails(db('farmer').doc('farmers/f1/plots/p1').update({ landRecordNo: 'x'.repeat(61), updatedAt: AT }));
+  });
+});

@@ -1,3 +1,4 @@
+import { useSettings } from '@/features/settings/settings';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import { tapTarget } from '@/theme';
@@ -14,9 +15,14 @@ export interface CardProps {
 
 /** Rounded surface with one idea on it and a speaker in the corner. */
 export function Card({ title, speak, children, testID }: CardProps) {
-  const spoken = speak ?? title;
+  // "Voice read-out" off in App settings hides the speakers.
+  const { settings } = useSettings();
+  const spoken = settings.voice ? (speak ?? title) : undefined;
   return (
-    <View testID={testID} className="gap-3 rounded-card border border-border bg-surface p-4 shadow-card">
+    <View
+      testID={testID}
+      className="gap-3 rounded-card border border-border bg-surface p-4 shadow-card"
+    >
       {(title || spoken) && (
         <View className="flex-row items-start gap-3">
           <View className="flex-1 justify-center" style={{ minHeight: tapTarget }}>
@@ -26,7 +32,9 @@ export function Card({ title, speak, children, testID }: CardProps) {
               </AppText>
             ) : null}
           </View>
-          {spoken ? <SpeakerButton text={spoken} testID={testID ? `${testID}-speak` : undefined} /> : null}
+          {spoken ? (
+            <SpeakerButton text={spoken} testID={testID ? `${testID}-speak` : undefined} />
+          ) : null}
         </View>
       )}
       {children}

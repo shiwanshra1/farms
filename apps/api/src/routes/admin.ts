@@ -9,6 +9,7 @@ import { validateJson } from '../lib/validate';
 import { audit } from '../lib/audit';
 import { requireAdmin, requireAuth, requireStaff } from '../middleware/auth';
 import { z } from 'zod';
+import { eraseFarmer, exportFarmer } from '../privacy/farmerData';
 
 /**
  * POST /v1/admin/staff/:uid/role (TRD §6.4): sets role + zones claims and mirrors them in
@@ -77,4 +78,32 @@ admin.post('/audit', requireAuth, requireStaff, validateJson(auditReq), async (c
   const body = c.get('body');
   await audit(c.env, c.get('user').uid, `console_${body.action}`, body.target, body.meta ?? {});
   return c.json({ ok: true }, 201);
+});
+
+const farmerIdParam = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
+
+/**
+ * GET /v1/admin/privacy/:farmerId/export (PRD §6.6 access, C23): everything we hold about one
+ * farmer as JSON. Admin only; 1 audit row (ids only). Reads: 1 + subcollection sizes + requests.
+ */
+admin.get('/privacy/:farmerId/export', requireAuth, requireAdmin, async (c) => {
+  const farmerId = farmerIdParam.safeParse(c.req.param('farmerId'));
+  if (!farmerId.success) throw new ApiError(400, 'bad_farmer', 'Unknown farmer id.');
+  const data = await exportFarmer(firestore(c.env), farmerId.data);
+  if (!data.farmer) throw new ApiError(404, 'farmer_not_found', 'No such farmer.');
+  await audit(c.env, c.get('user').uid, 'privacy_export', farmerId.data);
+  return c.json(data);
+});
+
+/**
+ * POST /v1/admin/privacy/:farmerId/erase (PRD §6.6 erasure, C23): deletes the farmer's data and
+ * login. Needs `{ "confirm": "<farmerId>" }` so it is never a slip. 1 audit row with counts only.
+ */
+admin.post('/privacy/:farmerId/erase', requireAuth, requireAdmin, validateJson(z.object({ confirm: z.string() })), async (c) => {
+  const farmerId = farmerIdParam.safeParse(c.req.param('farmerId'));
+  if (!farmerId.success) throw new ApiError(400, 'bad_farmer', 'Unknown farmer id.');
+  if (c.get('body').confirm !== farmerId.data) throw new ApiError(400, 'confirm_mismatch', 'Type the farmer id to confirm.');
+  const counts = await eraseFarmer(firestore(c.env), firebaseConfig(c.env), farmerId.data);
+  await audit(c.env, c.get('user').uid, 'privacy_erase', farmerId.data, counts);
+  return c.json({ farmerId: farmerId.data, deleted: counts });
 });

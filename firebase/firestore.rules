@@ -72,6 +72,16 @@ service cloud.firestore {
         && (!('roadAccess' in r.land) || r.land.roadAccess is bool)
         && (!('docsReady' in r.land) || r.land.docsReady in ['yes', 'no', 'not_sure']));
     }
+    // UX 1.1 (U10, decision D7): optional farm records on farmers/{id}. No bank account numbers.
+    function validFarmRecords(f) {
+      return (!('kisanId' in f) || (f.kisanId is string && f.kisanId.matches('^[A-Za-z0-9-]{4,32}$')))
+        && (!('upiId' in f) || (f.upiId is string && f.upiId.size() <= 330 && f.upiId.matches('^[A-Za-z0-9_.-]{2,256}@[A-Za-z]{2,64}$')))
+        && (!('kccHolder' in f) || f.kccHolder is bool)
+        && (!('pmKisan' in f) || f.pmKisan is bool)
+        && (!('nomineeName' in f) || (f.nomineeName is string && f.nomineeName.size() <= 80))
+        && (!('nomineePhone' in f) || isE164(f.nomineePhone))
+        && !('bankAccount' in f) && !('accountNumber' in f);
+    }
     // UX 1.1 (U9): the farmer's own costs for a crop, per item, whole rupees.
     function validCosts(p) {
       return !('costs' in p) || (
@@ -109,6 +119,7 @@ service cloud.firestore {
       allow update: if hasMeta()
         && incoming().isAdultConfirmed == true
         && unchanged(['farmerId', 'createdBy', 'createdAt'])
+        && validFarmRecords(incoming())
         && (
           (isFarmer(fid) && unchanged(['zoneId', 'authUid']))
           || (inMyZone(existing().get('zoneId', null))
@@ -125,7 +136,9 @@ service cloud.firestore {
       match /plots/{plotId} {
         allow read: if canUseFarm();
         allow create, update: if canUseFarm() && hasMeta() && zoneMatchesFarmer()
-          && incoming().areaAcres is number && incoming().areaAcres > 0;
+          && incoming().areaAcres is number && incoming().areaAcres > 0
+          && (!('landRecordNo' in incoming()) || (incoming().landRecordNo is string
+            && incoming().landRecordNo.size() >= 1 && incoming().landRecordNo.size() <= 60));
         allow delete: if false;
       }
 
