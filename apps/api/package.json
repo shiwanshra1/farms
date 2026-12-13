@@ -17,7 +17,8 @@
     "datagov:probe": "tsx scripts/datagov-probe.ts",
     "places:build": "tsx scripts/places-build.ts",
     "mandi:district-map": "tsx scripts/mandi-district-map.ts",
-    "mandi:backfill": "tsx scripts/mandi-backfill.ts"
+    "mandi:backfill": "tsx scripts/mandi-backfill.ts",
+    "forecast:backtest": "tsx scripts/forecast-backtest.mjs"
   },
   "dependencies": {
     "@anvaddya/i18n": "workspace:*",

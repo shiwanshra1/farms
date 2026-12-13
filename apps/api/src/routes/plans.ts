@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { recommend, sendPush, type VerifiedUser } from '@anvaddya/server';
+import { CROP_COMMODITIES, cropProjection, recommend, sendPush, type VerifiedUser } from '@anvaddya/server';
 import {
   SCHEMA_VERSION,
   col,
@@ -9,6 +9,10 @@ import {
   localDate,
   path,
   historyEntry,
+  cropPlan as cropPlanSchema,
+  lgdCode,
+  projectionRes,
+  type ProjectionRes,
   plot as plotSchema,
   type Farmer,
   type Recommendation,
@@ -23,6 +27,9 @@ import { requireAuth, requireRole, requireStaff } from '../middleware/auth';
 import { CONTENT_BUNDLE_KEY, fullBundle, type FullBundle } from '../content/bundle';
 import { audit } from '../lib/audit';
 import { pushText } from '../i18n/push';
+import { AGMARK_DISTRICTS } from '../mandi/districtMap';
+import { cachedForecast, monthlySeries, sameMonthMedian } from '../mandi/forecastData';
+import { latestMsp } from '../content/bundle';
 
 /**
  * Plan routes (B5, TRD §9). PROPOSED for packages/shared/src/api.ts (founder-gated): the request
@@ -126,6 +133,56 @@ export const plans = new Hono<AppEnv>()
     };
     const id = await fs.add(col.recommendations, { ...doc, createdAt: now, updatedAt: now });
     return c.json({ id, status: 'draft', engineVersion: out.engineVersion } satisfies PlanRes, 201);
+  })
+
+  /**
+   * GET /v1/plans/:planId/projection (UX 1.1 §10): growth, cost, yield, price at harvest, income and
+   * profit ranges for one crop plan. Farmers: their own; staff: `?farmerId=` in their zone.
+   * Cost: 2 Firestore reads, 1 KV read (bundle), the forecast's KV/D1 reads (cached for the day).
+   */
+  .get('/:planId/projection', requireAuth, async (c) => {
+    const user = c.get('user');
+    const farmerId = user.role === 'farmer' ? user.farmerId : c.req.query('farmerId');
+    if (!farmerId || !idSchema.safeParse(farmerId).success) throw new ApiError(400, 'invalid_query', 'farmerId: required for staff.');
+    const planId = c.req.param('planId');
+    if (!idSchema.safeParse(planId).success) throw new ApiError(400, 'invalid_query', 'Check the plan id.');
+    const fs = firestore(c.env);
+    const farmer = (await fs.get<Farmer>(path.farmer(farmerId)))?.data;
+    if (!farmer) throw new ApiError(404, 'farmer_not_found', 'No such farmer.');
+    if (!mayActFor(user, farmerId, farmer.zoneId)) throw new ApiError(403, 'forbidden', 'You do not have access to this.');
+    const planRaw = (await fs.get(path.cropPlan(farmerId, planId)))?.data;
+    const plan = cropPlanSchema.pick({ cropId: true, variantId: true, sowDate: true, areaAcres: true, costs: true }).safeParse(planRaw);
+    if (!plan.success) throw new ApiError(404, 'not_found', 'No such crop plan.');
+
+    const bundle = await loadBundle(c.env);
+    const variant = bundle.variants.find((v) => v.id === plan.data.variantId);
+    if (!variant) throw new ApiError(409, 'variant_unknown', 'This crop is not in the current content.');
+    const districtLgd = lgdCode.safeParse(farmer.districtId).success ? farmer.districtId : AGMARK_DISTRICTS.content[farmer.districtId];
+    const commodities = CROP_COMMODITIES[plan.data.cropId] ?? [];
+    const today = istToday();
+    const fc = districtLgd && commodities.length ? (await cachedForecast(c.env, { district: districtLgd, commodity: plan.data.cropId, granularity: 'month' }, commodities, today)).forecast : null;
+    const sowEnd = new Date(Date.parse(`${plan.data.sowDate}T00:00:00Z`) + (variant.durationDays - 7) * 86_400_000).toISOString().slice(0, 7);
+    const sameMonth =
+      districtLgd && commodities.length && !fc?.points.some((p) => p.period === sowEnd)
+        ? sameMonthMedian((await monthlySeries(c.env, districtLgd, undefined, commodities)).points, sowEnd)
+        : undefined;
+    const commodity = bundle.commodities?.find((x) => x.cropId === plan.data.cropId);
+    const projection = cropProjection({
+      planId,
+      plan: plan.data,
+      variant,
+      costRows: bundle.costs?.filter((r) => r.cropId === plan.data.cropId),
+      stateId: farmer.stateId,
+      ...(bundle.thresholds11 ? { thresholds: bundle.thresholds11 } : {}),
+      forecast: fc,
+      sameMonthMedianRs: sameMonth,
+      mspRsPerQtl: latestMsp(bundle, plan.data.cropId),
+      storable: commodity?.storable ?? false,
+      maxStorageMonths: commodity?.maxStorageMonths ?? 0,
+      today,
+    });
+    if (!projection) throw new ApiError(409, 'no_price', 'No price data for this crop here yet.');
+    return c.json(projectionRes.parse({ projection }) satisfies ProjectionRes);
   })
 
   /** POST /v1/plans/:id/run: staff re-run the engine (new content or engine version). */

@@ -142,3 +142,17 @@ export async function buildBundle(files: ContentFiles, now: Date): Promise<{ bun
 /** Workers KV keys. The version is read alone for a 304, so it lives in its own key. */
 export const CONTENT_VERSION_KEY = 'content:version';
 export const CONTENT_BUNDLE_KEY = 'content:bundle';
+
+/** The published bundle, or null before the first publish (callers that can do without it). 1 KV read. */
+export async function readBundle(env: { KV: KVNamespace }): Promise<FullBundle | null> {
+  const raw = await env.KV.get(CONTENT_BUNDLE_KEY);
+  if (!raw) return null;
+  const r = fullBundle.safeParse(JSON.parse(raw));
+  return r.success ? r.data : null;
+}
+
+/** Latest MSP for a crop, ₹/qtl (D8 content). */
+export function latestMsp(bundle: FullBundle | null, cropId: string): number | undefined {
+  const rows = (bundle?.msp ?? []).filter((m) => m.cropId === cropId).sort((a, b) => b.year.localeCompare(a.year));
+  return rows[0]?.rsPerQtl;
+}

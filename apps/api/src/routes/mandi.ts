@@ -1,7 +1,9 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { CROP_COMMODITIES, addDaysIso, mandiTrend, median, monthMinus } from '@anvaddya/server';
-import { lgdCode } from '@anvaddya/shared';
+import { lgdCode, mandiCompareRes, mandiForecastRes, type MandiCompareRes, type MandiForecastRes } from '@anvaddya/shared';
+import { cachedForecast } from '../mandi/forecastData';
+import { latestMsp, readBundle } from '../content/bundle';
 import type { MonthEntry } from '../mandi/series';
 import type { AppEnv } from '../env';
 import { ApiError } from '../lib/errors';
@@ -133,6 +135,96 @@ mandi.get('/trend', requireAuth, async (c) => {
   }
   const months = [...byMonth].map(([month, m]) => ({ month, median: median(m.medians)!, days: m.days }));
   return c.json({ market: q.market, commodity: q.commodity, ...mandiTrend(points, today, months) });
+});
+
+export const mandiForecastQuery = z.object({
+  district: lgdCode,
+  commodity: z.string().min(1).max(32),
+  market: z.string().min(1).max(120).optional(),
+  granularity: z.enum(['month', 'day']).default('month'),
+});
+
+/**
+ * UX 1.1 §9: history + forecast band for a crop at a district (or one of its markets). Reads: 1 KV
+ * (cache) on a hit; on a miss 1–3 D1 queries, 1 KV read of the write counter, ≤ 2 KV writes (capped
+ * daily), plus 1 KV read of the content bundle for the MSP. 0 Firestore reads.
+ */
+mandi.get('/forecast', requireAuth, async (c) => {
+  const q = parseQuery(mandiForecastQuery, c.req.query());
+  const commodities = names(q.commodity);
+  const base = await cachedForecast(c.env, q, commodities, istToday());
+  const msp = latestMsp(await readBundle(c.env), q.commodity);
+  return c.json(mandiForecastRes.parse({ ...base, ...(msp ? { mspRsPerQtl: msp } : {}) }) satisfies MandiForecastRes);
+});
+
+export const mandiCompareQuery = z.object({ district: lgdCode, commodity: z.string().min(1).max(32) });
+
+interface LatestRow {
+  market: string;
+  district_lgd: string;
+  commodity: string;
+  date: string;
+  min: number | null;
+  max: number | null;
+  modal: number;
+}
+
+/** One price per market: its latest day, median across varieties. */
+function latestPerMarket(rows: LatestRow[], commodityId: string): (MandiCompareRes['district'][number] & { districtLgd: string })[] {
+  const by = new Map<string, LatestRow[]>();
+  for (const r of rows) {
+    const have = by.get(r.market);
+    if (!have || have[0]!.date < r.date) by.set(r.market, [r]);
+    else if (have[0]!.date === r.date) have.push(r);
+  }
+  return [...by.values()].map((rs) => {
+    const modal = median(rs.map((r) => r.modal))!;
+    const mins = rs.map((r) => r.min).filter((n): n is number => n !== null);
+    const maxs = rs.map((r) => r.max).filter((n): n is number => n !== null);
+    return {
+      market: rs[0]!.market,
+      districtLgd: rs[0]!.district_lgd,
+      commodity: rs[0]!.commodity,
+      commodityId,
+      date: rs[0]!.date,
+      min: mins.length ? Math.min(...mins) : modal,
+      max: maxs.length ? Math.max(...maxs) : modal,
+      modal,
+    };
+  });
+}
+
+/**
+ * UX 1.1 §5.5: the district's markets and the 3 best-paying markets elsewhere in the state, last 7
+ * days. D1: 2 queries. 0 Firestore reads.
+ */
+mandi.get('/compare', requireAuth, async (c) => {
+  const q = parseQuery(mandiCompareQuery, c.req.query());
+  const commodities = names(q.commodity);
+  const since = addDaysIso(istToday(), -7);
+  const cols = 'SELECT market, district_lgd, commodity, date, min, max, modal FROM mandi_prices';
+  const district = (
+    await c.env.DB.prepare(`${cols} WHERE district_lgd = ? AND commodity IN (${qs(commodities.length)}) AND date >= ?`)
+      .bind(q.district, ...commodities, since)
+      .all<LatestRow>()
+  ).results;
+  const state = (
+    await c.env.DB.prepare(
+      `${cols} WHERE state_lgd = (SELECT state_lgd FROM mandi_markets WHERE district_lgd = ? LIMIT 1) AND district_lgd != ? AND commodity IN (${qs(commodities.length)}) AND date >= ?`,
+    )
+      .bind(q.district, q.district, ...commodities, since)
+      .all<LatestRow>()
+  ).results;
+  const res: MandiCompareRes = {
+    commodity: q.commodity,
+    district: latestPerMarket(district, q.commodity)
+      .sort((a, b) => b.modal - a.modal)
+      .map(({ districtLgd: _d, ...p }) => p),
+    stateTop: latestPerMarket(state, q.commodity)
+      .sort((a, b) => b.modal - a.modal)
+      .slice(0, 3),
+  };
+  return c.json(mandiCompareRes.parse(res));
 });
 
 /** C20 "Re-run import" (admin): the same job the cron runs. */
