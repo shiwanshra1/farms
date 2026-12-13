@@ -26,3 +26,19 @@ Cloudflare Workers Free + Firebase Spark only. Run from `apps/api` unless noted.
 **Error reports:** with `SENTRY_DSN` set, unhandled API errors and failed cron jobs send the error type, a scrubbed message and the route or job, never bodies, tokens or personal data (`src/lib/sentry.ts`).
 
 **Audit log:** every staff mutation writes one `audit_log` row in D1 (ids only): role changes, plan approvals, risk decisions, manual job runs, and the console's own Firestore writes through `POST /v1/admin/audit`.
+
+## data.gov.in datasets (D0, probed 13 Dec 2026)
+
+Probe any dataset with `pnpm --filter @anvaddya/api datagov:probe -- <resource-id> [Field=value ...] [--sort Field] [--max-limit]`. It reads `DATA_GOV_IN_API_KEY` from `.dev.vars` and never prints it (`redactApiKey`; Sentry's `scrub` also removes `api-key=` values).
+
+All five accept `limit=1000` (≈0.8–2.4 s per page), `filters[Field]=value` on keyword fields (exact match, no date ranges) and `sort[Field]=desc`. Keep to about 1 request per second.
+
+| # | Dataset | Resource id | Rows | Fields (as returned) | Latest data | Use |
+|---|---|---|---|---|---|---|
+| 1 | Current daily mandi prices (Agmarknet) | `9ef84268-d588-465a-a308-a864a43d0070` | ~9,100 per day, all India | `state, district, market, commodity, variety, grade, arrival_date (DD/MM/YYYY), min_price, max_price, modal_price` (numbers) | today | daily import (10 pages of 1,000) |
+| 2 | Variety-wise daily market prices (history) | `35985678-0d79-46b4-9ed6-6f13308a1d24` | 83.7 M (2006 →) | `Arrival_Date (DD/MM/YYYY), State, District, Market, Commodity, Commodity_Code, Variety, Grade, Min_Price, Max_Price, Modal_Price` (prices as strings or numbers) | yesterday | price history; filter `State`+`District`+`Commodity`, `sort[Arrival_Date]=desc`, page back 5 years (e.g. Ballia wheat: 10,898 rows in all) |
+| 3 | District-wise, season-wise crop production | `35be999b-0208-4354-b557-f6ca9a5355de` | 246 k | `state_name, district_name, crop_year, season, crop, area_, production_` | 2015 | district yield factor only (old) |
+| 4 | Daily district-wise rainfall (NRSC VIC) | `6c05cd1b-ed59-40c2-bc31-e314f39c6971` | 3.4 M | `State, District, Date (YYYY-MM-DD), Year, Month, Avg_rainfall, Agency_name` | 2025-06-30 | not for live advice (18 months old) |
+| 5 | Daily soil moisture (NRSC VIC) | `4554a3c8-74e3-4f93-8727-8fd92161e345` | 1.7 M | `State, District, Date, Year, Month, Avg_smlvl_at15cm, Agency_name` | 2025-06-30 | not for live advice (18 months old) |
+
+Notes: state names follow Agmarknet ("Keralam"), district names carry extras ("Kozhikode(Calicut)"), so match them to LGD with the district map (D4). Filters on `Field.keyword` return nothing; use the plain field name.

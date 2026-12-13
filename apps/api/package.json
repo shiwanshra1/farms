@@ -13,7 +13,8 @@
     "test:emulator": "vitest run --config vitest.emulator.config.ts",
     "dev:node": "tsx scripts/dev-node.ts",
     "content:build": "tsx scripts/content.ts build",
-    "content:publish": "tsx scripts/content.ts publish"
+    "content:publish": "tsx scripts/content.ts publish",
+    "datagov:probe": "tsx scripts/datagov-probe.ts"
   },
   "dependencies": {
     "@anvaddya/i18n": "workspace:*",

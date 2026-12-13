@@ -1,4 +1,5 @@
 import type { Env } from '../env';
+import { redactApiKey } from '@anvaddya/server';
 
 /**
  * B14: error reports to Sentry without an SDK (Workers Free bundle stays small). Sends only the error
@@ -29,7 +30,7 @@ const TOKEN = /\b[A-Za-z0-9_-]{24,}\b/g;
 
 /** Strips anything that could be personal data or a secret from a message. */
 export function scrub(text: string): string {
-  return text.replace(EMAIL, '[email]').replace(PHONE, '[number]').replace(COORD, '[coord]').replace(TOKEN, '[id]').slice(0, 200);
+  return redactApiKey(text).replace(EMAIL, '[email]').replace(PHONE, '[number]').replace(COORD, '[coord]').replace(TOKEN, '[id]').slice(0, 200);
 }
 
 export function errorEvent(err: unknown, where: string, release = 'api@0.1.0'): Record<string, unknown> {

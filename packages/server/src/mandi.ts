@@ -115,6 +115,13 @@ export interface AgmarknetQuery {
   sortDesc?: string;
 }
 
+/** D0: hides a data.gov.in key in any text (their key travels in the URL as `api-key=`). */
+export function redactApiKey(text: string, key?: string): string {
+  let out = text.replace(/(api-key=)[^&\s"']+/gi, '$1[redacted]');
+  if (key) out = out.split(key).join('[redacted]');
+  return out;
+}
+
 /** One page from api.data.gov.in. The key goes in the query string (their API has no header). */
 export async function fetchAgmarknet(
   apiKey: string,
@@ -128,7 +135,14 @@ export async function fetchAgmarknet(
   u.searchParams.set('offset', String(q.offset ?? 0));
   for (const [k, v] of Object.entries(q.filters)) u.searchParams.set(`filters[${k}]`, v);
   if (q.sortDesc) u.searchParams.set(`sort[${q.sortDesc}]`, 'desc');
-  const res = await fetchImpl(u.toString(), { headers: { accept: 'application/json' } });
+  let res: Response;
+  try {
+    res = await fetchImpl(u.toString(), { headers: { accept: 'application/json' } });
+  } catch (e) {
+    // A network error may quote the URL, which holds the key.
+    // eslint-disable-next-line preserve-caught-error -- the original error may quote the URL, which holds the key
+    throw new Error(redactApiKey(`data.gov.in network error: ${e instanceof Error ? e.message : String(e)}`, apiKey));
+  }
   if (!res.ok) throw new Error(`data.gov.in ${res.status}`);
   const body = (await res.json()) as { status?: string; total?: unknown; records?: unknown };
   if (body.status !== 'ok' || !Array.isArray(body.records)) throw new Error('data.gov.in bad response');

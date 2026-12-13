@@ -15,6 +15,13 @@ describe('B14 Sentry without personal data', () => {
     expect(s).not.toMatch(/98765|example|25\.76|84\.14|eyJhbGci/);
   });
 
+  it('D0: scrubs a data.gov.in key from messages sent to Sentry', () => {
+    const key = '579b464db66ec23bdd000001cdd3946e44ce4aad7209ff7b23ac571b';
+    const ev = errorEvent(new Error(`data.gov.in https://api.data.gov.in/resource/r?api-key=${key}&limit=5`), 'job:mandi');
+    expect(JSON.stringify(ev)).not.toContain(key);
+    expect(scrub(`x api-key=${key}`)).not.toContain(key);
+  });
+
   it('sends only type, scrubbed message and where', () => {
     const ev = errorEvent(new TypeError('bad 9876543210'), 'POST /v1/x');
     expect(JSON.stringify(ev)).not.toContain('9876543210');
