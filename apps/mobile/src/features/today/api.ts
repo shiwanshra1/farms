@@ -6,6 +6,7 @@ import { farmerAlert, homeDoc, path, type FarmerAlert, type HomeDoc } from '@anv
 import { firestore } from '@/lib/firebase';
 import { addDays, istToday } from '@/features/plan/plan';
 import { fireAtIST } from '@/features/alerts/reminders';
+import { requestHomeRebuild } from '@/features/home/api';
 
 export interface HomeState {
   home: HomeDoc | null;
@@ -18,6 +19,9 @@ export interface HomeState {
  * F10: the farmer's own `home` doc, the one listener Today may hold (TRD §7.3): 1 read on open,
  * 1 per rebuild. Offline it serves the cached copy with `fromCache`.
  */
+/** Farmers whose missing home doc was already asked for in this session. */
+const rebuildAsked = new Set<string>();
+
 export function useHome(farmerId: string | null): HomeState {
   const [state, setState] = useState<HomeState>({ home: null, fromCache: false, loading: true });
   useEffect(() => {
@@ -28,6 +32,12 @@ export function useHome(farmerId: string | null): HomeState {
       (snap) => {
         const r = snap.exists() ? homeDoc.safeParse(snap.data()) : null;
         setState({ home: r?.success ? r.data : null, fromCache: snap.metadata.fromCache, loading: false });
+        // A17: the server says there is no home doc yet (new farmer, or onboarded offline): ask for
+        // one now instead of waiting for the daily build; this listener then shows it. Once per session.
+        if (!snap.exists() && !snap.metadata.fromCache && !rebuildAsked.has(farmerId)) {
+          rebuildAsked.add(farmerId);
+          void requestHomeRebuild(farmerId);
+        }
       },
       () => setState((s) => ({ ...s, loading: false })),
     );

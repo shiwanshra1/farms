@@ -3,6 +3,7 @@ import { getIdToken } from '@react-native-firebase/auth';
 import { collection, doc, getDocs, limit, orderBy, query, serverTimestamp, setDoc, where } from '@react-native-firebase/firestore';
 import { col, SERVICE_REQUESTS_PER_DAY, serviceRequest, type ServiceRequestType } from '@anvaddya/shared';
 import { auth, firestore } from '@/lib/firebase';
+import { fetchWithTimeout, settle } from '@/lib/offline';
 
 const API = process.env.EXPO_PUBLIC_API_BASE_URL ?? 'http://10.0.2.2:8787';
 const countKey = (farmerId: string, day: string) => `anvaddya.requests.${farmerId}.${day}`;
@@ -21,12 +22,14 @@ export type SendResult = { id: string; email: 'sent' | 'later' } | { id: string;
 export async function sendRequest(farmerId: string, day: string, data: Record<string, unknown>): Promise<SendResult> {
   if ((await sentToday(farmerId, day)) >= SERVICE_REQUESTS_PER_DAY) throw new LimitError();
   const ref = doc(collection(firestore(), col.serviceRequests));
-  await setDoc(ref, { ...data, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+  const how = await settle(setDoc(ref, { ...data, createdAt: serverTimestamp(), updatedAt: serverTimestamp() }));
   await AsyncStorage.setItem(countKey(farmerId, day), String((await sentToday(farmerId, day)) + 1));
+  // Offline: the request waits in the phone's queue; the daily cron emails it once it arrives.
+  if (how === 'queued') return { id: ref.id, email: 'later' };
   try {
     const user = auth().currentUser;
     if (!user) return { id: ref.id, email: 'later' };
-    const res = await fetch(`${API}/v1/service-requests/${ref.id}/notify`, {
+    const res = await fetchWithTimeout(`${API}/v1/service-requests/${ref.id}/notify`, {
       method: 'POST',
       headers: { authorization: `Bearer ${await getIdToken(user)}` },
     });

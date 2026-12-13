@@ -18,6 +18,7 @@ import {
   type AboutField,
   type AboutForm,
 } from '@/features/profile/profile';
+import { settle } from '@/lib/offline';
 import { markProfiled } from '@/features/onboarding/storage';
 
 const FIELD_LABEL: Record<AboutField, string> = {
@@ -76,7 +77,8 @@ export default function AboutScreen() {
     try {
       const farmerId = await currentFarmerId(user);
       if (!farmerId) throw new Error('no farmerId');
-      await saveFarmer(farmerId, farmerDoc(farmerId, form, { uid: user.uid, email: user.email }, lang, districts));
+      // Offline the profile waits in the phone's queue; onboarding goes on (TRD §11).
+      await settle(saveFarmer(farmerId, farmerDoc(farmerId, form, { uid: user.uid, email: user.email }, lang, districts)));
       await markProfiled(user.uid, form.stateId ?? '');
       router.replace('/');
     } catch {

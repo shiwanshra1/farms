@@ -3,6 +3,7 @@ import { addDoc, collection, doc, getDoc, getDocs, limit, orderBy, query, server
 import { consentRecord, languageCode, OPTIONAL_PURPOSES, path, type LanguageCode, type Purpose } from '@anvaddya/shared';
 import { auth, firestore } from '@/lib/firebase';
 import { consentDoc, draftConsent } from '@/features/onboarding/consent';
+import { settle } from '@/lib/offline';
 
 const API = process.env.EXPO_PUBLIC_API_BASE_URL ?? 'http://10.0.2.2:8787';
 
@@ -37,12 +38,14 @@ export async function loadDetails(farmerId: string): Promise<MyDetails> {
 
 /** "Correct my data" = edit the profile directly (PRD §6.6). 1 write. */
 export async function saveDetails(farmerId: string, d: { name: string; villageName: string; language: LanguageCode }): Promise<void> {
-  await updateDoc(doc(firestore(), path.farmer(farmerId)), {
-    name: d.name.trim(),
-    villageName: d.villageName.trim(),
-    language: d.language,
-    updatedAt: serverTimestamp(),
-  });
+  await settle(
+    updateDoc(doc(firestore(), path.farmer(farmerId)), {
+      name: d.name.trim(),
+      villageName: d.villageName.trim(),
+      language: d.language,
+      updatedAt: serverTimestamp(),
+    }),
+  );
 }
 
 /** The purposes in the newest consent record (1 read). */
@@ -59,11 +62,11 @@ export async function currentPurposes(farmerId: string): Promise<Purpose[]> {
  */
 export async function setPurposes(farmerId: string, optionalOn: Purpose[], lang: LanguageCode, channels: string[]): Promise<string[]> {
   const rec = consentDoc(draftConsent(optionalOn, lang, new Date()), new Date());
-  await addDoc(collection(firestore(), path.consents(farmerId)), { ...rec, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+  await settle(addDoc(collection(firestore(), path.consents(farmerId)), { ...rec, createdAt: serverTimestamp(), updatedAt: serverTimestamp() }));
   const wantWa = optionalOn.includes('whatsapp_alerts');
   const next = wantWa ? [...new Set([...channels, 'whatsapp'])] : channels.filter((c) => c !== 'whatsapp');
   if (next.length !== channels.length) {
-    await updateDoc(doc(firestore(), path.farmer(farmerId)), { channels: next, updatedAt: serverTimestamp() });
+    await settle(updateDoc(doc(firestore(), path.farmer(farmerId)), { channels: next, updatedAt: serverTimestamp() }));
   }
   return next;
 }
