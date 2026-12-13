@@ -25,7 +25,7 @@ export default {
     if (event.cron === CRONS.mandiImport) {
       ctx.waitUntil(
         // Each run is recorded in D1 job_runs; only a failure before that is logged.
-        runMandiImport(env).then(() => undefined, logFail('mandiImport')),
+        runMandiImport(env, { start: true }).then(() => undefined, logFail('mandiImport')),
       );
     }
     if (event.cron === CRONS.daily) {
@@ -42,7 +42,10 @@ export default {
       ctx.waitUntil(
         runAlertSender(env)
           .then((sent) => (sent.length ? undefined : runHomeBuilder(env)), logFail('alertSender'))
-          .then(() => undefined, logFail('homeBuilder')),
+          .then(() => undefined, logFail('homeBuilder'))
+          // Then one slice of an unfinished mandi import (a no-op without a cursor; UX 1.1 §8.1).
+          .then(() => runMandiImport(env))
+          .then(() => undefined, logFail('mandiImport')),
       );
     }
     if (event.cron === CRONS.homeBuilder) {

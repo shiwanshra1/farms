@@ -15,7 +15,9 @@
     "content:build": "tsx scripts/content.ts build",
     "content:publish": "tsx scripts/content.ts publish",
     "datagov:probe": "tsx scripts/datagov-probe.ts",
-    "places:build": "tsx scripts/places-build.ts"
+    "places:build": "tsx scripts/places-build.ts",
+    "mandi:district-map": "tsx scripts/mandi-district-map.ts",
+    "mandi:backfill": "tsx scripts/mandi-backfill.ts"
   },
   "dependencies": {
     "@anvaddya/i18n": "workspace:*",

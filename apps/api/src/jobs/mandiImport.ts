@@ -1,127 +1,177 @@
-import {
-  AGMARKNET_CURRENT,
-  AGMARKNET_HISTORY,
-  CROP_COMMODITIES,
-  STATE_NAMES,
-  addDaysIso,
-  fetchAgmarknet,
-  type MandiRow,
-} from '@anvaddya/server';
+import { AGMARKNET_CURRENT, addDaysIso, fetchAgmarknet, type MandiRow } from '@anvaddya/server';
 import type { Env } from '../env';
-import { CONTENT_BUNDLE_KEY, fullBundle } from '../content/bundle';
 import { ApiError } from '../lib/errors';
+import { contentIdForLgd, lgdForAgmark, type AgmarkDistrictMap, AGMARK_DISTRICTS } from '../mandi/districtMap';
+import { rollUp, SERIES_UPSERT } from '../mandi/series';
 
-/** KV: the district|crop pairs whose 3-year history is already in D1. */
-export const BACKFILL_KEY = 'mandi:backfill:v1';
+/**
+ * `mandiImport` (UX 1.1 §8.1, §18): all-India daily prices (dataset 1, ~9k rows) into D1, then the
+ * monthly roll-up into `mandi_series`, then pruning daily rows older than 120 days. Workers Free
+ * allows 50 subrequests and ~10 ms CPU per invocation, so the work is cut into slices: the daily cron
+ * starts it, and the `*\/10` cron continues it while the KV cursor says it is not done.
+ * Public market data only: nothing personal is read or stored.
+ */
+export const MANDI_CURSOR_KEY = 'mandi:cursor';
+/** Set by the backfill once 5-year history is in `mandi_series`; until then old rows are kept. */
+export const MANDI_HISTORY_READY_KEY = 'mandi:history:v1';
 export const MANDI_IMPORT = {
-  /** History pairs per run: Workers Free allows 50 subrequests and little CPU per invocation. */
-  backfillPairs: 2,
-  pageSize: 500,
-  /** About 8 months a page for a busy market: 6 pages cover 3 years. 2 pairs × ≤3 names × 6 + 3 districts < 50. */
-  maxPagesPerCommodity: 6,
-  historyDays: 3 * 366 + 31,
+  pageSize: 1000,
+  /** Pages fetched per invocation (≤ 40 subrequests with the D1 calls). */
+  pagesPerRun: 4,
+  /** Hard stop: dataset 1 has ~10 pages. */
+  maxPages: 30,
+  /** Districts rolled up per invocation. */
+  rollupDistrictsPerRun: 30,
+  keepDays: 120,
+  pruneChunk: 5000,
 } as const;
 
-export interface MandiImportResult {
+export interface MandiCursor {
   date: string;
-  districts: number;
+  phase: 'import' | 'rollup' | 'prune' | 'done';
+  page: number;
   rows: number;
-  markets: number;
-  backfilled: string[];
-  backfillRows: number;
+  matched: number;
+  /** Districts and months touched by this run's rows. */
+  districts: string[];
+  months: string[];
+  rolled: number;
+  pruned: number;
+  /** Agmarknet "State|District" pairs without an LGD match, with row counts (top 50). */
+  unmatched: Record<string, number>;
   failures: string[];
+  startedAt: string;
+}
+
+export interface MandiImportResult extends MandiCursor {
+  /** Share of this run's rows that got an LGD district (target ≥ 95%). */
+  matchedPct: number;
 }
 
 export const istToday = () => new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
 
-async function save(env: Env, rows: MandiRow[], districtId: string): Promise<Set<string>> {
-  const markets = new Set<string>();
+const result = (c: MandiCursor): MandiImportResult => ({ ...c, matchedPct: c.rows ? Math.round((c.matched / c.rows) * 1000) / 10 : 0 });
+
+async function save(env: Env, rows: MandiRow[], cur: MandiCursor, map: AgmarkDistrictMap): Promise<void> {
   const stmts: D1PreparedStatement[] = [];
   const price = env.DB.prepare(
-    'INSERT OR REPLACE INTO mandi_prices (date, state, district, market, commodity, variety, min, max, modal) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    'INSERT OR REPLACE INTO mandi_prices (date, state, district, market, commodity, variety, min, max, modal, state_lgd, district_lgd) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
   );
+  const markets = new Map<string, { s: string; d: string; date: string }>();
+  const districts = new Set(cur.districts);
+  const months = new Set(cur.months);
   for (const r of rows) {
-    markets.add(r.market);
-    stmts.push(price.bind(r.date, r.state, r.district, r.market, r.commodity, r.variety, r.min, r.max, r.modal));
+    const lgd = lgdForAgmark(r.state, r.district, map);
+    stmts.push(price.bind(r.date, r.state, r.district, r.market, r.commodity, r.variety, r.min, r.max, r.modal, lgd?.[0] ?? null, lgd?.[1] ?? null));
+    cur.rows++;
+    if (!lgd) {
+      const k = `${r.state}|${r.district}`;
+      cur.unmatched[k] = (cur.unmatched[k] ?? 0) + 1;
+      continue;
+    }
+    cur.matched++;
+    districts.add(lgd[1]);
+    months.add(r.date.slice(0, 7));
+    const m = markets.get(r.market);
+    if (!m || m.date < r.date) markets.set(r.market, { s: lgd[0], d: lgd[1], date: r.date });
   }
-  const map = env.DB.prepare('INSERT OR REPLACE INTO mandi_map (market, district_id) VALUES (?, ?)');
-  for (const m of markets) stmts.push(map.bind(m, districtId));
+  const mk = env.DB.prepare(
+    `INSERT INTO mandi_markets (market, district_lgd, state_lgd, last_seen) VALUES (?, ?, ?, ?)
+     ON CONFLICT (market) DO UPDATE SET district_lgd = excluded.district_lgd, state_lgd = excluded.state_lgd,
+       last_seen = max(mandi_markets.last_seen, excluded.last_seen)`,
+  );
+  // Launch districts keep the B9 market → content-district map that F31 reads by content id.
+  const legacy = env.DB.prepare('INSERT OR REPLACE INTO mandi_map (market, district_id) VALUES (?, ?)');
+  for (const [market, m] of markets) {
+    stmts.push(mk.bind(market, m.d, m.s, m.date));
+    const contentId = contentIdForLgd(m.d, map);
+    if (contentId) stmts.push(legacy.bind(market, contentId));
+  }
   for (let i = 0; i < stmts.length; i += 50) await env.DB.batch(stmts.slice(i, i + 50));
-  return markets;
+  cur.districts = [...districts].sort();
+  cur.months = [...months].sort();
+  // Keep the cursor small: only the 50 biggest unmatched pairs.
+  cur.unmatched = Object.fromEntries(Object.entries(cur.unmatched).sort((a, b) => b[1] - a[1]).slice(0, 50));
+}
+
+async function importSlice(env: Env, cur: MandiCursor, key: string, fetchImpl: typeof fetch | undefined, pages: number, map: AgmarkDistrictMap) {
+  for (let n = 0; n < pages && cur.phase === 'import'; n++) {
+    const { rows, count } = await fetchAgmarknet(key, { resource: AGMARKNET_CURRENT, filters: {}, limit: MANDI_IMPORT.pageSize, offset: cur.page * MANDI_IMPORT.pageSize }, fetchImpl);
+    await save(env, rows, cur, map);
+    cur.page++;
+    if (count < MANDI_IMPORT.pageSize || cur.page >= MANDI_IMPORT.maxPages) cur.phase = 'rollup';
+  }
+}
+
+async function rollupSlice(env: Env, cur: MandiCursor, today: string) {
+  const chunk = cur.districts.slice(cur.rolled, cur.rolled + MANDI_IMPORT.rollupDistrictsPerRun);
+  if (chunk.length && cur.months.length) {
+    const from = `${cur.months[0]}-01`;
+    const obs = (
+      await env.DB.prepare(
+        `SELECT district_lgd AS district, market, commodity, date, modal FROM mandi_prices
+         WHERE district_lgd IN (${chunk.map(() => '?').join(', ')}) AND date >= ? AND date <= ? AND modal IS NOT NULL`,
+      )
+        .bind(...chunk, from, today)
+        .all<{ district: string; market: string; commodity: string; date: string; modal: number }>()
+    ).results;
+    const ups = rollUp(obs, new Set(cur.months));
+    const stmt = env.DB.prepare(SERIES_UPSERT);
+    const stmts = ups.map((u) => stmt.bind(u.district, u.market, u.commodity, JSON.stringify(u.months), today));
+    for (let i = 0; i < stmts.length; i += 50) await env.DB.batch(stmts.slice(i, i + 50));
+  }
+  cur.rolled += chunk.length;
+  if (cur.rolled >= cur.districts.length) cur.phase = 'prune';
+}
+
+async function pruneSlice(env: Env, cur: MandiCursor, today: string) {
+  // Old daily rows go only once their months are in mandi_series (the backfill sets this flag).
+  if (!(await env.KV.get(MANDI_HISTORY_READY_KEY))) {
+    cur.phase = 'done';
+    return;
+  }
+  const r = await env.DB.prepare('DELETE FROM mandi_prices WHERE rowid IN (SELECT rowid FROM mandi_prices WHERE date < ? LIMIT ?)')
+    .bind(addDaysIso(today, -MANDI_IMPORT.keepDays), MANDI_IMPORT.pruneChunk)
+    .run();
+  const n = Number(r.meta?.changes ?? 0);
+  cur.pruned += n;
+  if (n < MANDI_IMPORT.pruneChunk) cur.phase = 'done';
 }
 
 /**
- * `mandiImport` (TRD §10, daily 18:30 IST): today's Agmarknet prices for every launch district
- * (the districts in the content bundle) into D1, the market → district map, and a little of the
- * 3-year history each run until every district × crop pair is loaded. Prices are public data:
- * nothing personal is read or stored.
+ * One slice of today's run. `start: true` (daily cron, admin re-run) begins a new run; otherwise it
+ * continues the stored one and does nothing when there is none or it is done. Returns the cursor
+ * (null when there was nothing to do).
  */
 export async function runMandiImport(
   env: Env,
-  opts: { today?: string; fetchImpl?: typeof fetch; backfillPairs?: number } = {},
-): Promise<MandiImportResult> {
+  opts: { start?: boolean; today?: string; fetchImpl?: typeof fetch; pagesPerRun?: number; map?: AgmarkDistrictMap } = {},
+): Promise<MandiImportResult | null> {
   const key = env.DATA_GOV_IN_API_KEY;
   if (!key) throw new ApiError(503, 'mandi_key_missing', 'The data.gov.in API key is not set.');
-  const raw = await env.KV.get(CONTENT_BUNDLE_KEY);
-  if (!raw) throw new ApiError(503, 'content_unavailable', 'No content bundle has been published yet.');
-  const bundle = fullBundle.parse(JSON.parse(raw));
   const today = opts.today ?? istToday();
-  const started = new Date().toISOString();
-  const result: MandiImportResult = { date: today, districts: 0, rows: 0, markets: 0, backfilled: [], backfillRows: 0, failures: [] };
-
-  const districts = bundle.districts.filter((d) => STATE_NAMES[d.stateId]);
-  for (const d of districts) {
-    try {
-      const { rows } = await fetchAgmarknet(
-        key,
-        { resource: AGMARKNET_CURRENT, filters: { 'state.keyword': STATE_NAMES[d.stateId]!, district: d.name.en }, limit: MANDI_IMPORT.pageSize },
-        opts.fetchImpl,
-      );
-      const markets = await save(env, rows, d.id);
-      result.districts++;
-      result.rows += rows.length;
-      result.markets += markets.size;
-    } catch (e) {
-      result.failures.push(`${d.id}: ${e instanceof Error ? e.message : 'error'}`);
-    }
+  const map = opts.map ?? AGMARK_DISTRICTS;
+  let cur = JSON.parse((await env.KV.get(MANDI_CURSOR_KEY)) ?? 'null') as MandiCursor | null;
+  if (opts.start) {
+    cur = { date: today, phase: 'import', page: 0, rows: 0, matched: 0, districts: [], months: [], rolled: 0, pruned: 0, unmatched: {}, failures: [], startedAt: new Date().toISOString() };
   }
+  if (!cur || cur.phase === 'done') return null;
 
-  // History, a few pairs a run.
-  const done = new Set<string>(JSON.parse((await env.KV.get(BACKFILL_KEY)) ?? '[]') as string[]);
-  const cropIds = bundle.crops.map((c) => c.id).filter((id) => CROP_COMMODITIES[id]?.length);
-  const todo = districts.flatMap((d) => cropIds.map((c) => ({ d, c, key: `${d.id}|${c}` }))).filter((p) => !done.has(p.key));
-  const cutoff = addDaysIso(today, -MANDI_IMPORT.historyDays);
-  for (const p of todo.slice(0, opts.backfillPairs ?? MANDI_IMPORT.backfillPairs)) {
-    try {
-      for (const commodity of CROP_COMMODITIES[p.c]!) {
-        for (let page = 0; page < MANDI_IMPORT.maxPagesPerCommodity; page++) {
-          const { rows, count } = await fetchAgmarknet(
-            key,
-            {
-              resource: AGMARKNET_HISTORY,
-              filters: { State: STATE_NAMES[p.d.stateId]!, District: p.d.name.en, Commodity: commodity },
-              limit: MANDI_IMPORT.pageSize,
-              offset: page * MANDI_IMPORT.pageSize,
-              sortDesc: 'Arrival_Date',
-            },
-            opts.fetchImpl,
-          );
-          const keep = rows.filter((r) => r.date >= cutoff && r.date <= today);
-          await save(env, keep, p.d.id);
-          result.backfillRows += keep.length;
-          if (count < MANDI_IMPORT.pageSize || keep.length < rows.length) break;
-        }
-      }
-      done.add(p.key);
-      result.backfilled.push(p.key);
-    } catch (e) {
-      result.failures.push(`${p.key}: ${e instanceof Error ? e.message : 'error'}`);
-    }
+  try {
+    if (cur.phase === 'import') await importSlice(env, cur, key, opts.fetchImpl, opts.pagesPerRun ?? MANDI_IMPORT.pagesPerRun, map);
+    else if (cur.phase === 'rollup') await rollupSlice(env, cur, cur.date);
+    else if (cur.phase === 'prune') await pruneSlice(env, cur, cur.date);
+  } catch (e) {
+    // Keep the cursor where it is; the next tick retries. Three failures end the run.
+    cur.failures.push(`${cur.phase}@${cur.page}: ${e instanceof Error ? e.message : 'error'}`.slice(0, 200));
+    if (cur.failures.length >= 3) cur.phase = 'done';
   }
-  if (result.backfilled.length) await env.KV.put(BACKFILL_KEY, JSON.stringify([...done]));
-
-  await env.DB.prepare('INSERT OR REPLACE INTO job_runs (job, started_at, finished_at, ok, notes) VALUES (?, ?, ?, ?, ?)')
-    .bind('mandiImport', started, new Date().toISOString(), result.failures.length ? 0 : 1, JSON.stringify(result))
-    .run();
-  return result;
+  await env.KV.put(MANDI_CURSOR_KEY, JSON.stringify(cur), { expirationTtl: 3 * 86_400 });
+  if (cur.phase === 'done') {
+    const { districts: _d, months: _m, ...notes } = result(cur);
+    await env.DB.prepare('INSERT OR REPLACE INTO job_runs (job, started_at, finished_at, ok, notes) VALUES (?, ?, ?, ?, ?)')
+      .bind('mandiImport', cur.startedAt, new Date().toISOString(), cur.failures.length ? 0 : 1, JSON.stringify({ ...notes, districts: _d.length }))
+      .run();
+  }
+  return result(cur);
 }

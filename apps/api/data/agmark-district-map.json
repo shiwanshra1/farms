@@ -1,0 +1,1255 @@
+{
+ "version": "2026-12-13",
+ "map": {
+  "Andhra Pradesh|Anakapally": [
+   "28",
+   "744"
+  ],
+  "Andhra Pradesh|Ananthapuramu": [
+   "28",
+   "502"
+  ],
+  "Andhra Pradesh|Annamayya": [
+   "28",
+   "753"
+  ],
+  "Andhra Pradesh|Bapatla": [
+   "28",
+   "750"
+  ],
+  "Andhra Pradesh|Dr.B.R.A.Konaseema": [
+   "28",
+   "747"
+  ],
+  "Andhra Pradesh|East Godavari": [
+   "28",
+   "505"
+  ],
+  "Andhra Pradesh|Eluru": [
+   "28",
+   "748"
+  ],
+  "Andhra Pradesh|Guntur": [
+   "28",
+   "506"
+  ],
+  "Andhra Pradesh|Kakinada": [
+   "28",
+   "746"
+  ],
+  "Andhra Pradesh|Krishna": [
+   "28",
+   "510"
+  ],
+  "Andhra Pradesh|Markapuram": [
+   "28",
+   "790"
+  ],
+  "Andhra Pradesh|Nandyal": [
+   "28",
+   "755"
+  ],
+  "Andhra Pradesh|Palnadu": [
+   "28",
+   "751"
+  ],
+  "Andhra Pradesh|Parvathipuram Manyam": [
+   "28",
+   "743"
+  ],
+  "Andhra Pradesh|Prakasam": [
+   "28",
+   "517"
+  ],
+  "Andhra Pradesh|SPSR Nellore": [
+   "28",
+   "515"
+  ],
+  "Andhra Pradesh|Sri Sathya Sai": [
+   "28",
+   "754"
+  ],
+  "Andhra Pradesh|Srikakulam": [
+   "28",
+   "519"
+  ],
+  "Andhra Pradesh|Tirupathi": [
+   "28",
+   "752"
+  ],
+  "Andhra Pradesh|Visakhapatnam": [
+   "28",
+   "520"
+  ],
+  "Andhra Pradesh|West Godavari": [
+   "28",
+   "523"
+  ],
+  "Andhra Pradesh|YSR Kadapa": [
+   "28",
+   "504"
+  ],
+  "Bihar|Bhagalpur": [
+   "10",
+   "192"
+  ],
+  "Bihar|Bhojpur": [
+   "10",
+   "193"
+  ],
+  "Bihar|Buxar": [
+   "10",
+   "194"
+  ],
+  "Bihar|Chhapra": [
+   "10",
+   "218"
+  ],
+  "Bihar|Darbhanga": [
+   "10",
+   "195"
+  ],
+  "Bihar|East Champaran/ Motihari": [
+   "10",
+   "213"
+  ],
+  "Bihar|Madhubani": [
+   "10",
+   "206"
+  ],
+  "Bihar|Muzaffarpur": [
+   "10",
+   "208"
+  ],
+  "Bihar|Rohtas": [
+   "10",
+   "215"
+  ],
+  "Bihar|Siwan": [
+   "10",
+   "222"
+  ],
+  "Bihar|Supaul": [
+   "10",
+   "223"
+  ],
+  "Chattisgarh|Balrampur": [
+   "22",
+   "649"
+  ],
+  "Chattisgarh|Bastar": [
+   "22",
+   "374"
+  ],
+  "Chattisgarh|Dantewada": [
+   "22",
+   "376"
+  ],
+  "Chattisgarh|Kanker": [
+   "22",
+   "381"
+  ],
+  "Chattisgarh|Narayanpur": [
+   "22",
+   "637"
+  ],
+  "Chattisgarh|Sarangarh Bilaigarh": [
+   "22",
+   "763"
+  ],
+  "Chattisgarh|Sukma": [
+   "22",
+   "642"
+  ],
+  "Chattisgarh|Surajpur": [
+   "22",
+   "648"
+  ],
+  "Gujarat|Ahmedabad": [
+   "24",
+   "438"
+  ],
+  "Gujarat|Amreli": [
+   "24",
+   "439"
+  ],
+  "Gujarat|Kheda": [
+   "24",
+   "450"
+  ],
+  "Gujarat|Rajkot": [
+   "24",
+   "457"
+  ],
+  "Haryana|Ambala": [
+   "6",
+   "58"
+  ],
+  "Haryana|Faridabad": [
+   "6",
+   "60"
+  ],
+  "Haryana|Hissar": [
+   "6",
+   "63"
+  ],
+  "Haryana|Jhajar": [
+   "6",
+   "64"
+  ],
+  "Haryana|Jind": [
+   "6",
+   "65"
+  ],
+  "Haryana|Kaithal": [
+   "6",
+   "66"
+  ],
+  "Haryana|Karnal": [
+   "6",
+   "67"
+  ],
+  "Haryana|Kurukshetra": [
+   "6",
+   "68"
+  ],
+  "Haryana|Mahendragarh-Narnaul": [
+   "6",
+   "69"
+  ],
+  "Haryana|Rewari": [
+   "6",
+   "72"
+  ],
+  "Himachal Pradesh|Kullu": [
+   "2",
+   "20"
+  ],
+  "Himachal Pradesh|Mandi": [
+   "2",
+   "22"
+  ],
+  "Jammu and Kashmir|Kupwara": [
+   "1",
+   "8"
+  ],
+  "Karnataka|Belagavi": [
+   "29",
+   "527"
+  ],
+  "Karnataka|Bengaluru South": [
+   "29",
+   "631"
+  ],
+  "Karnataka|Haveri": [
+   "29",
+   "540"
+  ],
+  "Karnataka|Koppal": [
+   "29",
+   "543"
+  ],
+  "Karnataka|Vijayanagara": [
+   "29",
+   "738"
+  ],
+  "Keralam|Alappuzha": [
+   "32",
+   "554"
+  ],
+  "Keralam|Ernakulam": [
+   "32",
+   "555"
+  ],
+  "Keralam|Idukki": [
+   "32",
+   "556"
+  ],
+  "Keralam|Kannur": [
+   "32",
+   "557"
+  ],
+  "Keralam|Kasargod": [
+   "32",
+   "558"
+  ],
+  "Keralam|Kollam": [
+   "32",
+   "559"
+  ],
+  "Keralam|Kottayam": [
+   "32",
+   "560"
+  ],
+  "Keralam|Kozhikode(Calicut)": [
+   "32",
+   "561"
+  ],
+  "Keralam|Malappuram": [
+   "32",
+   "562"
+  ],
+  "Keralam|Palakad": [
+   "32",
+   "563"
+  ],
+  "Keralam|Pathanamthitta": [
+   "32",
+   "564"
+  ],
+  "Keralam|Thirssur": [
+   "32",
+   "566"
+  ],
+  "Keralam|Thiruvananthapuram": [
+   "32",
+   "565"
+  ],
+  "Madhya Pradesh|Alirajpur": [
+   "23",
+   "639"
+  ],
+  "Madhya Pradesh|Anupur": [
+   "23",
+   "390"
+  ],
+  "Madhya Pradesh|Ashoknagar": [
+   "23",
+   "391"
+  ],
+  "Madhya Pradesh|Badwani": [
+   "23",
+   "393"
+  ],
+  "Madhya Pradesh|Balaghat": [
+   "23",
+   "392"
+  ],
+  "Madhya Pradesh|Betul": [
+   "23",
+   "394"
+  ],
+  "Madhya Pradesh|Bhind": [
+   "23",
+   "395"
+  ],
+  "Madhya Pradesh|Bhopal": [
+   "23",
+   "396"
+  ],
+  "Madhya Pradesh|Burhanpur": [
+   "23",
+   "397"
+  ],
+  "Madhya Pradesh|Chhatarpur": [
+   "23",
+   "398"
+  ],
+  "Madhya Pradesh|Chhindwara": [
+   "23",
+   "399"
+  ],
+  "Madhya Pradesh|Damoh": [
+   "23",
+   "400"
+  ],
+  "Madhya Pradesh|Datia": [
+   "23",
+   "401"
+  ],
+  "Madhya Pradesh|Dewas": [
+   "23",
+   "402"
+  ],
+  "Madhya Pradesh|Dhar": [
+   "23",
+   "403"
+  ],
+  "Madhya Pradesh|Dindori": [
+   "23",
+   "404"
+  ],
+  "Madhya Pradesh|Guna": [
+   "23",
+   "406"
+  ],
+  "Madhya Pradesh|Gwalior": [
+   "23",
+   "407"
+  ],
+  "Madhya Pradesh|Harda": [
+   "23",
+   "408"
+  ],
+  "Madhya Pradesh|Indore": [
+   "23",
+   "410"
+  ],
+  "Madhya Pradesh|Jabalpur": [
+   "23",
+   "411"
+  ],
+  "Madhya Pradesh|Jhabua": [
+   "23",
+   "412"
+  ],
+  "Madhya Pradesh|Katni": [
+   "23",
+   "413"
+  ],
+  "Madhya Pradesh|Khandwa": [
+   "23",
+   "405"
+  ],
+  "Madhya Pradesh|Khargone": [
+   "23",
+   "414"
+  ],
+  "Madhya Pradesh|Maihar": [
+   "23",
+   "784"
+  ],
+  "Madhya Pradesh|Mandla": [
+   "23",
+   "415"
+  ],
+  "Madhya Pradesh|Mauganj": [
+   "23",
+   "766"
+  ],
+  "Madhya Pradesh|Morena": [
+   "23",
+   "417"
+  ],
+  "Madhya Pradesh|Narmadapuram": [
+   "23",
+   "409"
+  ],
+  "Madhya Pradesh|Narsinghpur": [
+   "23",
+   "418"
+  ],
+  "Madhya Pradesh|Panna": [
+   "23",
+   "420"
+  ],
+  "Madhya Pradesh|Raisen": [
+   "23",
+   "421"
+  ],
+  "Madhya Pradesh|Rajgarh": [
+   "23",
+   "422"
+  ],
+  "Madhya Pradesh|Ratlam": [
+   "23",
+   "423"
+  ],
+  "Madhya Pradesh|Rewa": [
+   "23",
+   "424"
+  ],
+  "Madhya Pradesh|Sagar": [
+   "23",
+   "425"
+  ],
+  "Madhya Pradesh|Satna": [
+   "23",
+   "426"
+  ],
+  "Madhya Pradesh|Sehore": [
+   "23",
+   "427"
+  ],
+  "Madhya Pradesh|Seoni": [
+   "23",
+   "428"
+  ],
+  "Madhya Pradesh|Shajapur": [
+   "23",
+   "430"
+  ],
+  "Madhya Pradesh|Shehdol": [
+   "23",
+   "429"
+  ],
+  "Madhya Pradesh|Sheopur": [
+   "23",
+   "431"
+  ],
+  "Madhya Pradesh|Shivpuri": [
+   "23",
+   "432"
+  ],
+  "Madhya Pradesh|Sidhi": [
+   "23",
+   "433"
+  ],
+  "Madhya Pradesh|Tikamgarh": [
+   "23",
+   "434"
+  ],
+  "Madhya Pradesh|Ujjain": [
+   "23",
+   "435"
+  ],
+  "Madhya Pradesh|Umariya": [
+   "23",
+   "436"
+  ],
+  "Madhya Pradesh|Vidisha": [
+   "23",
+   "437"
+  ],
+  "Maharashtra|Ahilyanagar": [
+   "27",
+   "466"
+  ],
+  "Maharashtra|Amarawati": [
+   "27",
+   "468"
+  ],
+  "Maharashtra|Buldhana": [
+   "27",
+   "472"
+  ],
+  "Maharashtra|Chattrapati Sambhajinagar": [
+   "27",
+   "469"
+  ],
+  "Maharashtra|Dharashiv": [
+   "27",
+   "488"
+  ],
+  "Maharashtra|Gadchiroli": [
+   "27",
+   "475"
+  ],
+  "Maharashtra|Jalgaon": [
+   "27",
+   "478"
+  ],
+  "Maharashtra|Kolhapur": [
+   "27",
+   "480"
+  ],
+  "Maharashtra|Latur": [
+   "27",
+   "481"
+  ],
+  "Maharashtra|Nagpur": [
+   "27",
+   "484"
+  ],
+  "Maharashtra|Nanded": [
+   "27",
+   "485"
+  ],
+  "Maharashtra|Nashik": [
+   "27",
+   "487"
+  ],
+  "Maharashtra|Pune": [
+   "27",
+   "490"
+  ],
+  "Maharashtra|Raigad": [
+   "27",
+   "491"
+  ],
+  "Maharashtra|Satara": [
+   "27",
+   "494"
+  ],
+  "Maharashtra|Solapur": [
+   "27",
+   "496"
+  ],
+  "NCT of Delhi|Delhi": [
+   "7",
+   "82"
+  ],
+  "Odisha|Angul": [
+   "21",
+   "344"
+  ],
+  "Odisha|Balasore": [
+   "21",
+   "346"
+  ],
+  "Odisha|Bargarh": [
+   "21",
+   "347"
+  ],
+  "Odisha|Bhadrak": [
+   "21",
+   "348"
+  ],
+  "Odisha|Bolangir": [
+   "21",
+   "345"
+  ],
+  "Odisha|Boudh": [
+   "21",
+   "349"
+  ],
+  "Odisha|Cuttack": [
+   "21",
+   "350"
+  ],
+  "Odisha|Deogarh": [
+   "21",
+   "351"
+  ],
+  "Odisha|Dhenkanal": [
+   "21",
+   "352"
+  ],
+  "Odisha|Jagatsinghpur": [
+   "21",
+   "355"
+  ],
+  "Odisha|Kalahandi": [
+   "21",
+   "358"
+  ],
+  "Odisha|Kandhamal": [
+   "21",
+   "359"
+  ],
+  "Odisha|Kendrapara": [
+   "21",
+   "360"
+  ],
+  "Odisha|Keonjhar": [
+   "21",
+   "361"
+  ],
+  "Odisha|Khurda": [
+   "21",
+   "362"
+  ],
+  "Odisha|Mayurbhanja": [
+   "21",
+   "365"
+  ],
+  "Odisha|Nayagarh": [
+   "21",
+   "367"
+  ],
+  "Odisha|Nowarangpur": [
+   "21",
+   "366"
+  ],
+  "Odisha|Puri": [
+   "21",
+   "369"
+  ],
+  "Odisha|Rayagada": [
+   "21",
+   "370"
+  ],
+  "Odisha|Sonepur": [
+   "21",
+   "372"
+  ],
+  "Odisha|Sundergarh": [
+   "21",
+   "373"
+  ],
+  "Punjab|Faridkot": [
+   "3",
+   "29"
+  ],
+  "Punjab|Fazilka": [
+   "3",
+   "651"
+  ],
+  "Punjab|Gurdaspur": [
+   "3",
+   "32"
+  ],
+  "Punjab|Jalandhar": [
+   "3",
+   "34"
+  ],
+  "Punjab|Kapurthala": [
+   "3",
+   "35"
+  ],
+  "Punjab|Patiala": [
+   "3",
+   "41"
+  ],
+  "Punjab|Sangrur": [
+   "3",
+   "43"
+  ],
+  "Punjab|Tarntaran": [
+   "3",
+   "609"
+  ],
+  "Rajasthan|Jalore": [
+   "8",
+   "104"
+  ],
+  "Rajasthan|Jhunjhunu": [
+   "8",
+   "106"
+  ],
+  "Rajasthan|Tonk": [
+   "8",
+   "116"
+  ],
+  "Tamil Nadu|Ariyalur": [
+   "33",
+   "610"
+  ],
+  "Tamil Nadu|Chengalpet": [
+   "33",
+   "730"
+  ],
+  "Tamil Nadu|Coimbatore": [
+   "33",
+   "569"
+  ],
+  "Tamil Nadu|Cuddalore": [
+   "33",
+   "570"
+  ],
+  "Tamil Nadu|Dharmapuri": [
+   "33",
+   "571"
+  ],
+  "Tamil Nadu|Dindigul": [
+   "33",
+   "572"
+  ],
+  "Tamil Nadu|Erode": [
+   "33",
+   "573"
+  ],
+  "Tamil Nadu|Kallakurichi": [
+   "33",
+   "729"
+  ],
+  "Tamil Nadu|Kancheepuram": [
+   "33",
+   "574"
+  ],
+  "Tamil Nadu|Kannyiakumari": [
+   "33",
+   "575"
+  ],
+  "Tamil Nadu|Karur": [
+   "33",
+   "576"
+  ],
+  "Tamil Nadu|Krishnagiri": [
+   "33",
+   "577"
+  ],
+  "Tamil Nadu|Madurai": [
+   "33",
+   "578"
+  ],
+  "Tamil Nadu|Mayiladuthurai": [
+   "33",
+   "735"
+  ],
+  "Tamil Nadu|Nagapattinam": [
+   "33",
+   "579"
+  ],
+  "Tamil Nadu|Namakkal": [
+   "33",
+   "580"
+  ],
+  "Tamil Nadu|Perambalur": [
+   "33",
+   "581"
+  ],
+  "Tamil Nadu|Pudukkottai": [
+   "33",
+   "582"
+  ],
+  "Tamil Nadu|Ramanathapuram": [
+   "33",
+   "583"
+  ],
+  "Tamil Nadu|Ranipet": [
+   "33",
+   "731"
+  ],
+  "Tamil Nadu|Salem": [
+   "33",
+   "584"
+  ],
+  "Tamil Nadu|Sivagangai": [
+   "33",
+   "585"
+  ],
+  "Tamil Nadu|Thanjavur": [
+   "33",
+   "586"
+  ],
+  "Tamil Nadu|The Nilgiris": [
+   "33",
+   "587"
+  ],
+  "Tamil Nadu|Theni": [
+   "33",
+   "588"
+  ],
+  "Tamil Nadu|Thenkasi": [
+   "33",
+   "733"
+  ],
+  "Tamil Nadu|Thiruchirappalli": [
+   "33",
+   "591"
+  ],
+  "Tamil Nadu|Thirupathur": [
+   "33",
+   "732"
+  ],
+  "Tamil Nadu|Thiruppur": [
+   "33",
+   "634"
+  ],
+  "Tamil Nadu|Thiruvallur": [
+   "33",
+   "589"
+  ],
+  "Tamil Nadu|Thiruvannamalai": [
+   "33",
+   "593"
+  ],
+  "Tamil Nadu|Thoothukudi": [
+   "33",
+   "594"
+  ],
+  "Tamil Nadu|Tirunelveli": [
+   "33",
+   "592"
+  ],
+  "Tamil Nadu|Tiruvarur": [
+   "33",
+   "590"
+  ],
+  "Tamil Nadu|Vellore": [
+   "33",
+   "595"
+  ],
+  "Tamil Nadu|Villupuram": [
+   "33",
+   "596"
+  ],
+  "Tamil Nadu|Virudhunagar": [
+   "33",
+   "597"
+  ],
+  "Telangana|Bhadradri Kothagudem": [
+   "36",
+   "690"
+  ],
+  "Telangana|Hyderabad": [
+   "36",
+   "507"
+  ],
+  "Telangana|Karimnagar": [
+   "36",
+   "508"
+  ],
+  "Telangana|Khammam": [
+   "36",
+   "509"
+  ],
+  "Telangana|Mahbubnagar": [
+   "36",
+   "512"
+  ],
+  "Telangana|Mancherial": [
+   "36",
+   "684"
+  ],
+  "Telangana|Medchal Malkajgiri": [
+   "36",
+   "700"
+  ],
+  "Telangana|Nagarkurnool": [
+   "36",
+   "694"
+  ],
+  "Telangana|Nirmal": [
+   "36",
+   "680"
+  ],
+  "Telangana|Peddapalli": [
+   "36",
+   "682"
+  ],
+  "Telangana|Rajanna Siricilla": [
+   "36",
+   "683"
+  ],
+  "Telangana|Ranga Reddy": [
+   "36",
+   "518"
+  ],
+  "Telangana|Siddipet": [
+   "36",
+   "692"
+  ],
+  "Telangana|Suryapet": [
+   "36",
+   "696"
+  ],
+  "Telangana|Wanaparthy": [
+   "36",
+   "693"
+  ],
+  "Telangana|Warangal": [
+   "36",
+   "522"
+  ],
+  "Tripura|Dhalai": [
+   "16",
+   "269"
+  ],
+  "Tripura|Khowai": [
+   "16",
+   "652"
+  ],
+  "Tripura|North Tripura": [
+   "16",
+   "270"
+  ],
+  "Tripura|Sepahijala": [
+   "16",
+   "653"
+  ],
+  "Tripura|South Tripura": [
+   "16",
+   "271"
+  ],
+  "Tripura|West District": [
+   "16",
+   "272"
+  ],
+  "Uttar Pradesh|Agra": [
+   "9",
+   "118"
+  ],
+  "Uttar Pradesh|Aligarh": [
+   "9",
+   "119"
+  ],
+  "Uttar Pradesh|Ambedkarnagar": [
+   "9",
+   "121"
+  ],
+  "Uttar Pradesh|Amethi": [
+   "9",
+   "640"
+  ],
+  "Uttar Pradesh|Amroha": [
+   "9",
+   "154"
+  ],
+  "Uttar Pradesh|Auraiya": [
+   "9",
+   "122"
+  ],
+  "Uttar Pradesh|Ayodhya": [
+   "9",
+   "140"
+  ],
+  "Uttar Pradesh|Azamgarh": [
+   "9",
+   "123"
+  ],
+  "Uttar Pradesh|Badaun": [
+   "9",
+   "133"
+  ],
+  "Uttar Pradesh|Bahraich": [
+   "9",
+   "125"
+  ],
+  "Uttar Pradesh|Ballia": [
+   "9",
+   "126"
+  ],
+  "Uttar Pradesh|Balrampur": [
+   "9",
+   "127"
+  ],
+  "Uttar Pradesh|Banda": [
+   "9",
+   "128"
+  ],
+  "Uttar Pradesh|Barabanki": [
+   "9",
+   "129"
+  ],
+  "Uttar Pradesh|Bareilly": [
+   "9",
+   "130"
+  ],
+  "Uttar Pradesh|Basti": [
+   "9",
+   "131"
+  ],
+  "Uttar Pradesh|Bulandshahar": [
+   "9",
+   "134"
+  ],
+  "Uttar Pradesh|Chitrakut": [
+   "9",
+   "136"
+  ],
+  "Uttar Pradesh|Etawah": [
+   "9",
+   "139"
+  ],
+  "Uttar Pradesh|Farukhabad": [
+   "9",
+   "141"
+  ],
+  "Uttar Pradesh|Fatehpur": [
+   "9",
+   "142"
+  ],
+  "Uttar Pradesh|Firozabad": [
+   "9",
+   "143"
+  ],
+  "Uttar Pradesh|Ghaziabad": [
+   "9",
+   "145"
+  ],
+  "Uttar Pradesh|Ghazipur": [
+   "9",
+   "146"
+  ],
+  "Uttar Pradesh|Gonda": [
+   "9",
+   "147"
+  ],
+  "Uttar Pradesh|Gorakhpur": [
+   "9",
+   "148"
+  ],
+  "Uttar Pradesh|Hamirpur": [
+   "9",
+   "149"
+  ],
+  "Uttar Pradesh|Hardoi": [
+   "9",
+   "150"
+  ],
+  "Uttar Pradesh|Hathras": [
+   "9",
+   "163"
+  ],
+  "Uttar Pradesh|Jalaun (Orai)": [
+   "9",
+   "151"
+  ],
+  "Uttar Pradesh|Jaunpur": [
+   "9",
+   "152"
+  ],
+  "Uttar Pradesh|Jhansi": [
+   "9",
+   "153"
+  ],
+  "Uttar Pradesh|Kannuj": [
+   "9",
+   "155"
+  ],
+  "Uttar Pradesh|Kasganj": [
+   "9",
+   "633"
+  ],
+  "Uttar Pradesh|Khiri (Lakhimpur)": [
+   "9",
+   "159"
+  ],
+  "Uttar Pradesh|Kushinagar": [
+   "9",
+   "160"
+  ],
+  "Uttar Pradesh|Lakhimpur": [
+   "9",
+   "159"
+  ],
+  "Uttar Pradesh|Lalitpur": [
+   "9",
+   "161"
+  ],
+  "Uttar Pradesh|Lucknow": [
+   "9",
+   "162"
+  ],
+  "Uttar Pradesh|Maharajganj": [
+   "9",
+   "164"
+  ],
+  "Uttar Pradesh|Mainpuri": [
+   "9",
+   "166"
+  ],
+  "Uttar Pradesh|Mathura": [
+   "9",
+   "167"
+  ],
+  "Uttar Pradesh|Mau(Maunathbhanjan)": [
+   "9",
+   "168"
+  ],
+  "Uttar Pradesh|Meerut": [
+   "9",
+   "169"
+  ],
+  "Uttar Pradesh|Pratapgarh": [
+   "9",
+   "174"
+  ],
+  "Uttar Pradesh|Prayagraj": [
+   "9",
+   "120"
+  ],
+  "Uttar Pradesh|Raebarelli": [
+   "9",
+   "175"
+  ],
+  "Uttar Pradesh|Rampur": [
+   "9",
+   "176"
+  ],
+  "Uttar Pradesh|Sambhal": [
+   "9",
+   "659"
+  ],
+  "Uttar Pradesh|Shahjahanpur": [
+   "9",
+   "180"
+  ],
+  "Uttar Pradesh|Shravasti": [
+   "9",
+   "181"
+  ],
+  "Uttar Pradesh|Siddharth Nagar": [
+   "9",
+   "182"
+  ],
+  "Uttar Pradesh|Sitapur": [
+   "9",
+   "183"
+  ],
+  "Uttar Pradesh|Sonbhadra": [
+   "9",
+   "184"
+  ],
+  "Uttar Pradesh|Unnao": [
+   "9",
+   "186"
+  ],
+  "Uttar Pradesh|Varanasi": [
+   "9",
+   "187"
+  ],
+  "Uttarakhand|Dehradoon": [
+   "5",
+   "49"
+  ],
+  "Uttarakhand|Haridwar": [
+   "5",
+   "50"
+  ],
+  "Uttarakhand|Nanital": [
+   "5",
+   "51"
+  ],
+  "Uttarakhand|Udhamsinghnagar": [
+   "5",
+   "56"
+  ],
+  "West Bengal|Bankura": [
+   "19",
+   "305"
+  ],
+  "West Bengal|Darjeeling": [
+   "19",
+   "309"
+  ],
+  "West Bengal|Hooghly": [
+   "19",
+   "312"
+  ],
+  "West Bengal|Kolkata": [
+   "19",
+   "315"
+  ],
+  "West Bengal|Murshidabad": [
+   "19",
+   "319"
+  ],
+  "West Bengal|Nadia": [
+   "19",
+   "320"
+  ],
+  "West Bengal|North 24 Parganas": [
+   "19",
+   "303"
+  ],
+  "West Bengal|Purba Bardhaman": [
+   "19",
+   "306"
+  ],
+  "West Bengal|Sounth 24 Parganas": [
+   "19",
+   "304"
+  ]
+ },
+ "overrides": {
+  "Andhra Pradesh|Dr.B.R.A.Konaseema": "747",
+  "Andhra Pradesh|SPSR Nellore": "515",
+  "Bihar|Chhapra": "218",
+  "Bihar|East Champaran/ Motihari": "213",
+  "Chattisgarh|Balrampur": "649",
+  "Chattisgarh|Dantewada": "376",
+  "Chattisgarh|Kanker": "381",
+  "Madhya Pradesh|Khandwa": "405",
+  "Madhya Pradesh|Khargone": "414",
+  "Maharashtra|Amarawati": "468",
+  "NCT of Delhi|Delhi": "82",
+  "Odisha|Angul": "344",
+  "Odisha|Balasore": "346",
+  "Odisha|Bargarh": "347",
+  "Odisha|Bolangir": "345",
+  "Odisha|Cuttack": "350",
+  "Odisha|Khurda": "362",
+  "Odisha|Nowarangpur": "366",
+  "Odisha|Sundergarh": "373",
+  "Odisha|Deogarh": "351",
+  "Odisha|Keonjhar": "361",
+  "Odisha|Kandhamal": "359",
+  "Odisha|Kendrapara": "360",
+  "Odisha|Nayagarh": "367",
+  "Odisha|Sonepur": "372",
+  "Tripura|West District": "272",
+  "Uttar Pradesh|Badaun": "133",
+  "Uttar Pradesh|Khiri (Lakhimpur)": "159",
+  "Uttar Pradesh|Lakhimpur": "159",
+  "Uttar Pradesh|Mau(Maunathbhanjan)": "168"
+ },
+ "content": {
+  "up-ballia": "126",
+  "hr-karnal": "67",
+  "mh-nagpur": "484"
+ },
+ "unmatched": []
+}
