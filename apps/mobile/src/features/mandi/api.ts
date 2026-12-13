@@ -1,8 +1,7 @@
 import { z } from 'zod';
 import { getIdToken } from '@react-native-firebase/auth';
-import { doc, getDoc, getDocFromCache } from '@react-native-firebase/firestore';
-import { path } from '@anvaddya/shared';
-import { auth, firestore } from '@/lib/firebase';
+import { auth } from '@/lib/firebase';
+import { farmerPlace } from '@/features/profile/api';
 
 const API = process.env.EXPO_PUBLIC_API_BASE_URL ?? 'http://10.0.2.2:8787';
 
@@ -50,18 +49,7 @@ export const loadPrices = (district: string, commodity: string) =>
 export const loadTrend = (market: string, commodity: string) =>
   call(`${API}/v1/mandi/trend?${new URLSearchParams({ market, commodity })}`, trendRes);
 
-/** The farmer's district: from the cached profile (no billed read), else 1 read. */
+/** The farmer's district (cached profile first). */
 export async function farmerDistrict(farmerId: string): Promise<string | null> {
-  const ref = doc(firestore(), path.farmer(farmerId));
-  const pick = (d: unknown) => {
-    const v = (d as { districtId?: unknown } | undefined)?.districtId;
-    return typeof v === 'string' ? v : null;
-  };
-  try {
-    const cached = pick((await getDocFromCache(ref)).data());
-    if (cached) return cached;
-  } catch {
-    // Not in the cache yet.
-  }
-  return pick((await getDoc(ref)).data());
+  return (await farmerPlace(farmerId)).districtId;
 }

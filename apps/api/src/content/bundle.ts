@@ -4,6 +4,7 @@ import {
   crop,
   district,
   localUnit,
+  localDate,
   localized,
   scheme,
   soilType,
@@ -51,6 +52,9 @@ export const fullBundle = contentBundle.extend({
     scheme.extend({
       documentsNeeded: z.array(localized).default([]),
       eligibilitySummary: localized.optional(),
+      /** PMFBY-style seasonal enrolment deadlines (F35). PLACEHOLDER dates from content. */
+      kharifDeadline: localDate.optional(),
+      rabiDeadline: localDate.optional(),
     }),
   ),
   thresholds,
