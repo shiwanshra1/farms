@@ -32,6 +32,17 @@ export interface SendResult {
   done: boolean;
 }
 
+/** The alert body (en, hi and the farmer's language): when, then the first step. Also used by home. */
+export function riskAlertBody(e: Pick<RiskEvent, 'from' | 'to' | 'draft'>, lang: string): Record<string, string> {
+  const body = { en: '', hi: '' } as Record<string, string>;
+  for (const l of new Set(['en', 'hi', lang])) {
+    const when = fillText(pick(WHEN, l), { from: e.from, to: e.to });
+    const first = e.draft.steps[0] ? pick(e.draft.steps[0], l) : pick(OPEN_APP, l);
+    body[l] = `${when}. ${first}`;
+  }
+  return body;
+}
+
 /** Sends the next batch of one approved event; marks it sent after the last farmer. */
 export async function sendRiskEvent(env: Env, fs: Firestore, eventId: string, push: PushFn, farmersPerRun = FARMERS_PER_RUN): Promise<SendResult> {
   const ev = await fs.get<RiskEvent>(`riskEvents/${eventId}`);
@@ -47,12 +58,7 @@ export async function sendRiskEvent(env: Env, fs: Firestore, eventId: string, pu
     const farmer = (await fs.get<Pick<Farmer, 'language' | 'channels'>>(path.farmer(farmerId)))?.data;
     if (!farmer) continue;
     const lang = farmer.language ?? 'hi';
-    const body = { en: '', hi: '' } as Record<string, string>;
-    for (const l of new Set(['en', 'hi', lang])) {
-      const when = fillText(pick(WHEN, l), { from: e.from, to: e.to });
-      const first = e.draft.steps[0] ? pick(e.draft.steps[0], l) : pick(OPEN_APP, l);
-      body[l] = `${when}. ${first}`;
-    }
+    const body = riskAlertBody(e, lang);
     // WhatsApp templates are off until Meta approves them: those farmers go on the team's call list.
     const needsCall = !waOn && farmer.channels.some((c) => c === 'whatsapp' || c === 'voice');
     const created = await fs.create(`${path.alerts(farmerId)}/${eventId}`, {

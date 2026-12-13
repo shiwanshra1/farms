@@ -14,6 +14,7 @@ import {
   type Recommendation,
   type User,
 } from '@anvaddya/shared';
+import { rebuildHome } from '../jobs/homeBuilder';
 import type { AppEnv, Env } from '../env';
 import { ApiError } from '../lib/errors';
 import { firebaseConfig, firestore } from '../lib/firebase';
@@ -190,5 +191,7 @@ export const plans = new Hono<AppEnv>()
       }
     }
     if (pushed) await fs.set(path.recommendation(id), { status: 'sent', updatedAt: new Date().toISOString() }, { merge: true });
+    // B10: the farmer's home reflects the approval now, not at tomorrow's pass. Never fails the approval.
+    await rebuildHome(c.env, rec.farmerId, fs).catch(() => false);
     return c.json({ id, status: pushed ? 'sent' : 'approved', pushed } satisfies PlanRes);
   });

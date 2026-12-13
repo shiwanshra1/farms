@@ -25,8 +25,14 @@ const PROVIDER: Record<string, User['providers'][number]> = { 'google.com': 'goo
  * users/{uid} and emailIndex, attaches a farmer an agent created with the same email, and sets
  * claims. A brand-new login becomes a `farmer` with a fresh farmerId (the profile itself is
  * written by onboarding, which the rules allow once the claim is there).
- * Cost: 1–2 reads (users, farmers-by-email when no farmer yet), 2–3 writes.
+ * Cost: 1–2 reads (users, farmers-by-email when no farmer yet), 2–3 writes (+1 a day: lastActiveAt).
  */
+/** The IST calendar day of a moment, or '' when unknown. */
+const istDay = (v: unknown): string => {
+  const ms = v instanceof Date ? v.getTime() : typeof v === 'string' ? Date.parse(v) : NaN;
+  return Number.isFinite(ms) ? new Date(ms + 5.5 * 3600_000).toISOString().slice(0, 10) : '';
+};
+
 export const auth = new Hono<AppEnv>().post('/bootstrap', requireAuth, validateJson(bootstrapReq), async (c) => {
   const token = c.get('user');
   const fs = firestore(c.env);
@@ -62,6 +68,13 @@ export const auth = new Hono<AppEnv>().post('/bootstrap', requireAuth, validateJ
     schemaVersion: SCHEMA_VERSION,
   });
   await fs.set(path.user(token.uid), doc);
+  // B10: the daily home pass covers farmers active in the last 30 days. Stamped on the first
+  // sign-in of each IST day (at most one write a day); a profile not written yet is left alone.
+  if (farmerId && role === 'farmer' && istDay(existing?.lastLoginAt) !== istDay(now)) {
+    await fs
+      .commit([{ path: path.farmer(farmerId), data: { lastActiveAt: new Date(now) }, mask: ['lastActiveAt'], mustExist: true }])
+      .catch(() => undefined);
+  }
   if (email) {
     await fs.set(path.emailIndex(email), { uid: token.uid, updatedAt: now, createdAt: now, schemaVersion: SCHEMA_VERSION });
   }

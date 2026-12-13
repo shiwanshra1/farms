@@ -6,6 +6,7 @@ import { ApiError } from '../lib/errors';
 import { firestore } from '../lib/firebase';
 import { validateJson } from '../lib/validate';
 import { requireAdmin, requireAuth, requireStaff } from '../middleware/auth';
+import { patchHomesWithRisk } from '../jobs/homeBuilder';
 import { defaultPush, runAlertSender, sendRiskEvent } from '../jobs/alertSender';
 import { refreshActiveCells, runWeatherScan } from '../jobs/weatherScan';
 
@@ -44,6 +45,8 @@ risk.post('/:id/approve', requireAuth, requireStaff, validateJson(riskDecisionRe
     .bind(crypto.randomUUID(), actor.uid, `risk_${decision}`, id, now.toISOString(), JSON.stringify({ farmers: ev.data.affectedFarmerIds.length }))
     .run();
   if (decision === 'false_alarm') return c.json({ id, status, alerts: 0, pushes: 0 } satisfies RiskDecisionRes);
+  // B10: the event goes on the affected farmers' homes at once. Never fails the approval.
+  await patchHomesWithRisk(fs, id).catch(() => 0);
   const sent = await sendRiskEvent(c.env, fs, id, defaultPush(c.env));
   return c.json({ id, status: sent.done ? 'sent' : 'approved', alerts: sent.alerts, pushes: sent.pushes } satisfies RiskDecisionRes);
 });

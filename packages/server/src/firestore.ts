@@ -14,21 +14,29 @@ export type FsValue =
   | { doubleValue: number }
   | { stringValue: string }
   | { timestampValue: string }
+  | { referenceValue: string }
   | { arrayValue: { values?: FsValue[] } }
   | { mapValue: { fields?: Record<string, FsValue> } };
 
+/** A document reference, for `__name__` filters and cursors. `path` is relative, e.g. `farmers/f1`. */
+export class DocRef {
+  constructor(readonly path: string) {}
+}
+export const docRef = (p: string) => new DocRef(p);
+
 /** Marker so a Date becomes a Firestore timestamp, not a string. */
-export function encode(v: unknown): FsValue {
+export function encode(v: unknown, root = ''): FsValue {
   if (v === null || v === undefined) return { nullValue: null };
+  if (v instanceof DocRef) return { referenceValue: `${root}/${v.path}` };
   if (v instanceof Date) return { timestampValue: v.toISOString() };
   if (typeof v === 'boolean') return { booleanValue: v };
   if (typeof v === 'number') return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
   if (typeof v === 'string') return { stringValue: v };
-  if (Array.isArray(v)) return { arrayValue: { values: v.map(encode) } };
+  if (Array.isArray(v)) return { arrayValue: { values: v.map((x) => encode(x, root)) } };
   if (typeof v === 'object') {
     const fields: Record<string, FsValue> = {};
     for (const [k, val] of Object.entries(v as Record<string, unknown>)) {
-      if (val !== undefined) fields[k] = encode(val);
+      if (val !== undefined) fields[k] = encode(val, root);
     }
     return { mapValue: { fields } };
   }
@@ -42,6 +50,7 @@ export function decode(v: FsValue): unknown {
   if ('doubleValue' in v) return v.doubleValue;
   if ('stringValue' in v) return v.stringValue;
   if ('timestampValue' in v) return new Date(v.timestampValue);
+  if ('referenceValue' in v) return v.referenceValue;
   if ('arrayValue' in v) return (v.arrayValue.values ?? []).map(decode);
   if ('mapValue' in v) return decodeFields(v.mapValue.fields ?? {});
   return null;
@@ -140,10 +149,20 @@ export class Firestore {
   /** Simple structured query on one collection (or subcollection under `parent`). */
   async query<T = Record<string, unknown>>(
     collectionId: string,
-    opts: { parent?: string; where?: Where[]; orderBy?: [string, 'ASCENDING' | 'DESCENDING'][]; limit?: number; allDescendants?: boolean } = {},
+    opts: {
+      parent?: string;
+      where?: Where[];
+      orderBy?: [string, 'ASCENDING' | 'DESCENDING'][];
+      limit?: number;
+      allDescendants?: boolean;
+      /** Only these fields come back (fewer bytes to parse). */
+      select?: string[];
+      /** Resume after this document (relative path); orderBy must end with `__name__`. */
+      startAfter?: string;
+    } = {},
   ): Promise<FsDoc<T>[]> {
     const filters = (opts.where ?? []).map(([field, op, value]) => ({
-      fieldFilter: { field: { fieldPath: field }, op, value: encode(value) },
+      fieldFilter: { field: { fieldPath: field }, op, value: encode(value, this.root) },
     }));
     const structuredQuery: Record<string, unknown> = {
       from: [{ collectionId, allDescendants: opts.allDescendants ?? false }],
@@ -152,12 +171,47 @@ export class Firestore {
     if (filters.length > 1) structuredQuery.where = { compositeFilter: { op: 'AND', filters } };
     if (opts.orderBy) structuredQuery.orderBy = opts.orderBy.map(([f, d]) => ({ field: { fieldPath: f }, direction: d }));
     if (opts.limit) structuredQuery.limit = opts.limit;
+    if (opts.select) structuredQuery.select = { fields: opts.select.map((f) => ({ fieldPath: f })) };
+    if (opts.startAfter) structuredQuery.startAt = { values: [encode(docRef(opts.startAfter), this.root)], before: false };
 
     const url = opts.parent ? `${this.base}/${opts.parent}:runQuery` : `${this.base}:runQuery`;
     const res = await this.req(url, { method: 'POST', body: JSON.stringify({ structuredQuery }) });
     if (!res.ok) throw new Error(`Firestore query ${collectionId}: ${res.status} ${await res.text()}`);
     const rows = (await res.json()) as { document?: { name: string; fields?: Record<string, FsValue> } }[];
     return rows.filter((r) => r.document).map((r) => this.toDoc<T>(r.document!));
+  }
+
+  /** Reads many documents in one request (documents:batchGet). Missing ones are left out. */
+  async getMany<T = Record<string, unknown>>(paths: string[]): Promise<FsDoc<T>[]> {
+    if (!paths.length) return [];
+    const res = await this.req(`${this.base}:batchGet`, {
+      method: 'POST',
+      body: JSON.stringify({ documents: paths.map((p) => `${this.root}/${p}`) }),
+    });
+    if (!res.ok) throw new Error(`Firestore batchGet: ${res.status} ${await res.text()}`);
+    const rows = (await res.json()) as { found?: RawDoc }[];
+    return rows.filter((r) => r.found).map((r) => this.toDoc<T>(r.found!));
+  }
+
+  /**
+   * Writes many documents atomically in one request (documents:commit, at most 500 writes).
+   * Without `mask` a write replaces the document; with `mask` only those field paths change
+   * (e.g. `weather.risk`), and `mustExist` makes the write fail if the document is missing.
+   */
+  async commit(writes: { path: string; data: Record<string, unknown>; mask?: string[]; mustExist?: boolean }[]): Promise<void> {
+    if (!writes.length) return;
+    if (writes.length > 500) throw new Error('Firestore commit: at most 500 writes');
+    const res = await this.req(`${this.base}:commit`, {
+      method: 'POST',
+      body: JSON.stringify({
+        writes: writes.map((w) => ({
+          update: { name: `${this.root}/${w.path}`, fields: encodeFields(w.data) },
+          ...(w.mask ? { updateMask: { fieldPaths: w.mask } } : {}),
+          ...(w.mustExist ? { currentDocument: { exists: true } } : {}),
+        })),
+      }),
+    });
+    if (!res.ok) throw new Error(`Firestore commit: ${res.status} ${await res.text()}`);
   }
 
   /** Lists document ids in a collection (for the deletion job). */
