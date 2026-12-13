@@ -38,23 +38,28 @@ export default function PlaceSearchScreen() {
   const [pin, setPin] = useState('');
   const [pinMiss, setPinMiss] = useState(false);
   const [nearMiss, setNearMiss] = useState(false);
+  // Offline and this list was never downloaded (UX 1.1 §6.4).
+  const [offline, setOffline] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const fail = () => setOffline(true);
 
   useEffect(() => {
+    setOffline(false);
     void loadStates().then((s) => {
       setStates(s);
       const pre = s.find((x) => x.code === params.state);
       if (pre) setState(pre);
-    });
+    }, fail);
     void loadContent().then(
       (c) => setContent(c.bundle.districts),
       () => undefined,
     );
-  }, [params.state]);
+  }, [params.state, attempt]);
 
   useEffect(() => {
     if (!state) return;
-    void loadDistricts(state.lgd).then(setDistricts);
-  }, [state]);
+    void loadDistricts(state.lgd).then(setDistricts, fail);
+  }, [state, attempt]);
 
   useEffect(() => {
     if (!district) return;
@@ -62,9 +67,9 @@ export default function PlaceSearchScreen() {
       // Builds the district's name index now, so the first letter typed is answered at once.
       searchVillages(v, 'a');
       setVillages(v);
-    });
-    void loadSubDistricts(district.lgd).then(setSubs);
-  }, [district]);
+    }, fail);
+    void loadSubDistricts(district.lgd).then(setSubs, () => setSubs([]));
+  }, [district, attempt]);
 
   const hits = useMemo(() => (district && query.trim() ? searchVillages(villages, query) : []), [villages, query, district]);
   const shownDistricts = useMemo(() => searchDistricts(districts, district ? '' : query), [districts, query, district]);
@@ -93,7 +98,7 @@ export default function PlaceSearchScreen() {
   const useNear = async () => {
     setNearMiss(false);
     const c = content.find((x) => x.id === params.near);
-    const found = c ? await placeForContentDistrict(c.name.en, c.stateId) : null;
+    const found = c ? await placeForContentDistrict(c.name.en, c.stateId).catch(() => null) : null;
     if (!found) {
       setNearMiss(true);
       return;
@@ -106,7 +111,13 @@ export default function PlaceSearchScreen() {
 
   const searchPin = async () => {
     setPinMiss(false);
-    const r = await lookupPin(pin.trim());
+    let r;
+    try {
+      r = await lookupPin(pin.trim());
+    } catch {
+      fail();
+      return;
+    }
     if (!r) {
       setPinMiss(true);
       return;
@@ -123,7 +134,17 @@ export default function PlaceSearchScreen() {
     return s ? (lang === 'en' || !s[3] ? s[2] : s[3]) : '';
   };
 
+  const offlineBox = offline ? (
+    <View className="gap-2">
+      <AppText tone="danger" testID="places-offline">
+        {t('places.offline')}
+      </AppText>
+      <BigButton testID="places-retry" label={t('places.retry')} icon="refresh" variant="secondary" onPress={() => setAttempt((n) => n + 1)} />
+    </View>
+  ) : null;
+
   if (!states) {
+    if (offline) return <SafeAreaView className="flex-1 justify-center bg-background p-4">{offlineBox}</SafeAreaView>;
     return (
       <SafeAreaView className="flex-1 justify-center bg-background p-4">
         <Skeleton />
@@ -138,6 +159,7 @@ export default function PlaceSearchScreen() {
           {t(mode === 'district' ? 'places.titleDistrict' : 'places.title')}
         </AppText>
 
+        {offlineBox}
         {params.near ? <BigButton testID="places-near" label={t('places.useLocation')} icon="crosshairs-gps" variant="secondary" onPress={() => void useNear()} /> : null}
         {nearMiss ? (
           <AppText tone="danger" testID="places-near-miss">

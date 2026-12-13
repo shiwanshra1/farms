@@ -14,7 +14,8 @@
     "dev:node": "tsx scripts/dev-node.ts",
     "content:build": "tsx scripts/content.ts build",
     "content:publish": "tsx scripts/content.ts publish",
-    "datagov:probe": "tsx scripts/datagov-probe.ts"
+    "datagov:probe": "tsx scripts/datagov-probe.ts",
+    "places:build": "tsx scripts/places-build.ts"
   },
   "dependencies": {
     "@anvaddya/i18n": "workspace:*",
@@ -29,6 +30,8 @@
     "@anvaddya/content": "workspace:*",
     "@cloudflare/workers-types": "^5.20261210.1",
     "@types/node": "^22.20.8",
+    "hyparquet": "1.35.1",
+    "hyparquet-compressors": "1.1.5",
     "tsx": "^4.23.15",
     "typescript": "~5.9.3",
     "vitest": "^5.1.2",

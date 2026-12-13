@@ -1,10 +1,18 @@
 import * as content from '@anvaddya/content';
 import type { District, PlaceVillage } from '@anvaddya/shared';
-import { loadDistricts, loadStates, loadVillages, lookupPin, placeForContentDistrict } from '../api';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { clearPlacesMemory, loadDistricts, loadStates, loadVillages, lookupPin, PlacesOfflineError, placeForContentDistrict, VILLAGE_FILES_KEPT } from '../api';
+import { installFakePlaces, placesCalls, setPlacesOffline } from './fakePlaces';
 import { editDistance } from '@anvaddya/shared';
 import { contentDistrictFor, rankPlace, searchDistricts, searchVillages, villagesWithPin, within2 } from '../search';
 
 const contentDistricts = content.districts as unknown as District[];
+
+beforeEach(async () => {
+  installFakePlaces();
+  clearPlacesMemory();
+  await AsyncStorage.clear();
+});
 
 describe('U6 village search', () => {
   it('"baliya", "बलिया", "Ballia" and "BALLIA" all find Ballia first', async () => {
@@ -75,5 +83,38 @@ describe('U6 migration fallback', () => {
   it('a content district maps back to its place (for "use my field’s district")', async () => {
     expect((await placeForContentDistrict('Karnal', 'HR'))?.district.name.en).toBe('Karnal');
     expect(await placeForContentDistrict('Nowhere', 'HR')).toBeNull();
+  });
+});
+
+describe('D2 places from the Worker', () => {
+  it('works offline after the first load; a never-loaded list says so', async () => {
+    expect((await loadVillages('9101')).length).toBe(10);
+    clearPlacesMemory();
+    setPlacesOffline(true);
+    expect((await loadVillages('9101')).length).toBe(10);
+    await expect(loadVillages('6101')).rejects.toBeInstanceOf(PlacesOfflineError);
+  });
+
+  it('a kept copy is revalidated with its ETag (304 = no download)', async () => {
+    await loadStates();
+    clearPlacesMemory();
+    const fetchMock = global.fetch as jest.Mock;
+    fetchMock.mockClear();
+    expect((await loadStates()).map((s) => s.code)).toEqual(['UP', 'HR', 'MH']);
+    expect(fetchMock.mock.calls[0][1]).toEqual({ headers: { 'if-none-match': '"sample-1"' } });
+  });
+
+  it(`keeps at most ${VILLAGE_FILES_KEPT} district village lists on the phone, dropping the oldest`, async () => {
+    const ids = Array.from({ length: VILLAGE_FILES_KEPT + 2 }, (_, i) => `99${i}`);
+    for (const d of ids) await loadVillages(d);
+    // Using one again moves it to the front, also when the server answers 304.
+    clearPlacesMemory();
+    await loadVillages('992');
+    const kept = (await AsyncStorage.getAllKeys()).filter((k) => k.includes('/villages?')).map((k) => k.split('=')[1]);
+    expect(kept.sort()).toEqual(ids.slice(2).sort());
+    const lru = JSON.parse((await AsyncStorage.getItem('anvaddya.places.vil-lru'))!) as string[];
+    expect(lru[0]).toBe('992');
+    expect(lru).toHaveLength(VILLAGE_FILES_KEPT);
+    expect(placesCalls.filter((p) => p.startsWith('/villages')).length).toBe(ids.length + 1);
   });
 });

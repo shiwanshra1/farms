@@ -3,6 +3,9 @@ import { router } from 'expo-router';
 import PlaceSearchScreen from '../places/search';
 import { I18nProvider } from '@/i18n/context';
 import { setPicked, takePicked } from '@/features/places/pick';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { clearPlacesMemory } from '@/features/places/api';
+import { installFakePlaces, setPlacesOffline } from '@/features/places/__tests__/fakePlaces';
 
 let mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => ({
@@ -16,8 +19,11 @@ jest.mock('@/features/content/api', () => {
 
 const show = (lang: 'en' | 'hi' = 'en') => render(<I18nProvider initial={lang}><PlaceSearchScreen /></I18nProvider>);
 
-beforeEach(() => {
+beforeEach(async () => {
   jest.clearAllMocks();
+  installFakePlaces();
+  clearPlacesMemory();
+  await AsyncStorage.clear();
   mockParams = {};
   takePicked('about');
 });
@@ -73,6 +79,16 @@ describe('U6 place search screen', () => {
     await fireEvent.press(await screen.findByTestId('places-near'));
     expect(takePicked('mandi')).toMatchObject({ stateId: 'MH', districtId: 'mh-nagpur', districtName: 'Nagpur' });
     expect(router.back).toHaveBeenCalled();
+  });
+
+  it('offline with nothing saved: says so, and Try again loads once the network is back', async () => {
+    setPlacesOffline(true);
+    await show();
+    expect(await screen.findByTestId('places-offline')).toBeTruthy();
+    setPlacesOffline(false);
+    await fireEvent.press(screen.getByTestId('places-retry'));
+    expect(await screen.findByTestId('places-state-9')).toBeTruthy();
+    expect(screen.queryByTestId('places-offline')).toBeNull();
   });
 
   it('the hand-off is read once and only by its own purpose', () => {
