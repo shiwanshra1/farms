@@ -26,7 +26,10 @@ const config: ExpoConfig = {
   android: {
     package: 'in.anvaddya.app',
     versionCode: 1,
-    adaptiveIcon: { foregroundImage: './assets/brand/adaptive-icon.png', backgroundColor: BRAND.leaf },
+    adaptiveIcon: {
+      foregroundImage: './assets/brand/adaptive-icon.png',
+      backgroundColor: BRAND.leaf,
+    },
     googleServicesFile,
   },
   plugins: [
@@ -34,7 +37,15 @@ const config: ExpoConfig = {
     'expo-router',
     'expo-font',
     'expo-status-bar',
-    ['expo-splash-screen', { image: './assets/brand/splash.png', imageWidth: 220, resizeMode: 'contain', backgroundColor: BRAND.cream }],
+    [
+      'expo-splash-screen',
+      {
+        image: './assets/brand/splash.png',
+        imageWidth: 220,
+        resizeMode: 'contain',
+        backgroundColor: BRAND.cream,
+      },
+    ],
     '@react-native-firebase/app',
     '@react-native-firebase/auth',
     '@react-native-firebase/messaging',
@@ -42,11 +53,23 @@ const config: ExpoConfig = {
     '@maplibre/maplibre-react-native',
     // A10 stage alerts: local notifications only (no push server here; FCM stays in messaging).
     'expo-notifications',
+    // U11 voice navigation: the phone's own recogniser; audio never reaches our servers.
+    [
+      'expo-speech-recognition',
+      {
+        microphonePermission: 'To understand what you say and open the right screen.',
+        androidSpeechServicePackages: [
+          'com.google.android.googlequicksearchbox',
+          'com.google.android.as',
+        ],
+      },
+    ],
     [
       'expo-location',
       {
         // F05 walk mode: only while the app is open. No background location.
-        locationWhenInUsePermission: 'Anvaddya Farms uses your location to mark your field on the map.',
+        locationWhenInUsePermission:
+          'Anvaddya Farms uses your location to mark your field on the map.',
         isAndroidBackgroundLocationEnabled: false,
       },
     ],

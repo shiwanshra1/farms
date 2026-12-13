@@ -49,6 +49,7 @@ export default function RootLayout() {
               name="menu"
               options={{ presentation: 'modal', animation: 'slide_from_left' }}
             />
+            <Stack.Screen name="voice" options={{ presentation: 'modal' }} />
           </Stack>
         </SessionProvider>
       </SettingsProvider>
