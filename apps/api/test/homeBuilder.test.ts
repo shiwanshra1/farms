@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { FsDoc } from '@anvaddya/server';
-import { HOME_DOC_MAX_BYTES, homeDoc, type RiskEvent } from '@anvaddya/shared';
+import { HOME_DOC_MAX_BYTES, SUGGESTION_KINDS, homeDoc, type PriceForecast, type RiskEvent } from '@anvaddya/shared';
+import { SUGGEST_TEXT, suggestText } from '../src/i18n/suggest';
 import { buildHome, isActive, nextTasksFor, priceNudge, type HomeBundle } from '../src/jobs/homeBuilder';
 
 const NOW = new Date('2026-12-13T03:00:00Z');
@@ -21,6 +22,7 @@ const bundle = {
       ],
     },
   ],
+  schemes: [],
 } satisfies HomeBundle;
 const doc = <T>(id: string, path: string, data: T): FsDoc<T> => ({ id, path, data });
 const event = (id: string, severity: 1 | 2 | 3, to: string, farmers: string[]): FsDoc<RiskEvent> =>
@@ -64,7 +66,7 @@ describe('buildHome', () => {
   };
 
   it('uses the first running crop’s plot for weather, the most severe open event, and skips unknown variants', () => {
-    const h = buildHome(base);
+    const h = buildHome({ ...base, doneKeys: new Map() });
     expect(homeDoc.safeParse(h).success).toBe(true);
     expect(h.weather).toEqual({
       cell: 'c2',
@@ -91,8 +93,12 @@ describe('buildHome', () => {
           { kind: 'fertiliser', dueOn: '2026-12-18' },
           { kind: 'irrigation', dueOn: '2027-01-12' },
         ],
+        // Severe event on 14 Dec (−25) and the day-21 irrigation (4 Dec) not done (−8).
+        health: { score: 67, band: 'watch', reasons: ['risk_severe', 'tasks_late'] },
       },
     ]);
+    // No village on the profile, and the severe event: weather first.
+    expect(h.suggestions?.map((s) => s.kind)).toEqual(['weather_prep', 'complete_profile']);
     expect(h.bundleVersion).toBe('v7');
     expect(h.priceNudge).toBeUndefined();
   });
@@ -194,5 +200,72 @@ describe('priceNudge', () => {
   it('is undefined without a week-old price or for an unknown crop', async () => {
     expect(await priceNudge(db([{ market: 'M', date: '2026-12-12', modal: 1900 }]), 'd1', 'wheat', TODAY)).toBeUndefined();
     expect(await priceNudge(db([]), 'd1', 'dragonfruit', TODAY)).toBeUndefined();
+  });
+});
+
+describe('D6 home: health, earnings and suggestions', () => {
+  const v = { id: 'w2', durationDays: 120, stages: [{ key: 'vegetative', fromDay: 0, toDay: 120 }], careTemplateId: 'ct1', costPerAcreRs: 15000, typicalYieldQtlPerAcre: 18 };
+  const b6: HomeBundle = { ...bundle, variants: [...bundle.variants, v], schemes: [{ id: 'pmfby', kind: 'insurance', states: [], rabiDeadline: '2026-12-31' }] };
+  const plot = doc('p1', 'farmers/f1/plots/p1', { h3Cell: 'c1', districtId: '126', areaAcres: 2 });
+  const plan = (id: string, cropId = 'wheat') => doc(id, `farmers/f1/cropPlans/${id}`, { plotId: 'p1', cropId, variantId: 'w2', sowDate: '2026-11-13', status: 'active' as const });
+  const forecast = (yearsUsed: number): PriceForecast => ({
+    method: 'seasonal-naive-trend@1', granularity: 'month', basis: 'district', commodity: 'wheat', districtLgd: '126', asOf: '2026-11-30', lastPrice: 2000,
+    bestPeriod: '2027-03', upChance: { '2027-03': 0.8 }, yearsUsed,
+    points: ['2026-12', '2027-01', '2027-02', '2027-03', '2027-04', '2027-05'].map((period, i) => ({ period, mid: i === 3 ? 2300 : 2050, p10: 1900, p90: i === 3 ? 2450 : 2200 })),
+  });
+  const base6 = { farmerId: 'f1', language: 'hi', plots: [plot], plans: [plan('cp1')], cells: new Map(), events: [], bundle: b6, today: TODAY, now: NOW, farmer: { stateId: 'up', villageId: '12345' }, doneKeys: new Map<string, Set<string>>() };
+
+  it('done tasks clear the late penalty; earnings from the projection; price and insurance suggestions', () => {
+    const h = buildHome({ ...base6, doneKeys: new Map([['cp1', new Set(['t1'])]]), forecasts: new Map([['wheat', forecast(6)]]) });
+    expect(homeDoc.parse(h)).toBeTruthy();
+    expect(h.crops[0]!.health).toEqual({ score: 100, band: 'good', reasons: ['on_schedule'] });
+    // 2 acres × 18 qtl × (0.8 | 1.15) × harvest-month (Mar) band 1,900–2,450.
+    expect(h.crops[0]!.earnings).toEqual({ lowRs: 54720, highRs: 101430, confidence: 'medium' });
+    expect(h.suggestions?.map((s) => s.kind)).toEqual(['insurance_deadline', 'price_rising']);
+  });
+
+  it('no price suggestion and a low-confidence estimate with under 3 years of prices', () => {
+    const h = buildHome({ ...base6, forecasts: new Map([['wheat', forecast(2)]]) });
+    expect(h.suggestions?.map((s) => s.kind)).not.toContain('price_rising');
+    expect(h.crops[0]!.health!.reasons).toEqual(['tasks_late']);
+  });
+
+  it('no forecast at all: no earnings (no price), health still there', () => {
+    const h = buildHome(base6);
+    expect(h.crops[0]!.earnings).toBeUndefined();
+    expect(h.crops[0]!.health!.score).toBe(92);
+  });
+
+  it('logs unknown (query failed): no late-task penalty', () => {
+    const { doneKeys: _d, ...rest } = base6;
+    expect(buildHome(rest).crops[0]!.health!.score).toBe(100);
+  });
+
+  it('10 crops + 6 suggestions with health and earnings stay under 40 KB', () => {
+    const plans = Array.from({ length: 10 }, (_, i) => plan(`cp${i}`, ['wheat', 'mustard', 'chana', 'potato', 'onion'][i % 5]));
+    const forecasts = new Map(['wheat', 'mustard', 'chana', 'potato', 'onion'].map((c) => [c, forecast(7)]));
+    const h = buildHome({ ...base6, plans, forecasts, farmer: { stateId: 'up' } });
+    expect(homeDoc.parse(h)).toBeTruthy();
+    expect(h.suggestions).toHaveLength(6);
+    expect(h.crops.every((c) => c.health && c.earnings)).toBe(true);
+    expect(JSON.stringify(h).length).toBeLessThan(HOME_DOC_MAX_BYTES);
+  });
+});
+
+describe('suggestion texts (apps/api/src/i18n/suggest.ts)', () => {
+  it('every kind has title, body and action in en and hi, with the same placeholders', () => {
+    const vars = (x: string) => [...x.matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]).sort();
+    for (const kind of SUGGESTION_KINDS) {
+      for (const part of ['title', 'body', 'action'] as const) {
+        const en = SUGGEST_TEXT.en![kind][part];
+        const hi = SUGGEST_TEXT.hi![kind][part];
+        expect(en.length && hi.length).toBeTruthy();
+        expect(vars(hi)).toEqual(vars(en));
+      }
+    }
+  });
+  it('fills params, falls back to Hindi', () => {
+    expect(suggestText('en', 'suggest.price_rising.body', { crop: 'Wheat', month: 'March', pct: 9 })).toBe('Wheat prices here usually rise by March (+9%).');
+    expect(suggestText('mr', 'suggest.add_crop.title')).toBe('अपनी फ़सल जोड़ें');
   });
 });
