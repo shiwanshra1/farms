@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { fallbackChain } from '@anvaddya/i18n';
 import { formatINR, type ContentBundle } from '@anvaddya/shared';
@@ -13,6 +13,7 @@ import { localName } from '@/features/farm/farm';
 import { useHome } from '@/features/today/api';
 import { farmerDistrict, loadPrices, MandiError, type MandiRes } from '@/features/mandi/api';
 import { SoonRow } from '@/features/me/components/SoonRow';
+import { takePicked } from '@/features/places/pick';
 
 const rs = (n: number) => formatINR(n).replace('₹', '');
 
@@ -46,6 +47,18 @@ export default function MandiScreen() {
     // Only a new sign-in should reload; the user object changes on token refresh.
   }, [uid]);
 
+  // U6: a district picked in the place search (this screen only; the profile keeps its own).
+  const [pickedName, setPickedName] = useState<string | null>(null);
+  useFocusEffect(
+    useCallback(() => {
+      const p = takePicked('mandi');
+      if (!p) return;
+      setDistrict(p.districtId);
+      setPickedName(p.districtName);
+    }, []),
+  );
+  const chooseDistrict = () => router.push({ pathname: '/places/search', params: { purpose: 'mandi', mode: 'district', ...(district ? { near: district } : {}) } });
+
   // The farmer's running crops first, then the rest of the bundle's crops.
   const crops = useMemo(() => {
     const mine = [...new Set((home?.crops ?? []).map((c) => c.cropId))];
@@ -73,6 +86,14 @@ export default function MandiScreen() {
     <SafeAreaView edges={['top', 'left', 'right']} className="flex-1 bg-background">
       <ScrollView testID="mandi" contentContainerClassName="gap-4 p-4 pb-12">
         <AppText variant="headline">{t('mandi.title')}</AppText>
+        <View className="flex-row flex-wrap items-center gap-2">
+          {pickedName ? (
+            <AppText weight="medium" testID="mandi-district-name">
+              {pickedName}
+            </AppText>
+          ) : null}
+          <BigButton testID="mandi-change-district" label={t('places.chooseDistrict')} icon="map-search-outline" variant="secondary" onPress={chooseDistrict} />
+        </View>
         {district === null ? (
           <EmptyState testID="mandi-no-district" icon="map-marker-question" title={t('mandi.title')} body={t('mandi.noDistrict')} />
         ) : !bundle || district === undefined ? (

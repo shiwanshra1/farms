@@ -8,7 +8,15 @@ export interface AboutForm {
   districtId: string | null;
   villageName: string;
   adult: boolean;
+  /** U6: set when the farmer picked the village in the place search (LGD codes). */
+  villageId?: string;
+  subDistrictLgd?: string;
+  /** Shown on the picked-place row: "Ballia, Uttar Pradesh". */
+  placeLabel?: string;
 }
+
+/** An LGD code (digits): a district from the place search that has no content of its own yet. */
+export const isLgdCode = (id: string) => /^\d{1,8}$/.test(id);
 
 export type AboutField = 'name' | 'state' | 'district' | 'village' | 'adult';
 
@@ -25,7 +33,7 @@ export function missingFields(f: AboutForm, districts: District[]): AboutField[]
   const out: AboutField[] = [];
   if (!f.name.trim()) out.push('name');
   if (!f.stateId) out.push('state');
-  if (!f.districtId || !districts.some((d) => d.id === f.districtId && d.stateId === f.stateId)) out.push('district');
+  if (!f.districtId || !(isLgdCode(f.districtId) || districts.some((d) => d.id === f.districtId && d.stateId === f.stateId))) out.push('district');
   if (!f.villageName.trim()) out.push('village');
   if (!f.adult) out.push('adult');
   return out;
@@ -47,6 +55,8 @@ export function farmerDoc(farmerId: string, f: AboutForm, signer: Signer, langua
     stateId: f.stateId,
     districtId: f.districtId,
     villageName: f.villageName.trim(),
+    ...(f.villageId ? { villageId: f.villageId } : {}),
+    ...(f.subDistrictLgd ? { subDistrictLgd: f.subDistrictLgd } : {}),
     hasSmartphone: true,
     isAdultConfirmed: f.adult,
     createdBy: { uid: signer.uid, role: 'farmer' },

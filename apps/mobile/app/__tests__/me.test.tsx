@@ -15,6 +15,7 @@ jest.mock('expo-router', () => ({
   router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: () => true },
   useLocalSearchParams: () => mockParams,
   Redirect: () => null,
+  useFocusEffect: (cb: () => void) => jest.requireActual('react').useEffect(cb, [cb]),
 }));
 jest.mock('@/features/auth/session', () => {
   const user = { uid: 'u1' };
@@ -93,6 +94,28 @@ describe('F36 Profile', () => {
     await fireEvent.press(screen.getByTestId('edit-save'));
     expect(saveDetails).toHaveBeenCalledWith('f1', { name: 'Ramesh Yadav', villageName: 'Rampur', language: 'hi' });
     expect(router.back).toHaveBeenCalled();
+  });
+
+  it('U6: a picked village saves with its district and codes', async () => {
+    jest.requireActual('@/features/places/pick').setPicked('profile', {
+      stateLgd: '6',
+      stateId: 'HR',
+      districtLgd: '6101',
+      districtId: 'hr-karnal',
+      districtName: 'Karnal',
+      villageLgd: '6101002',
+      villageName: 'Gharaunda',
+      subDistrictLgd: '61012',
+    });
+    await wrap(<ProfileEditScreen />);
+    expect(await screen.findByTestId('edit-place')).toHaveTextContent(/Gharaunda, Karnal/);
+    await fireEvent.press(screen.getByTestId('edit-save'));
+    expect(saveDetails).toHaveBeenCalledWith('f1', {
+      name: expect.any(String),
+      villageName: 'Gharaunda',
+      language: expect.any(String),
+      place: { stateId: 'HR', districtId: 'hr-karnal', villageId: '6101002', subDistrictLgd: '61012' },
+    });
   });
 });
 

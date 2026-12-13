@@ -1,5 +1,5 @@
 import { getIdToken, type User } from '@react-native-firebase/auth';
-import { addDoc, collection, doc, getDoc, getDocFromCache, getDocs, limit, orderBy, query, serverTimestamp, updateDoc } from '@react-native-firebase/firestore';
+import { addDoc, collection, deleteField, doc, getDoc, getDocFromCache, getDocs, limit, orderBy, query, serverTimestamp, updateDoc } from '@react-native-firebase/firestore';
 import { consentRecord, languageCode, OPTIONAL_PURPOSES, path, type LanguageCode, type Purpose } from '@anvaddya/shared';
 import { auth, firestore } from '@/lib/firebase';
 import { consentDoc, draftConsent } from '@/features/onboarding/consent';
@@ -40,12 +40,28 @@ export async function loadDetails(farmerId: string, opts: { cacheFirst?: boolean
 }
 
 /** "Correct my data" = edit the profile directly (PRD §6.6). 1 write. */
-export async function saveDetails(farmerId: string, d: { name: string; villageName: string; language: LanguageCode }): Promise<void> {
+export interface PlaceChange {
+  stateId: string;
+  districtId: string;
+  villageId?: string;
+  subDistrictLgd?: string;
+}
+
+/** U6: `place` is set when the farmer picked the village in the place search. */
+export async function saveDetails(farmerId: string, d: { name: string; villageName: string; language: LanguageCode; place?: PlaceChange }): Promise<void> {
   await settle(
     updateDoc(doc(firestore(), path.farmer(farmerId)), {
       name: d.name.trim(),
       villageName: d.villageName.trim(),
       language: d.language,
+      ...(d.place
+        ? {
+            stateId: d.place.stateId,
+            districtId: d.place.districtId,
+            villageId: d.place.villageId ?? deleteField(),
+            subDistrictLgd: d.place.subDistrictLgd ?? deleteField(),
+          }
+        : {}),
       updatedAt: serverTimestamp(),
     }),
   );

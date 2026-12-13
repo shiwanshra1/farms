@@ -127,7 +127,7 @@ describe('U4 crop carousel', () => {
     await show(home([]));
     await fireEvent.press(screen.getByTestId('home-empty-add'));
     expect(router.push).toHaveBeenCalledWith('/crop/add');
-    screen.unmount();
+    await screen.unmount();
     await show(home([], { cell: '' }));
     expect(screen.getByTestId('home-empty-add')).toHaveTextContent(/Mark my field/);
   });
