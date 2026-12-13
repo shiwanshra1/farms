@@ -57,6 +57,17 @@ jest.mock('@/features/crops/api', () => ({
   saveRunningCrop: jest.fn(() => ({ id: 'cpNew', written: Promise.resolve() })),
 }));
 
+jest.mock('@/features/today/api', () => {
+  const home = {
+    crops: [{ planId: 'cp1', plotId: 'p1', cropId: 'wheat', day: 30, totalDays: 130, stageKey: 'vegetative', earnings: { lowRs: 54720, highRs: 101430, confidence: 'medium' } }],
+    suggestions: [
+      { id: 'price_rising:cp1:wheat', kind: 'price_rising', priority: 61, planId: 'cp1', titleKey: 'suggest.price_rising.title', bodyKey: 'suggest.price_rising.body', params: { crop: 'wheat', month: '2027-03', pct: 9 }, action: { route: '/mandi', label: 'suggest.price_rising.action' }, expiresOn: '2026-12-21' },
+      { id: 'task_due:cp9:t1', kind: 'task_due', priority: 80, planId: 'cp9', titleKey: 'suggest.task_due.title', bodyKey: 'suggest.task_due.body', params: { crop: 'mustard', task: 'spray', when: 'today' }, expiresOn: '2026-12-14' },
+    ],
+  };
+  return { useHome: () => ({ home, fromCache: false, loading: false }) };
+});
+
 const wrap = (el: React.ReactElement) => render(<I18nProvider initial="en">{el}</I18nProvider>);
 const press = (id: string) => fireEvent.press(screen.getByTestId(id));
 
@@ -108,6 +119,14 @@ describe('U5 Crop detail 1.1', () => {
     expect(screen.getByTestId('crop-stat-grown')).toHaveTextContent(/23%/);
     expect(screen.getByTestId('crop-stat-area')).toHaveTextContent(/1.65 acres/);
     expect(screen.getByTestId('crop-money-cost')).toHaveTextContent(/Expected cost ₹/);
+    // U8: earnings from the home doc, the projection link, and only this crop's suggestions.
+    expect(screen.getByTestId('crop-money-earnings')).toHaveTextContent('Income ₹54,720–₹1,01,430');
+    await press('crop-money-open');
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/projection/[planId]', params: { planId: 'cp1', crop: 'Wheat' } });
+    expect(screen.getByTestId('crop-suggestion-price_rising')).toHaveTextContent(/Wheat prices here usually rise by March \(\+9%\)/);
+    expect(screen.queryByTestId('crop-suggestion-task_due')).toBeNull();
+    await press('crop-suggestion-price_rising-action');
+    expect(router.push).toHaveBeenCalledWith('/mandi');
   });
 
   it('the speaker reads crop, stage, next task and cost, in Hindi too', async () => {

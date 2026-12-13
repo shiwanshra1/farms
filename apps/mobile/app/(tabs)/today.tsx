@@ -23,6 +23,7 @@ import { CropCarousel } from '@/features/today/CropCarousel';
 import { actedAlerts, cachedFirstName, markAlert, rememberActed, remindTomorrow, useHome } from '@/features/today/api';
 import { istDayOf, skyWeatherOf, STRIP_DAYS, weatherIcon } from '@/features/today/today';
 import { SoonRow } from '@/features/me/components/SoonRow';
+import { SuggestionCard } from '@/features/suggest/SuggestionCard';
 import { devToolsOn } from '@/lib/devTools';
 
 const SAVE_WAIT_MS = 2500;
@@ -140,6 +141,29 @@ export default function TodayScreen() {
             <View className="-mx-4">
               <CropCarousel home={home} bundle={bundle} today={today} />
             </View>
+            {/* UX 1.1 §5.1: the top 3 suggestions, built daily with the home doc (no extra read). */}
+            {home.suggestions?.length ? (
+              <View className="gap-3" testID="today-suggestions">
+                <AppText variant="title">{t('suggest.title')}</AppText>
+                {home.suggestions.slice(0, 3).map((x) => (
+                  <SuggestionCard
+                    key={x.id}
+                    s={x}
+                    testID={`today-suggestion-${x.kind}`}
+                    names={{
+                      crop: (id) => {
+                        const c = bundle.crops.find((b) => b.id === id);
+                        return c ? localName(c.name, chain) : id;
+                      },
+                      scheme: (id) => {
+                        const sc = bundle.schemes.find((b) => b.id === id);
+                        return sc ? localName(sc.name, chain) : id;
+                      },
+                    }}
+                  />
+                ))}
+              </View>
+            ) : null}
             <Card
               testID="today-weather"
               title={t('today.weatherTitle')}
