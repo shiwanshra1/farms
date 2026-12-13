@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { color } from '@anvaddya/tokens';
+import { color } from '@/theme';
 import { useT } from '@/i18n/context';
 import { AppText, Badge, Card, Icon, Skeleton, tap } from '@/components';
 import { useSession } from '@/features/auth/session';

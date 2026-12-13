@@ -2,7 +2,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LANGUAGES, type LanguageCode } from '@anvaddya/shared';
-import { color } from '@anvaddya/tokens';
+import { color } from '@/theme';
 import { useT } from '@/i18n/context';
 import { AppText, Icon, SpeakerButton, tap } from '@/components';
 

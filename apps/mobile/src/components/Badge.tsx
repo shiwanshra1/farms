@@ -1,5 +1,5 @@
 import { View } from 'react-native';
-import { color } from '@anvaddya/tokens';
+import { color } from '@/theme';
 import { AppText } from './AppText';
 import { Icon, type IconName } from './Icon';
 

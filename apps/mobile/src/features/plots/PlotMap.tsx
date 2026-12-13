@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 import { Camera, GeoJSONSource, Layer, Map } from '@maplibre/maplibre-react-native';
-import { color } from '@anvaddya/tokens';
+import { color } from '@/theme';
 import type { LatLng } from '@anvaddya/shared';
 import { AppText } from '@/components';
 import { useT } from '@/i18n/context';

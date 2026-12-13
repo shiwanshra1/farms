@@ -1,6 +1,5 @@
 import { useState, type ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
-import { Redirect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useT, type AppLanguage } from '@/i18n/context';
 import {
@@ -8,8 +7,22 @@ import {
   Badge,
   BigButton,
   Card,
+  BottomBar,
   ComingSoon,
+  Countdown,
+  CornerTag,
+  Counter,
+  CurvedHeader,
   EmptyState,
+  ExploreLink,
+  ForecastChart,
+  IconTile,
+  NumberTag,
+  PagerDots,
+  SkyScene,
+  Sparkline,
+  StatTile,
+  WeatherChip,
   IconWord,
   OfflineBanner,
   Skeleton,
@@ -27,11 +40,10 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-/** A2: every design-system component in both languages. Developer builds only. */
+/** A2 + U2: every design-system component in both languages. Developer builds only (app/dev guard). */
 export default function KitchenSink() {
   const { t, lang, setLang } = useT();
   const [notify, setNotify] = useState(false);
-  if (!__DEV__) return <Redirect href="/" />;
 
   const langButton = (code: AppLanguage, label: string) => (
     <View className="flex-1">
@@ -119,6 +131,67 @@ export default function KitchenSink() {
 
         <Section title={t('kitchen.skeleton')}>
           <Skeleton testID="skeleton" />
+        </Section>
+
+        <Section title={t('kitchen.v11')}>
+          <CurvedHeader greeting={t('kitchen.greeting')} place={t('kitchen.place')} unread={3} onMenu={() => undefined} onBell={() => undefined} onVoice={() => undefined} testID="ks-header" />
+          <View className="flex-row items-center justify-between">
+            <NumberTag n={1} testID="ks-number" />
+            <CornerTag text={t('kitchen.corner')} testID="ks-corner" />
+            <Counter index={0} count={5} label={t('kitchen.counterLabel')} testID="ks-counter" />
+          </View>
+          <PagerDots index={1} count={5} testID="ks-dots" />
+          {(['sunny', 'cloudy', 'rain', 'storm', 'night'] as const).map((sky) => (
+            <View key={sky} className="overflow-hidden rounded-card">
+              <SkyScene sky={sky} height={140} testID={`ks-sky-${sky}`}>
+                <View className="flex-row flex-wrap gap-2 p-3">
+                  <WeatherChip icon="thermometer" value="24°" label={t('kitchen.temp')} testID={`ks-chip-temp-${sky}`} />
+                  <WeatherChip icon="weather-windy" value="8 km/h" label={t('kitchen.wind')} />
+                  <WeatherChip icon="water-percent" value="62%" label={t('kitchen.humidity')} />
+                  <WeatherChip icon="weather-rainy" value="20%" label={t('kitchen.rainChance')} />
+                </View>
+              </SkyScene>
+            </View>
+          ))}
+          <View className="flex-row gap-2">
+            <Countdown icon="spray" text={`${t('kitchen.spray')} ${t('ui.inDays', { count: 3 })}`} daysLeft={3} interval={10} testID="ks-countdown-spray" />
+            <Countdown icon="sack" text={`${t('kitchen.fertiliser')} ${t('ui.dueToday')}`} daysLeft={0} interval={14} testID="ks-countdown-feed" />
+            <Countdown icon="water" text={`${t('kitchen.irrigation')} ${t('ui.inDays', { count: 6 })}`} daysLeft={6} interval={7} />
+          </View>
+          <View className="flex-row gap-2">
+            <StatTile label={t('kitchen.statDays')} value="42" testID="ks-stat-days" />
+            <StatTile label={t('kitchen.statPrice')} value="₹2,150" delta={{ dir: 'up', text: t('kitchen.statUp') }} testID="ks-stat-price" />
+          </View>
+          <Sparkline values={[2050, 2080, 2060, 2120, 2150, 2140, 2180]} testID="ks-sparkline" />
+          <ForecastChart
+            history={[2010, 2040, 2080, 2060, 2100, 2150]}
+            forecast={[
+              { mid: 2200, p10: 2100, p90: 2300 },
+              { mid: 2300, p10: 2150, p90: 2450 },
+              { mid: 2450, p10: 2250, p90: 2600 },
+              { mid: 2380, p10: 2150, p90: 2600 },
+            ]}
+            bestIndex={2}
+            bestLabel={t('kitchen.bestMonth')}
+            floor={{ value: 2425, label: t('kitchen.msp') }}
+            summary={t('kitchen.chartSummary')}
+            testID="ks-forecast"
+          />
+          <ExploreLink label={t('ui.explore')} onPress={() => undefined} testID="ks-explore" />
+          <IconTile icon="account-outline" label={t('kitchen.tileName')} value={t('kitchen.tileValue')} onPress={() => undefined} testID="ks-tile-row" />
+          <View className="flex-row gap-3">
+            <IconTile layout="card" icon="account-hard-hat-outline" label={t('kitchen.tileLabour')} description={t('kitchen.tileLabourBody')} onPress={() => undefined} testID="ks-tile-card" />
+            <IconTile layout="card" icon="tractor-variant" label={t('kitchen.tileTractor')} description={t('kitchen.tileTractorBody')} onPress={() => undefined} />
+          </View>
+          <BottomBar
+            items={[
+              { key: 'home', icon: 'home-variant-outline', label: t('kitchen.tabHome'), selected: true },
+              { key: 'mandi', icon: 'store-outline', label: t('kitchen.tabMandi') },
+              { key: 'seva', icon: 'hand-heart-outline', label: t('kitchen.tabSeva') },
+              { key: 'more', icon: 'dots-horizontal', label: t('kitchen.tabMore') },
+            ]}
+            centre={{ icon: 'camera-outline', label: t('kitchen.cropDoctor') }}
+          />
         </Section>
 
         <ComingSoon

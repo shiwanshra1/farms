@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Animated, View, type DimensionValue } from 'react-native';
-import { motion } from '@anvaddya/tokens';
+import { motion } from '@/theme';
 import { useT } from '@/i18n/context';
 
 /** One pulsing placeholder block. Cheap: a single native-driver opacity loop. */

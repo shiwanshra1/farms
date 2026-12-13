@@ -1,5 +1,5 @@
 import { Pressable } from 'react-native';
-import { color } from '@anvaddya/tokens';
+import { color } from '@/theme';
 import { AppText } from './AppText';
 import { Icon, type IconName } from './Icon';
 import { tap } from './tap';
@@ -23,7 +23,7 @@ export function IconWord({ icon, word, onPress, note, testID }: IconWordProps) {
       accessibilityRole="button"
       accessibilityLabel={note ? `${word}, ${note}` : word}
       style={[tap, { minWidth: 96, minHeight: 96 }]}
-      className="items-center justify-center gap-2 rounded-lg border border-border bg-surface p-3 active:bg-primary-soft"
+      className="items-center justify-center gap-2 rounded-card border border-border bg-surface p-3 active:bg-primary-soft"
     >
       <Icon name={icon} size={36} color={color.primary} />
       <AppText variant="label" weight="medium" className="text-center">

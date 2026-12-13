@@ -1,5 +1,5 @@
 import { TextInput, View, type TextInputProps } from 'react-native';
-import { color } from '@anvaddya/tokens';
+import { color } from '@/theme';
 import { AppText } from './AppText';
 import { tap } from './tap';
 
@@ -20,7 +20,7 @@ export function TextField({ label, error, testID, ...input }: TextFieldProps) {
         accessibilityLabel={label}
         placeholderTextColor={color.inkMuted}
         style={tap}
-        className={`rounded-lg border-2 bg-surface px-4 font-sans text-body text-ink ${error ? 'border-danger' : 'border-border-strong'}`}
+        className={`rounded-tile border-2 bg-surface px-4 font-sans text-body text-ink ${error ? 'border-danger' : 'border-border-strong'}`}
         {...input}
       />
       {error ? (

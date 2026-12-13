@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import * as Speech from 'expo-speech';
-import { tapTarget } from '@anvaddya/tokens';
+import { tapTarget } from '@/theme';
 import { I18nProvider, type AppLanguage } from '@/i18n/context';
 import { en } from '@/i18n/en';
 import { hi } from '@/i18n/hi';
