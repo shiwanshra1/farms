@@ -158,3 +158,4 @@ Only the app agent edits this file.
 ## Requests to other tracks (B14)
 - **console:** call `POST /v1/admin/audit` `{ action, target, meta? }` after each direct Firestore write (onboard farmer, request status change, content edit); add Sentry to the console with `NEXT_PUBLIC_SENTRY_DSN` (scrub personal data); deploy console and `apps/legal` to Cloudflare Pages once the founder has logged in.
 - **shared (founder OK):** move `auditReq` from `apps/api/src/routes/admin.ts` to `packages/shared/src/api.ts`.
+- 13 Dec: B14 part 1 merged (PR #40). **A18 prep on `track/app`:** app icon, adaptive icon and splash (sprout in token leaf/cream; placeholder art, founder may replace `apps/mobile/assets/brand/*`), version 0.1.0, versionCode 1. The release APK waits for B14 deploy: it needs the production Firestore DB and the deployed API URL (`EXPO_PUBLIC_API_BASE_URL`), else it installs but cannot sign in.
