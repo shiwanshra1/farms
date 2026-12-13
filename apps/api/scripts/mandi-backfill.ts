@@ -16,10 +16,11 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { fileURLToPath } from 'node:url';
 import { AGMARKNET_HISTORY, CROP_COMMODITIES, fetchAgmarknet, redactApiKey, STATE_NAMES } from '@anvaddya/server';
 import { MANDI_HISTORY_READY_KEY } from '../src/jobs/mandiImport';
-import { AGMARK_DISTRICTS, lgdForAgmark } from '../src/mandi/districtMap';
+import { AGMARK_DISTRICTS } from '../src/mandi/districtMap';
+import { matchDistricts, pairKey } from '../src/mandi/districtMatch';
 import { planFiles, rollUp, seriesUpsertSql, type PriceObs, type SeriesUpdate } from '../src/mandi/series';
 import { dataGovKey, sleep } from './lgd';
-import { writeDistrictMap } from './mandi-district-map';
+import { lgdNames, writeDistrictMap } from './mandi-district-map';
 
 export const BACKFILL = {
   from: '2021-12-01',
@@ -76,6 +77,24 @@ async function fetchAll(only?: string[]) {
   const states = backfillStates().filter((s) => !only || only.includes(s));
   const commodities = backfillCommodities();
   const newPairs: [string, string][] = [];
+  // Older history uses district names that today's prices (the committed map) never saw:
+  // match those on the fly against LGD, with the same rule and overrides.
+  const known = new Map(Object.entries(AGMARK_DISTRICTS.map));
+  const misses = new Set<string>();
+  const lgd = await lgdNames();
+  const lookup = (state: string, district: string): [string, string] | null => {
+    const k = pairKey(state, district);
+    const hit = known.get(k);
+    if (hit) return hit;
+    if (misses.has(k)) return null;
+    const r = matchDistricts([[state, district]], lgd.states, lgd.districts, AGMARK_DISTRICTS.overrides);
+    const m = r.map[k];
+    if (m) {
+      known.set(k, m);
+      newPairs.push([state, district]);
+    } else misses.add(k);
+    return m ?? null;
+  };
   for (const state of states) {
     for (const commodity of commodities) {
       const file = taskFile(state, commodity);
@@ -94,12 +113,12 @@ async function fetchAll(only?: string[]) {
             older = true;
             continue;
           }
-          const lgd = lgdForAgmark(row.state, row.district);
-          if (!lgd) {
+          const at = lookup(row.state, row.district);
+          if (!at) {
             unmatched.add(`${row.state}|${row.district}`);
             continue;
           }
-          obs.push({ district: lgd[1], market: row.market, commodity: row.commodity, date: row.date, modal: row.modal });
+          obs.push({ district: at[1], market: row.market, commodity: row.commodity, date: row.date, modal: row.modal });
         }
         await sleep(1000);
         if (r.count < BACKFILL.pageSize || older) break;
@@ -115,7 +134,7 @@ async function fetchAll(only?: string[]) {
   }
   if (newPairs.length) {
     const m = await writeDistrictMap(newPairs);
-    process.stdout.write(`District map updated: ${Object.keys(m.map).length} matched, unmatched: ${m.unmatched.join('; ') || 'none'}.\nRe-run "fetch" after fixing overrides to pick up rows of newly matched districts (delete their task files first).\n`);
+    process.stdout.write(`District map updated: ${Object.keys(m.map).length} matched, unmatched: ${m.unmatched.join('; ') || 'none'}.\nAdd overrides for any unmatched names, delete those pairs' task files and re-run "fetch".\n`);
   }
 }
 
