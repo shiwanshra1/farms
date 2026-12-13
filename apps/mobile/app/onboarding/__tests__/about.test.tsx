@@ -5,7 +5,10 @@ import AboutScreen from '../about';
 import { I18nProvider } from '@/i18n/context';
 import { saveFarmer } from '@/features/profile/api';
 
-jest.mock('expo-router', () => ({ router: { replace: jest.fn(), push: jest.fn(), back: jest.fn() } }));
+jest.mock('expo-router', () => ({
+  router: { replace: jest.fn(), push: jest.fn(), back: jest.fn() },
+  useFocusEffect: (cb: () => void) => jest.requireActual('react').useEffect(cb, [cb]),
+}));
 jest.mock('@/features/auth/session', () => ({
   useSession: () => ({ status: 'signedIn', user: { uid: 'u1', email: 'ram@example.test', displayName: 'Ram Singh' } }),
 }));
@@ -61,6 +64,33 @@ describe('F04 About you screen', () => {
       expect.objectContaining({ stateId: 'UP', districtId: 'up-ballia', villageName: 'Sikandarpur', isAdultConfirmed: true }),
     );
     expect(mockRouter.replace).toHaveBeenCalledWith('/');
+  });
+
+  it('U6: a village picked in the place search fills state, district and village codes', async () => {
+    jest.requireActual('@/features/places/pick').setPicked('about', {
+      stateLgd: '9',
+      stateId: 'UP',
+      districtLgd: '9103',
+      districtId: '9103',
+      districtName: 'Mau',
+      villageLgd: '9103001',
+      villageName: 'Ghosi',
+      subDistrictLgd: '91031',
+    });
+    await open();
+    expect(screen.getByTestId('about-place')).toHaveTextContent(/Ghosi, Mau/);
+    await fireEvent.press(screen.getByTestId('about-adult'));
+    await fireEvent.press(screen.getByTestId('about-next'));
+    expect(saveFarmer).toHaveBeenCalledWith(
+      'f1',
+      expect.objectContaining({ stateId: 'UP', districtId: '9103', villageName: 'Ghosi', villageId: '9103001', subDistrictLgd: '91031' }),
+    );
+  });
+
+  it('U6: "Find my village" opens the place search', async () => {
+    await open();
+    await fireEvent.press(screen.getByTestId('about-find-village'));
+    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/places/search', params: { purpose: 'about' } });
   });
 
   it('changing the state clears the district', async () => {

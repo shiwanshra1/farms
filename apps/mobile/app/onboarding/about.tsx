@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { District } from '@anvaddya/shared';
 import { useT } from '@/i18n/context';
-import { AppText, BigButton, Card, ChoiceRow, Skeleton, TextField } from '@/components';
+import { AppText, BigButton, Card, ChoiceRow, IconTile, Skeleton, TextField } from '@/components';
 import { useSession } from '@/features/auth/session';
 import { currentFarmerId } from '@/features/auth/api';
 import { loadContent } from '@/features/content/api';
@@ -20,6 +20,7 @@ import {
 } from '@/features/profile/profile';
 import { settle } from '@/lib/offline';
 import { markProfiled } from '@/features/onboarding/storage';
+import { takePicked } from '@/features/places/pick';
 
 const FIELD_LABEL: Record<AboutField, string> = {
   name: 'onboarding.yourName',
@@ -63,6 +64,22 @@ export default function AboutScreen() {
   useEffect(load, [load]);
 
   const set = (patch: Partial<AboutForm>) => setForm((f) => ({ ...f, ...patch }));
+  // U6: the village picked in the place search fills state, district and village.
+  useFocusEffect(
+    useCallback(() => {
+      const p = takePicked('about');
+      if (!p) return;
+      setForm((f) => ({
+        ...f,
+        stateId: p.stateId,
+        districtId: p.districtId,
+        villageName: p.villageName ?? f.villageName,
+        villageId: p.villageLgd,
+        subDistrictLgd: p.subDistrictLgd,
+        placeLabel: [p.villageName, p.districtName].filter(Boolean).join(', '),
+      }));
+    }, []),
+  );
   const missing = districts ? missingFields(form, districts) : [];
   const states = useMemo(() => statesWithDistricts(districts ?? []), [districts]);
   const inState = districts ? findDistricts(districts, form.stateId, '', lang) : [];
@@ -125,6 +142,17 @@ export default function AboutScreen() {
         />
 
         <View className="gap-2">
+          <BigButton
+            testID="about-find-village"
+            label={t('places.choose')}
+            icon="map-search-outline"
+            variant="secondary"
+            onPress={() => router.push({ pathname: '/places/search', params: { purpose: 'about', ...(form.stateId ? { state: form.stateId } : {}) } })}
+          />
+          {form.placeLabel ? <IconTile testID="about-place" icon="map-marker-check-outline" label={form.placeLabel} /> : null}
+        </View>
+
+        <View className="gap-2">
           <AppText weight="medium">{t('about.state')}</AppText>
           <AppText variant="caption" tone="muted">
             {t('about.launchAreas')}
@@ -136,7 +164,7 @@ export default function AboutScreen() {
               label={t(`states.${s}`)}
               selected={form.stateId === s}
               onPress={() => {
-                set({ stateId: s, districtId: null });
+                set({ stateId: s, districtId: null, villageId: undefined, subDistrictLgd: undefined, placeLabel: undefined });
                 setSearch('');
               }}
             />
@@ -159,7 +187,7 @@ export default function AboutScreen() {
                   testID={`district-${d.id}`}
                   label={districtName(d, lang)}
                   selected={form.districtId === d.id}
-                  onPress={() => set({ districtId: d.id })}
+                  onPress={() => set({ districtId: d.id, villageId: undefined, subDistrictLgd: undefined, placeLabel: undefined })}
                 />
               ))}
               {shown.length === 0 ? <AppText tone="muted">{t('about.noMatch')}</AppText> : null}
@@ -175,7 +203,7 @@ export default function AboutScreen() {
           label={t('onboarding.village')}
           placeholder={t('about.villagePlaceholder')}
           value={form.villageName}
-          onChangeText={(villageName) => set({ villageName })}
+          onChangeText={(villageName) => set({ villageName, villageId: undefined })}
           autoCapitalize="words"
           maxLength={120}
           error={show('village') ? t('about.fillAll', { fields: t('onboarding.village') }) : undefined}

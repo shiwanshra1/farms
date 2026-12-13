@@ -5,7 +5,11 @@ import TrendScreen from '../mandi/trend';
 import { I18nProvider } from '@/i18n/context';
 import { loadPrices, loadTrend, MandiError } from '@/features/mandi/api';
 
-jest.mock('expo-router', () => ({ router: { push: jest.fn() }, useLocalSearchParams: () => ({ market: 'Ballia', crop: 'wheat' }) }));
+jest.mock('expo-router', () => ({
+  router: { push: jest.fn() },
+  useLocalSearchParams: () => ({ market: 'Ballia', crop: 'wheat' }),
+  useFocusEffect: (cb: () => void) => jest.requireActual('react').useEffect(cb, [cb]),
+}));
 jest.mock('@/features/auth/session', () => {
   const user = { uid: 'u1' };
   return { useSession: () => ({ status: 'signedIn', user }) };
