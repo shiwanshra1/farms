@@ -185,9 +185,17 @@
    "6",
    "58"
   ],
+  "Haryana|Bhiwani": [
+   "6",
+   "59"
+  ],
   "Haryana|Faridabad": [
    "6",
    "60"
+  ],
+  "Haryana|Fatehabad": [
+   "6",
+   "61"
   ],
   "Haryana|Hissar": [
    "6",
@@ -217,9 +225,37 @@
    "6",
    "69"
   ],
+  "Haryana|Palwal": [
+   "6",
+   "619"
+  ],
+  "Haryana|Panchkula": [
+   "6",
+   "70"
+  ],
+  "Haryana|Panipat": [
+   "6",
+   "71"
+  ],
   "Haryana|Rewari": [
    "6",
    "72"
+  ],
+  "Haryana|Rohtak": [
+   "6",
+   "73"
+  ],
+  "Haryana|Sirsa": [
+   "6",
+   "74"
+  ],
+  "Haryana|Sonipat": [
+   "6",
+   "75"
+  ],
+  "Haryana|Yamuna Nagar": [
+   "6",
+   "76"
   ],
   "Himachal Pradesh|Kullu": [
    "2",
@@ -505,13 +541,29 @@
    "27",
    "466"
   ],
+  "Maharashtra|Akola": [
+   "27",
+   "467"
+  ],
   "Maharashtra|Amarawati": [
    "27",
    "468"
   ],
+  "Maharashtra|Beed": [
+   "27",
+   "470"
+  ],
+  "Maharashtra|Bhandara": [
+   "27",
+   "471"
+  ],
   "Maharashtra|Buldhana": [
    "27",
    "472"
+  ],
+  "Maharashtra|Chandrapur": [
+   "27",
+   "473"
   ],
   "Maharashtra|Chattrapati Sambhajinagar": [
    "27",
@@ -521,13 +573,33 @@
    "27",
    "488"
   ],
+  "Maharashtra|Dhule": [
+   "27",
+   "474"
+  ],
   "Maharashtra|Gadchiroli": [
    "27",
    "475"
   ],
+  "Maharashtra|Gondiya": [
+   "27",
+   "476"
+  ],
+  "Maharashtra|Hingoli": [
+   "27",
+   "477"
+  ],
+  "Maharashtra|Jalana": [
+   "27",
+   "479"
+  ],
   "Maharashtra|Jalgaon": [
    "27",
    "478"
+  ],
+  "Maharashtra|Jalna": [
+   "27",
+   "479"
   ],
   "Maharashtra|Kolhapur": [
    "27",
@@ -537,6 +609,10 @@
    "27",
    "481"
   ],
+  "Maharashtra|Mumbai": [
+   "27",
+   "482"
+  ],
   "Maharashtra|Nagpur": [
    "27",
    "484"
@@ -545,9 +621,21 @@
    "27",
    "485"
   ],
+  "Maharashtra|Nandurbar": [
+   "27",
+   "486"
+  ],
   "Maharashtra|Nashik": [
    "27",
    "487"
+  ],
+  "Maharashtra|Palghar": [
+   "27",
+   "665"
+  ],
+  "Maharashtra|Parbhani": [
+   "27",
+   "489"
   ],
   "Maharashtra|Pune": [
    "27",
@@ -557,13 +645,41 @@
    "27",
    "491"
   ],
+  "Maharashtra|Ratnagiri": [
+   "27",
+   "492"
+  ],
+  "Maharashtra|Sangli": [
+   "27",
+   "493"
+  ],
   "Maharashtra|Satara": [
    "27",
    "494"
   ],
+  "Maharashtra|Sholapur": [
+   "27",
+   "496"
+  ],
   "Maharashtra|Solapur": [
    "27",
    "496"
+  ],
+  "Maharashtra|Thane": [
+   "27",
+   "497"
+  ],
+  "Maharashtra|Wardha": [
+   "27",
+   "498"
+  ],
+  "Maharashtra|Washim": [
+   "27",
+   "499"
+  ],
+  "Maharashtra|Yavatmal": [
+   "27",
+   "500"
   ],
   "NCT of Delhi|Delhi": [
    "7",
@@ -973,6 +1089,10 @@
    "9",
    "133"
   ],
+  "Uttar Pradesh|Baghpat": [
+   "9",
+   "124"
+  ],
   "Uttar Pradesh|Bahraich": [
    "9",
    "125"
@@ -1001,13 +1121,33 @@
    "9",
    "131"
   ],
+  "Uttar Pradesh|Bhadohi(Sant Ravi Nagar)": [
+   "9",
+   "179"
+  ],
+  "Uttar Pradesh|Bijnor": [
+   "9",
+   "132"
+  ],
   "Uttar Pradesh|Bulandshahar": [
    "9",
    "134"
   ],
+  "Uttar Pradesh|Chandauli": [
+   "9",
+   "135"
+  ],
   "Uttar Pradesh|Chitrakut": [
    "9",
    "136"
+  ],
+  "Uttar Pradesh|Deoria": [
+   "9",
+   "137"
+  ],
+  "Uttar Pradesh|Etah": [
+   "9",
+   "138"
   ],
   "Uttar Pradesh|Etawah": [
    "9",
@@ -1024,6 +1164,10 @@
   "Uttar Pradesh|Firozabad": [
    "9",
    "143"
+  ],
+  "Uttar Pradesh|Gautam Budh Nagar": [
+   "9",
+   "144"
   ],
   "Uttar Pradesh|Ghaziabad": [
    "9",
@@ -1044,6 +1188,10 @@
   "Uttar Pradesh|Hamirpur": [
    "9",
    "149"
+  ],
+  "Uttar Pradesh|Hapur": [
+   "9",
+   "661"
   ],
   "Uttar Pradesh|Hardoi": [
    "9",
@@ -1069,9 +1217,21 @@
    "9",
    "155"
   ],
+  "Uttar Pradesh|Kanpur": [
+   "9",
+   "157"
+  ],
+  "Uttar Pradesh|Kanpur Dehat": [
+   "9",
+   "156"
+  ],
   "Uttar Pradesh|Kasganj": [
    "9",
    "633"
+  ],
+  "Uttar Pradesh|Kaushambi": [
+   "9",
+   "158"
   ],
   "Uttar Pradesh|Khiri (Lakhimpur)": [
    "9",
@@ -1097,6 +1257,10 @@
    "9",
    "164"
   ],
+  "Uttar Pradesh|Mahoba": [
+   "9",
+   "165"
+  ],
   "Uttar Pradesh|Mainpuri": [
    "9",
    "166"
@@ -1112,6 +1276,18 @@
   "Uttar Pradesh|Meerut": [
    "9",
    "169"
+  ],
+  "Uttar Pradesh|Mirzapur": [
+   "9",
+   "170"
+  ],
+  "Uttar Pradesh|Muzaffarnagar": [
+   "9",
+   "172"
+  ],
+  "Uttar Pradesh|Pillibhit": [
+   "9",
+   "173"
   ],
   "Uttar Pradesh|Pratapgarh": [
    "9",
@@ -1129,13 +1305,25 @@
    "9",
    "176"
   ],
+  "Uttar Pradesh|Saharanpur": [
+   "9",
+   "177"
+  ],
   "Uttar Pradesh|Sambhal": [
    "9",
    "659"
   ],
+  "Uttar Pradesh|Sant Kabir Nagar": [
+   "9",
+   "178"
+  ],
   "Uttar Pradesh|Shahjahanpur": [
    "9",
    "180"
+  ],
+  "Uttar Pradesh|Shamli": [
+   "9",
+   "660"
   ],
   "Uttar Pradesh|Shravasti": [
    "9",
@@ -1212,6 +1400,30 @@
   "West Bengal|Sounth 24 Parganas": [
    "19",
    "304"
+  ],
+  "Haryana|Gurgaon": [
+   "6",
+   "62"
+  ],
+  "Haryana|Mewat": [
+   "6",
+   "604"
+  ],
+  "Maharashtra|Ahmednagar": [
+   "27",
+   "466"
+  ],
+  "Maharashtra|Dharashiv(Usmanabad)": [
+   "27",
+   "488"
+  ],
+  "Maharashtra|Murum": [
+   "27",
+   "488"
+  ],
+  "Maharashtra|Vashim": [
+   "27",
+   "499"
   ]
  },
  "overrides": {
@@ -1246,7 +1458,13 @@
   "Uttar Pradesh|Lakhimpur": "159",
   "Uttar Pradesh|Mau(Maunathbhanjan)": "168",
   "Uttar Pradesh|Kanpur": "157",
-  "Uttar Pradesh|Bhadohi(Sant Ravi Nagar)": "179"
+  "Uttar Pradesh|Bhadohi(Sant Ravi Nagar)": "179",
+  "Haryana|Gurgaon": "62",
+  "Haryana|Mewat": "604",
+  "Maharashtra|Ahmednagar": "466",
+  "Maharashtra|Dharashiv(Usmanabad)": "488",
+  "Maharashtra|Murum": "488",
+  "Maharashtra|Vashim": "499"
  },
  "content": {
   "up-ballia": "126",

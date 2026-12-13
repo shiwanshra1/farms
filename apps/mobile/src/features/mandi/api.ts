@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { mandiCompareRes, mandiForecastRes, mandiLatestRes, mandiMarketsRes } from '@anvaddya/shared';
 import { getIdToken } from '@react-native-firebase/auth';
 import { auth } from '@/lib/firebase';
 import { farmerPlace } from '@/features/profile/api';
@@ -53,3 +54,17 @@ export const loadTrend = (market: string, commodity: string) =>
 export async function farmerDistrict(farmerId: string): Promise<string | null> {
   return (await farmerPlace(farmerId)).districtId;
 }
+
+/** UX 1.1 §5.4: mandis in the district that reported in the last 30 days. 0 Firestore reads. */
+export const loadMarkets = (district: string) => call(`${API}/v1/mandi/markets?${new URLSearchParams({ district })}`, mandiMarketsRes);
+
+/** UX 1.1 §5.4: every commodity at one mandi (default: the district's latest), with the 14-day change. */
+export const loadLatest = (district: string, market?: string) =>
+  call(`${API}/v1/mandi?${new URLSearchParams({ district, ...(market ? { market } : {}) })}`, mandiLatestRes);
+
+/** UX 1.1 §5.5: history + forecast band; `day` = 90 days + the 30-day "Estimate". */
+export const loadForecast = (district: string, commodity: string, granularity: 'month' | 'day', market?: string) =>
+  call(`${API}/v1/mandi/forecast?${new URLSearchParams({ district, commodity, granularity, ...(market ? { market } : {}) })}`, mandiForecastRes);
+
+/** UX 1.1 §5.5: the district's mandis and the 3 best in the state, same commodity. */
+export const loadCompare = (district: string, commodity: string) => call(`${API}/v1/mandi/compare?${new URLSearchParams({ district, commodity })}`, mandiCompareRes);
