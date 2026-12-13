@@ -57,6 +57,43 @@ This is a lot for one agent by Tuesday. If time runs short, cut from the bottom 
 | 7 | C7 Analytics dashboard (C02) | B13 | S2 |
 | 8 | C8 Privacy notice + terms static page in `apps/legal/` | page half of B14 | C2 privacy notice |
 
+## 1.1 — UX revamp and data pack (approved 13 Dec)
+
+Spec and acceptance criteria: `docs/UX_REVAMP_1_1.md` §15. Every U step ends with emulator screenshots (hi + en) shown to the founder **before** it is merged.
+
+### app — Claude Code — `track/app`
+
+| Order | Step | Notes |
+|---|---|---|
+| 1 | U1 Remove developer options from release builds |  |
+| 2 | D0 data.gov.in probe + dataset notes |  |
+| 3 | S3 Shared models 1.1 (`packages/shared`, pre-approved) |  |
+| 4 | U2 App design system 1.1 (pastel) | mock the §3.2 colours in `apps/mobile` until C9 merges |
+| 5 | U3 Tabs, bottom bar, hamburger, bell | needs S3 |
+| 6 | U4 Home crop carousel |  |
+| 7 | D1 Home doc 1.1 (homeBuilder) |  |
+| 8 | D2 Places build script + KV + routes | needs S3 |
+| 9 | U5 Crop detail redesign |  |
+| 10 | D3 GPS → village (OSM) |  |
+| 11 | D4 Mandi pan-India import + roll-up + backfill script |  |
+| 12 | U6 Place search screen + About-you/Profile switch |  |
+| 13 | D5 Forecast + projection + API |  |
+| 14 | D6 Suggestions, health score and earnings in homeBuilder |  |
+| 15 | U7 Mandi pan-India + Crop price screen |  |
+| 16 | U8 Projection screen + suggestions UI |  |
+| 17 | U9 Seva grid + land requests + My actual costs |  |
+| 18 | U10 Profile 1.1 |  |
+| 19 | U11 Hindi voice button |  |
+| 20 | D7 Rain and soil-moisture context (optional) |  |
+
+### console — Google Antigravity — `track/console`
+
+| Order | Step | Notes |
+|---|---|---|
+| 1 | C9 Pastel tokens (`packages/tokens`, Tailwind preset, contrast test) | the app's U2 needs it; merge early |
+| 2 | C10 Content 1.1 (commodities, MSP, costs, stateDefaultRegion, LGD codes, thresholds, FAQ) | Zod schemas come from S3 |
+| 3 | C11 Console: land requests + data health | after S3 |
+
 ## Merge order that avoids waiting
 
 Saturday: merge S0b, then S1 as soon as they are done (the console uses the shared models), then C1, C2, A1, S2 as they finish. After that, merge any finished step from either track. Changes to `packages/shared` always merge before the console screens that use them.
