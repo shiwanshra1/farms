@@ -1,0 +1,89 @@
+import { getIdToken, type User } from '@react-native-firebase/auth';
+import { addDoc, collection, doc, getDoc, getDocs, limit, orderBy, query, serverTimestamp, updateDoc } from '@react-native-firebase/firestore';
+import { consentRecord, languageCode, OPTIONAL_PURPOSES, path, type LanguageCode, type Purpose } from '@anvaddya/shared';
+import { auth, firestore } from '@/lib/firebase';
+import { consentDoc, draftConsent } from '@/features/onboarding/consent';
+
+const API = process.env.EXPO_PUBLIC_API_BASE_URL ?? 'http://10.0.2.2:8787';
+
+export interface MyDetails {
+  name: string;
+  villageName: string;
+  districtId: string | null;
+  stateId: string | null;
+  language: LanguageCode | null;
+  phone: string | null;
+  email: string | null;
+  channels: string[];
+}
+
+const str = (x: unknown) => (typeof x === 'string' ? x : null);
+
+/** F36/F37: the farmer profile (1 read). */
+export async function loadDetails(farmerId: string): Promise<MyDetails> {
+  const v = ((await getDoc(doc(firestore(), path.farmer(farmerId)))).data() ?? {}) as Record<string, unknown>;
+  const lang = languageCode.safeParse(v.language);
+  return {
+    name: str(v.name) ?? '',
+    villageName: str(v.villageName) ?? '',
+    districtId: str(v.districtId),
+    stateId: str(v.stateId),
+    language: lang.success ? lang.data : null,
+    phone: str(v.phone),
+    email: str(v.email),
+    channels: Array.isArray(v.channels) ? v.channels.filter((c): c is string => typeof c === 'string') : [],
+  };
+}
+
+/** "Correct my data" = edit the profile directly (PRD §6.6). 1 write. */
+export async function saveDetails(farmerId: string, d: { name: string; villageName: string; language: LanguageCode }): Promise<void> {
+  await updateDoc(doc(firestore(), path.farmer(farmerId)), {
+    name: d.name.trim(),
+    villageName: d.villageName.trim(),
+    language: d.language,
+    updatedAt: serverTimestamp(),
+  });
+}
+
+/** The purposes in the newest consent record (1 read). */
+export async function currentPurposes(farmerId: string): Promise<Purpose[]> {
+  const snap = await getDocs(query(collection(firestore(), path.consents(farmerId)), orderBy('at', 'desc'), limit(1)));
+  const parsed = consentRecord.safeParse(snap.docs[0]?.data());
+  return parsed.success ? parsed.data.purposes : ['core'];
+}
+
+/**
+ * F37 consent switches: a new consent record with the purposes now on (records are append-only;
+ * switching one off withdraws it). WhatsApp alerts also add or remove the `whatsapp` channel.
+ * 1 write, +1 when the channel changes.
+ */
+export async function setPurposes(farmerId: string, optionalOn: Purpose[], lang: LanguageCode, channels: string[]): Promise<string[]> {
+  const rec = consentDoc(draftConsent(optionalOn, lang, new Date()), new Date());
+  await addDoc(collection(firestore(), path.consents(farmerId)), { ...rec, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+  const wantWa = optionalOn.includes('whatsapp_alerts');
+  const next = wantWa ? [...new Set([...channels, 'whatsapp'])] : channels.filter((c) => c !== 'whatsapp');
+  if (next.length !== channels.length) {
+    await updateDoc(doc(firestore(), path.farmer(farmerId)), { channels: next, updatedAt: serverTimestamp() });
+  }
+  return next;
+}
+
+export const OPTIONAL = OPTIONAL_PURPOSES;
+
+/** Features this user asked to hear about (users/{uid}.notifyMe, 1 read). */
+export async function loadNotifyMe(user: User): Promise<string[]> {
+  const v = (await getDoc(doc(firestore(), path.user(user.uid)))).data() as { notifyMe?: unknown } | undefined;
+  return Array.isArray(v?.notifyMe) ? v.notifyMe.filter((f): f is string => typeof f === 'string') : [];
+}
+
+/** POST /v1/auth/notify-me (the app cannot write users/{uid}). */
+export async function setNotifyMe(feature: string, on: boolean): Promise<void> {
+  const user = auth().currentUser;
+  if (!user) throw new Error('signed out');
+  const res = await fetch(`${API}/v1/auth/notify-me`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${await getIdToken(user)}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ feature, on }),
+  });
+  if (!res.ok) throw new Error(`notify-me ${res.status}`);
+}

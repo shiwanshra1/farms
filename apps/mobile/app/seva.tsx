@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useT } from '@/i18n/context';
 import { AppText, IconWord } from '@/components';
 import { SEVA_TILES } from '@/features/requests/requests';
+import { SoonRow } from '@/features/me/components/SoonRow';
 
 /** F24 Seva: one tile per service (icon + word); each opens F25 with the type preselected. No reads. */
 export default function SevaScreen() {
@@ -21,6 +22,7 @@ export default function SevaScreen() {
           ))}
         </View>
         <IconWord testID="seva-my-requests" icon="clipboard-list-outline" word={t('seva.myRequests')} onPress={() => router.push('/requests')} />
+        <SoonRow place="seva" title={t('seva.soonTitle')} />
       </ScrollView>
     </SafeAreaView>
   );

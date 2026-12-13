@@ -113,6 +113,17 @@ describe('POST /v1/auth/bootstrap', () => {
     expect(again.body).toMatchObject({ role: 'farmer', farmerId, claimsChanged: false });
   });
 
+  it('A16: Notify me is saved on users/{uid} and survives the next sign-in', async () => {
+    const s = await googleSignIn('notify.me@example.test');
+    await api('POST', '/v1/auth/bootstrap', s);
+    expect((await api('POST', '/v1/auth/notify-me', s, { feature: 'crop_doctor', on: true })).body).toEqual({ notifyMe: ['crop_doctor'] });
+    expect((await api('POST', '/v1/auth/notify-me', s, { feature: 'drone_booking', on: true })).body).toEqual({ notifyMe: ['crop_doctor', 'drone_booking'] });
+    expect((await api('POST', '/v1/auth/notify-me', s, { feature: 'drone_booking', on: false })).body).toEqual({ notifyMe: ['crop_doctor'] });
+    expect((await api('POST', '/v1/auth/notify-me', s, { feature: 'Not A Key!', on: true })).status).toBe(400);
+    await api('POST', '/v1/auth/bootstrap', s);
+    expect((await fs.get<{ notifyMe: string[] }>(`users/${s.uid}`))?.data.notifyMe).toEqual(['crop_doctor']);
+  });
+
   it('attaches a farmer an agent created with the same email', async () => {
     await fs.set('farmers/f-agent-made', { farmerId: 'f-agent-made', name: 'Agent Made', email: 'made.by.agent@example.test', zoneId: 'z1' });
     const s = await googleSignIn('Made.By.Agent@example.test');

@@ -12,6 +12,7 @@ import { loadContent } from '@/features/content/api';
 import { localName } from '@/features/farm/farm';
 import { useHome } from '@/features/today/api';
 import { farmerDistrict, loadPrices, MandiError, type MandiRes } from '@/features/mandi/api';
+import { SoonRow } from '@/features/me/components/SoonRow';
 
 const rs = (n: number) => formatINR(n).replace('₹', '');
 
@@ -128,6 +129,7 @@ export default function MandiScreen() {
             )}
           </>
         )}
+        <SoonRow place="mandi" title={t('mandi.soonTitle')} />
       </ScrollView>
     </SafeAreaView>
   );

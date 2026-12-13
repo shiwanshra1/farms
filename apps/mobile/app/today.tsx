@@ -21,6 +21,7 @@ import { TaskCard } from '@/features/crops/TaskCard';
 import { PlantView } from '@/features/crops/PlantView';
 import { actedAlerts, cachedFirstName, markAlert, rememberActed, remindTomorrow, useHome } from '@/features/today/api';
 import { istDayOf, progressOf, skyWeatherOf, STRIP_DAYS, weatherIcon } from '@/features/today/today';
+import { SoonRow } from '@/features/me/components/SoonRow';
 
 const SAVE_WAIT_MS = 2500;
 
@@ -314,6 +315,7 @@ export default function TodayScreen() {
             <IconWord testID="today-more" icon="dots-horizontal" word={t('today.more')} />
           </Link>
         </View>
+        <SoonRow place="today" />
       </ScrollView>
     </SafeAreaView>
   );

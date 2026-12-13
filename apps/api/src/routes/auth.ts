@@ -69,7 +69,9 @@ export const auth = new Hono<AppEnv>().post('/bootstrap', requireAuth, validateJ
     updatedAt: now,
     schemaVersion: SCHEMA_VERSION,
   });
-  await fs.set(path.user(token.uid), doc);
+  // notifyMe (A16) is not in the shared user schema yet (proposed); keep it across sign-ins.
+  const notifyMe = (existing as (User & { notifyMe?: unknown }) | undefined)?.notifyMe;
+  await fs.set(path.user(token.uid), { ...doc, ...(Array.isArray(notifyMe) ? { notifyMe } : {}) });
   // B10: the daily home pass covers farmers active in the last 30 days. Stamped on the first
   // sign-in of each IST day (at most one write a day); a profile not written yet is left alone.
   if (farmerId && role === 'farmer' && istDay(existing?.lastLoginAt) !== istDay(now)) {
@@ -106,4 +108,26 @@ auth.post('/push-token', requireAuth, validateJson(pushTokenReq), async (c) => {
   const fcmTokens = [...list.filter((t) => t !== token), token].slice(-3);
   await fs.set(path.user(uid), { fcmTokens, updatedAt: new Date() }, { merge: true });
   return c.json({ tokens: fcmTokens.length });
+});
+
+/** PROPOSED for packages/shared (founder-gated): a Coming soon feature key, e.g. `crop_doctor`. */
+export const notifyMeReq = z.object({ feature: z.string().regex(/^[a-z][a-z0-9_]{1,39}$/), on: z.boolean() });
+export const NOTIFY_ME_MAX = 40;
+
+/**
+ * POST /v1/auth/notify-me: the Coming soon screen's Notify me switch (PRD §4A), saved as
+ * users/{uid}.notifyMe[] (the app cannot write users/{uid}). Cost: 1 read, 1 write (none if unchanged).
+ */
+auth.post('/notify-me', requireAuth, validateJson(notifyMeReq), async (c) => {
+  const uid = c.get('user').uid;
+  const { feature, on } = c.get('body');
+  const fs = firestore(c.env);
+  const existing = (await fs.get<User & { notifyMe?: string[] }>(path.user(uid)))?.data;
+  if (!existing) throw new ApiError(409, 'no_user', 'Sign in first.');
+  const list = Array.isArray(existing.notifyMe) ? existing.notifyMe.filter((f) => typeof f === 'string') : [];
+  const next = on ? [...new Set([...list, feature])].slice(-NOTIFY_ME_MAX) : list.filter((f) => f !== feature);
+  if (next.length !== list.length || next.some((f, i) => f !== list[i])) {
+    await fs.set(path.user(uid), { notifyMe: next, updatedAt: new Date() }, { merge: true });
+  }
+  return c.json({ notifyMe: next });
 });
