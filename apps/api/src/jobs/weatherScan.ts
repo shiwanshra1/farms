@@ -170,7 +170,7 @@ export async function runWeatherScan(env: Env, opts: { fetchImpl?: typeof fetch;
         }
         const days: DaySummary[] = r.days.filter((d) => d.date >= today);
         const flags = scanForecast(days, bundle.thresholds);
-        await fs.set(path.weatherCell(c.cell), { fetchedAt: now, expiresAt: r.expires, days, flags, updatedAt: now, createdAt: now, schemaVersion: SCHEMA_VERSION });
+        await fs.set(path.weatherCell(c.cell), { fetchedAt: now, expiresAt: r.expires, days, hours: r.hours, flags, updatedAt: now, createdAt: now, schemaVersion: SCHEMA_VERSION });
         await env.KV.put(metaKey(c.cell), JSON.stringify({ expiresAt: r.expires.getTime(), lastModified: r.lastModified }));
         if (days[0]) history.push([c.cell, days[0].date, JSON.stringify(days[0])]);
         for (const w of threatWindows(flags)) {

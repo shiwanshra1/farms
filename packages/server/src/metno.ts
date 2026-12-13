@@ -1,4 +1,4 @@
-import type { DaySummary } from '@anvaddya/shared';
+import type { DaySummary, HourSummary, WeatherNow } from '@anvaddya/shared';
 
 /** MET Norway Locationforecast 2.0 `compact` (TRD §10.2). Free, no key; needs a User-Agent. */
 export const METNO_URL = 'https://api.met.no/weatherapi/locationforecast/2.0/compact';
@@ -10,7 +10,7 @@ export const coord4 = (x: number): number => Math.trunc(x * 1e4) / 1e4;
 interface MetEntry {
   time: string;
   data: {
-    instant: { details: { air_temperature?: number; wind_speed?: number; wind_speed_of_gust?: number } };
+    instant: { details: { air_temperature?: number; wind_speed?: number; wind_speed_of_gust?: number; relative_humidity?: number } };
     next_1_hours?: { summary?: { symbol_code?: string }; details?: { precipitation_amount?: number } };
     next_6_hours?: { summary?: { symbol_code?: string }; details?: { precipitation_amount?: number } };
     next_12_hours?: { summary?: { symbol_code?: string } };
@@ -76,8 +76,65 @@ export function summarizeMet(f: MetForecast, maxDays = FORECAST_DAYS): DaySummar
     }));
 }
 
+/** The first 24 hourly steps (MET gives hourly steps for about 2.5 days, then 6-hourly). */
+export const HOURS_KEPT = 24;
+
+export function summarizeHours(f: MetForecast, max = HOURS_KEPT): HourSummary[] {
+  const out: HourSummary[] = [];
+  for (const e of f.properties.timeseries) {
+    if (out.length >= max) break;
+    const d = e.data.instant.details;
+    if (!e.data.next_1_hours || typeof d.air_temperature !== 'number') continue;
+    const sym = e.data.next_1_hours.summary?.symbol_code;
+    out.push({
+      at: new Date(e.time).toISOString(),
+      tempC: r1(d.air_temperature),
+      windKph: r1((d.wind_speed ?? 0) * 3.6),
+      humidityPct: Math.round(Math.min(100, Math.max(0, d.relative_humidity ?? 0))),
+      rainMm: r1(e.data.next_1_hours.details?.precipitation_amount ?? 0),
+      ...(sym ? { symbol: baseSymbol(sym) } : {}),
+    });
+  }
+  return out;
+}
+
+/** MET symbol → the four skies the app draws (night is chosen on the phone by the clock). */
+export function skyOf(symbol: string | undefined, rainMm = 0): WeatherNow['sky'] {
+  const s = symbol ?? '';
+  if (/thunder/.test(s)) return 'storm';
+  if (/rain|sleet|snow/.test(s) || rainMm >= 0.5) return 'rain';
+  if (/^cloudy|fog/.test(s)) return 'cloudy';
+  return 'sunny';
+}
+
+/** Hours ahead used for the rain chance: the share of them with rain forecast. */
+export const RAIN_CHANCE_HOURS = 6;
+
+/**
+ * Weather "now" for Home: the latest hour that has started (else the first one). MET's free feed
+ * has no rain probability, so the chance is the share of the next 6 hours with ≥ 0.1 mm forecast.
+ */
+export function weatherNowFrom(hours: HourSummary[] | undefined, now: Date): WeatherNow | undefined {
+  if (!hours?.length) return undefined;
+  const t = now.getTime();
+  let i = 0;
+  for (let k = 0; k < hours.length; k++) if (Date.parse(hours[k]!.at) <= t) i = k;
+  const h = hours[i]!;
+  // A cell older than a day is not "now".
+  if (Math.abs(Date.parse(h.at) - t) > 24 * 3600_000) return undefined;
+  const ahead = hours.slice(i, i + RAIN_CHANCE_HOURS);
+  const wet = ahead.filter((x) => x.rainMm >= 0.1).length;
+  return {
+    tempC: Math.round(h.tempC),
+    windKph: Math.round(h.windKph),
+    humidityPct: h.humidityPct,
+    rainChancePct: Math.round((wet / ahead.length) * 100),
+    sky: skyOf(h.symbol, h.rainMm),
+  };
+}
+
 export type MetResult =
-  | { status: 'ok'; days: DaySummary[]; expires: Date; lastModified: string | null }
+  | { status: 'ok'; days: DaySummary[]; hours: HourSummary[]; expires: Date; lastModified: string | null }
   | { status: 'not_modified'; expires: Date };
 
 /** Fetches one point. `If-Modified-Since` makes an unchanged forecast a cheap 304. */
@@ -98,5 +155,5 @@ export async function fetchMetForecast(
   if (res.status === 304) return { status: 'not_modified', expires };
   if (!res.ok) throw new Error(`MET Norway ${res.status}`);
   const body = (await res.json()) as MetForecast;
-  return { status: 'ok', days: summarizeMet(body), expires, lastModified: res.headers.get('last-modified') };
+  return { status: 'ok', days: summarizeMet(body), hours: summarizeHours(body), expires, lastModified: res.headers.get('last-modified') };
 }

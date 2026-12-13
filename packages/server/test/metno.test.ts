@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { coord4, fetchMetForecast, istDate, summarizeMet, type MetForecast } from '../src/metno';
+import { coord4, fetchMetForecast, istDate, skyOf, summarizeHours, summarizeMet, weatherNowFrom, type MetForecast } from '../src/metno';
 import { eventSeverity, playbookSteps, stageSensitivity, threatWindows } from '../src/risk';
 
 const entry = (time: string, t: number, wind: number, rain: number, symbol: string, six = false) => ({
@@ -53,10 +53,52 @@ describe('MET Norway', () => {
     expect(seen[0]!.url).toBe('https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=25.7581&lon=84.1498');
     expect(seen[0]!.headers['user-agent']).toBe('Test/1.0');
     expect(a).toMatchObject({ status: 'ok', lastModified: 'Sun, 13 Dec 2026 09:00:00 GMT' });
+    expect(a.status === 'ok' && a.hours.length).toBe(3);
     expect(a.expires.toISOString()).toBe('2026-12-13T10:00:00.000Z');
     const b = await fetchMetForecast(25.75, 84.14, { userAgent: 'Test/1.0', ifModifiedSince: 'Sun, 13 Dec 2026 09:00:00 GMT', fetchImpl: f, now });
     expect(seen[1]!.headers['if-modified-since']).toBe('Sun, 13 Dec 2026 09:00:00 GMT');
     expect(b.status).toBe('not_modified');
+  });
+});
+
+describe('D1 hours and weather now', () => {
+  it('keeps only hourly steps, with humidity, km/h wind and symbol without day/night', () => {
+    const f: MetForecast = { properties: { timeseries: [...forecast.properties.timeseries] } };
+    f.properties.timeseries[0]!.data.instant.details.relative_humidity = 81.6;
+    const hours = summarizeHours(f);
+    expect(hours.map((h) => h.at)).toEqual(['2026-12-13T17:00:00.000Z', '2026-12-13T20:00:00.000Z', '2026-12-13T21:00:00.000Z']);
+    expect(hours[0]).toEqual({ at: '2026-12-13T17:00:00.000Z', tempC: 14, windKph: 7.2, humidityPct: 82, rainMm: 0, symbol: 'clearsky' });
+    expect(summarizeHours(f, 2)).toHaveLength(2);
+  });
+
+  it('sky from the MET symbol', () => {
+    expect(skyOf('heavyrainandthunder')).toBe('storm');
+    expect(skyOf('lightrain')).toBe('rain');
+    expect(skyOf('cloudy')).toBe('cloudy');
+    expect(skyOf('fog')).toBe('cloudy');
+    expect(skyOf('partlycloudy')).toBe('sunny');
+    expect(skyOf('fair', 1)).toBe('rain');
+    expect(skyOf(undefined)).toBe('sunny');
+  });
+
+  it('now = the hour that has started; rain chance = share of the next 6 hours with rain', () => {
+    const hours = Array.from({ length: 8 }, (_, k) => ({
+      at: new Date(Date.UTC(2026, 11, 13, k)).toISOString(),
+      tempC: 10 + k + 0.4,
+      windKph: 5,
+      humidityPct: 70,
+      rainMm: k === 3 || k === 4 ? 1.2 : 0,
+      symbol: k === 3 ? 'rain' : 'fair',
+    }));
+    // 02:30 UTC: hour 2 has started; hours 2..7 → 2 of 6 wet.
+    expect(weatherNowFrom(hours, new Date('2026-12-13T02:30:00Z'))).toEqual({ tempC: 12, windKph: 5, humidityPct: 70, rainChancePct: 33, sky: 'sunny' });
+    expect(weatherNowFrom(hours, new Date('2026-12-13T03:10:00Z'))!.sky).toBe('rain');
+    // Before the first hour: use the first.
+    expect(weatherNowFrom(hours, new Date('2026-12-12T23:00:00Z'))!.tempC).toBe(10);
+    // A stale cell is not "now".
+    expect(weatherNowFrom(hours, new Date('2026-12-15T00:00:00Z'))).toBeUndefined();
+    expect(weatherNowFrom(undefined, new Date())).toBeUndefined();
+    expect(weatherNowFrom([], new Date())).toBeUndefined();
   });
 });
 
