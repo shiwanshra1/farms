@@ -51,6 +51,40 @@ export function timeline(sowDate: string, variant: Pick<CropRegionVariant, 'dura
   };
 }
 
+/** U5 stage timeline: each stage's start date = sow date + its first day; the stage running today is current. */
+export interface StageStep {
+  key: string;
+  stage: CropStage;
+  from: string;
+  state: 'done' | 'current' | 'next';
+}
+export function stageSteps(sowDate: string, stages: CropStage[], today: string): StageStep[] {
+  const cur = stageForDay(stages, cropDay(sowDate, today));
+  const curIdx = cur ? stages.indexOf(cur) : -1;
+  return stages.map((s, i) => ({ key: s.key, stage: s, from: addDays(sowDate, s.fromDay), state: i < curIdx ? 'done' : i === curIdx ? 'current' : 'next' }));
+}
+
+/** U5: the next 5 undone tasks (from 3 days overdue on), sorted by due date. */
+export const NEXT_TASKS_SHOWN = 5;
+const NEXT_TASKS_HORIZON = 180;
+export function nextTasks(sowDate: string, template: CareTemplate, done: Iterable<string>, today: string): ScheduledTask[] {
+  return computeTasks({ sowDate, tasks: template.tasks, doneTaskKeys: done, from: addDays(today, -OVERDUE_DAYS), to: addDays(today, NEXT_TASKS_HORIZON) })
+    .filter((t) => !t.done)
+    .slice(0, NEXT_TASKS_SHOWN);
+}
+
+/**
+ * U5 yield range until the D5 projection: typical yield × area × 0.8 / 1.15 (the §10 low/high
+ * factors; content PLACEHOLDER values). Whole quintals.
+ */
+export const YIELD_LOW = 0.8;
+export const YIELD_HIGH = 1.15;
+export function yieldRange(variant: Pick<CropRegionVariant, 'typicalYieldQtlPerAcre'>, areaAcres: number): { low: number; high: number } | null {
+  if (!(variant.typicalYieldQtlPerAcre > 0) || !(areaAcres > 0)) return null;
+  const mid = variant.typicalYieldQtlPerAcre * areaAcres;
+  return { low: Math.round(mid * YIELD_LOW), high: Math.round(mid * YIELD_HIGH) };
+}
+
 /** F19: undone tasks up to 3 days overdue, and everything due in the next 7 days. */
 export function upcomingTasks(sowDate: string, template: CareTemplate, done: Iterable<string>, today: string): ScheduledTask[] {
   return computeTasks({ sowDate, tasks: template.tasks, doneTaskKeys: done, from: addDays(today, -OVERDUE_DAYS), to: addDays(today, UPCOMING_DAYS) }).filter(
