@@ -171,6 +171,63 @@ export const district = z.object({
 });
 export type District = z.infer<typeof district>;
 
+// ------------------------------------------------------------------ 1.1 content (C10, UX 1.1 §7.3, §10, §11)
+
+/** Agmarknet commodity → our id (C10 `commodities.json`). */
+export const commodity = z.object({
+  /** Exact Agmarknet name, e.g. "Bengal Gram(Gram)(Whole)". */
+  agmarknet: z.string().min(1),
+  id: z.string().min(1),
+  name: localized,
+  unit: z.enum(['qtl', 'kg', 'nos', 'dozen']).default('qtl'),
+  storable: z.boolean().default(false),
+  perishableDays: z.number().int().positive().optional(),
+  /** Months a farmer can usually store it after harvest (0 = sell at harvest). */
+  maxStorageMonths: z.number().int().min(0).max(12).default(0),
+  /** Include in the price-history load and forecasts. */
+  forecast: z.boolean().default(false),
+  illustration: z.string().optional(),
+  /** Our crop id when it is one of the bundle's crops. */
+  cropId: z.string().optional(),
+});
+export type Commodity = z.infer<typeof commodity>;
+
+/** MSP, ₹/qtl, entered by the founder each season (D8). */
+export const mspEntry = z.object({ cropId: z.string(), year: z.string().regex(/^\d{4}-\d{2}$/), season, rsPerQtl: rupees });
+export type MspEntry = z.infer<typeof mspEntry>;
+
+/** Default cost of cultivation per acre, by crop and state (D8; PLACEHOLDER until entered). */
+export const costRow = z.object({
+  cropId: z.string(),
+  /** Empty = all states. */
+  stateId: stateId.optional(),
+  perAcreRs: z.partialRecord(
+    z.enum(['seed', 'fertiliser', 'plant_protection', 'labour', 'irrigation', 'machinery', 'other']),
+    rupees.nonnegative(),
+  ),
+});
+export type CostRow = z.infer<typeof costRow>;
+
+/** 1.1 thresholds (PLACEHOLDER values in content, UX 1.1 §10, §10A, §11). */
+export const thresholds11 = z.object({
+  yieldBand: z.object({ low: z.number(), high: z.number() }),
+  districtYieldClamp: z.object({ min: z.number(), max: z.number() }),
+  storageRsPerQtlMonth: rupees.nonnegative(),
+  priceRisingPct: z.number(),
+  priceRisingChance: z.number().min(0).max(1),
+  sellNowFallPct: z.number(),
+  health: z.object({
+    perLateTask: z.number(),
+    lateTaskCap: z.number(),
+    riskSoon: z.number(),
+    riskSevere: z.number(),
+    pastDuration: z.number(),
+    needsWater: z.number(),
+    priceBelowCost: z.number(),
+  }),
+});
+export type Thresholds11 = z.infer<typeof thresholds11>;
+
 export const contentBundle = z.object({
   version: z.string(),
   publishedAt: z.iso.datetime(),
@@ -182,5 +239,12 @@ export const contentBundle = z.object({
   schemes: z.array(scheme),
   agroRegions: z.array(agroRegion),
   districts: z.array(district),
+  // 1.1 (C10); optional so a 1.0 bundle still validates.
+  commodities: z.array(commodity).optional(),
+  msp: z.array(mspEntry).optional(),
+  costs: z.array(costRow).optional(),
+  /** stateId → agro region for districts without their own content. */
+  stateDefaultRegion: z.record(z.string(), z.string()).optional(),
+  thresholds11: thresholds11.optional(),
 });
 export type ContentBundle = z.infer<typeof contentBundle>;

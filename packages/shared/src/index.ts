@@ -9,4 +9,8 @@ export * from './paths';
 export * from './care';
 export * from './risk';
 export * from './format';
+export * from './forecast';
+export * from './projection';
+export * from './suggest';
+export * from './places';
 export * from './api';

@@ -4,6 +4,11 @@ import { languageCode } from '../languages';
 import { localUnit, stateId } from '../geo';
 import { role } from '../roles';
 import { season, soilType, threat, waterSource } from '../content';
+import { costItem } from '../projection';
+
+/** 1.1: UPI ID, e.g. ramesh.k@okaxis (UX 1.1 §12.1). */
+export const UPI_ID_RE = /^[\w.-]{2,256}@[a-zA-Z]{2,64}$/;
+export const upiId = z.string().trim().regex(UPI_ID_RE, 'Write a UPI ID like name@bank');
 
 /** Farmer-owned documents under farmers/{farmerId} (TRD §7.1). */
 
@@ -23,8 +28,17 @@ export const farmer = z.object({
   channels: z.array(channel).min(1),
   stateId,
   districtId: id,
+  /** 1.1: LGD village code when chosen with the place search. */
   villageId: id.optional(),
   villageName: z.string().trim().min(1).max(120),
+  /** 1.1: LGD sub-district (tehsil / taluk) code. */
+  subDistrictLgd: z.string().regex(/^\d{1,8}$/).optional(),
+  // 1.1 optional farm records (D7: core purpose; no bank account numbers).
+  /** Kisan ID / AgriStack farmer ID. */
+  kisanId: z.string().trim().regex(/^[A-Za-z0-9-]{4,32}$/).optional(),
+  kccHolder: z.boolean().optional(),
+  pmKisan: z.boolean().optional(),
+  upiId: upiId.optional(),
   zoneId: id.optional(),
   hasSmartphone: z.boolean(),
   /** F04: under-18 cannot proceed. */
@@ -63,6 +77,8 @@ export const plot = z.object({
   /** F07: at least one. */
   waterSources: z.array(waterSource).min(1),
   floodProne: z.boolean().optional(),
+  /** 1.1: khasra / khatauni number, as the farmer writes it. */
+  landRecordNo: z.string().trim().min(1).max(60).optional(),
   ...docMeta,
 });
 export type Plot = z.infer<typeof plot>;
@@ -97,6 +113,8 @@ export const cropPlan = z.object({
   status: z.enum(['active', 'harvested', 'abandoned']),
   recommendationId: id.optional(),
   endDate: localDate.optional(),
+  /** 1.1 (U9): the farmer's own costs for this season, per item, whole crop (not per acre). */
+  costs: z.partialRecord(costItem, rupees.nonnegative().max(100_000_000)).optional(),
   ...docMeta,
 });
 export type CropPlan = z.infer<typeof cropPlan>;

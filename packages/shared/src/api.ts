@@ -1,6 +1,10 @@
 import { z } from 'zod';
 import { languageCode } from './languages';
 import { role } from './roles';
+import { localDate, rupees } from './primitives';
+import { lgdCode, placeDistrict, placeState, placeSubDistrict, placeVillage } from './places';
+import { priceForecast } from './forecast';
+import { cropProjection } from './projection';
 
 /**
  * Contracts between the app/console and the API Worker (TRD §9). Each B step
@@ -56,3 +60,92 @@ export const notifyServiceRequestRes = z.object({
   emailStatus: z.enum(['pending', 'sent', 'failed']),
 });
 export type NotifyServiceRequestRes = z.infer<typeof notifyServiceRequestRes>;
+
+// ------------------------------------------------------------------ 1.1 (UX 1.1 §6.3, §8.4, §10)
+
+/** GET /v1/places/states */
+export const placesStatesRes = z.object({ version: z.string(), states: z.array(placeState) });
+export type PlacesStatesRes = z.infer<typeof placesStatesRes>;
+
+/** GET /v1/places/districts?state=<lgd> */
+export const placesDistrictsRes = z.object({ version: z.string(), districts: z.array(placeDistrict) });
+export type PlacesDistrictsRes = z.infer<typeof placesDistrictsRes>;
+
+/** GET /v1/places/subdistricts?district=<lgd> */
+export const placesSubDistrictsRes = z.object({ version: z.string(), subDistricts: z.array(placeSubDistrict) });
+export type PlacesSubDistrictsRes = z.infer<typeof placesSubDistrictsRes>;
+
+/** GET /v1/places/villages?district=<lgd> */
+export const placesVillagesRes = z.object({
+  version: z.string(),
+  districtLgd: lgdCode,
+  stateLgd: lgdCode,
+  villages: z.array(placeVillage),
+});
+export type PlacesVillagesRes = z.infer<typeof placesVillagesRes>;
+
+/** GET /v1/places/pin/:pin */
+export const placesPinRes = z.object({
+  pin: z.string().regex(/^\d{6}$/),
+  stateLgd: lgdCode,
+  districtLgd: lgdCode,
+  villages: z.array(placeVillage),
+});
+export type PlacesPinRes = z.infer<typeof placesPinRes>;
+
+/** GET /v1/places/nearest?lat=&lng= (village list arrives with D3; until then district only). */
+export const placesNearestRes = z.object({
+  stateLgd: lgdCode,
+  districtLgd: lgdCode,
+  subDistrictLgd: lgdCode.optional(),
+  villages: z.array(z.object({ lgd: lgdCode, name: z.string(), distanceKm: z.number().nonnegative() })).max(10),
+});
+export type PlacesNearestRes = z.infer<typeof placesNearestRes>;
+
+/** GET /v1/mandi/markets?district=<lgd> */
+export const mandiMarketsRes = z.object({
+  districtLgd: lgdCode,
+  markets: z.array(z.object({ market: z.string(), lastSeen: localDate })),
+});
+export type MandiMarketsRes = z.infer<typeof mandiMarketsRes>;
+
+export const mandiPrice = z.object({
+  market: z.string(),
+  commodity: z.string(),
+  /** Our commodity id when known (content `commodities.json`). */
+  commodityId: z.string().optional(),
+  variety: z.string().optional(),
+  date: localDate,
+  min: rupees,
+  max: rupees,
+  modal: rupees,
+  /** Change in modal price over 14 days, %. */
+  change14dPct: z.number().optional(),
+});
+export type MandiPrice = z.infer<typeof mandiPrice>;
+
+/** GET /v1/mandi?district=<lgd>&market= (1.1 shape) */
+export const mandiLatestRes = z.object({ districtLgd: lgdCode, market: z.string().optional(), prices: z.array(mandiPrice) });
+export type MandiLatestRes = z.infer<typeof mandiLatestRes>;
+
+/** GET /v1/mandi/forecast?district=&commodity=&market=&granularity=month|day */
+export const mandiForecastRes = z.object({
+  forecast: priceForecast.nullable(),
+  /** Monthly medians (12 months) or daily modals (90 days) shown before the forecast. */
+  history: z.array(z.object({ period: z.string(), price: rupees })),
+  mspRsPerQtl: rupees.optional(),
+  source: z.literal('agmarknet'),
+});
+export type MandiForecastRes = z.infer<typeof mandiForecastRes>;
+
+/** GET /v1/mandi/compare?district=&commodity= */
+export const mandiCompareRes = z.object({
+  commodity: z.string(),
+  district: z.array(mandiPrice),
+  stateTop: z.array(mandiPrice.extend({ districtLgd: lgdCode })).max(3),
+});
+export type MandiCompareRes = z.infer<typeof mandiCompareRes>;
+
+/** GET /v1/plans/:planId/projection */
+export const projectionRes = z.object({ projection: cropProjection });
+export type ProjectionRes = z.infer<typeof projectionRes>;
