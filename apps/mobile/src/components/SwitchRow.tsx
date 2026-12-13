@@ -1,5 +1,5 @@
 import { Pressable, Switch, View } from 'react-native';
-import { color } from '@anvaddya/tokens';
+import { color } from '@/theme';
 import { AppText } from './AppText';
 import { Icon, type IconName } from './Icon';
 import { tap } from './tap';
@@ -29,7 +29,7 @@ export function SwitchRow({ icon, label, value, onChange, note, hint, locked, te
       accessibilityHint={hint}
       accessibilityState={{ checked: value, disabled: !!locked }}
       style={tap}
-      className="flex-row items-center gap-3 rounded-lg bg-surface-muted px-4 py-2"
+      className="flex-row items-center gap-3 rounded-tile bg-surface-muted px-4 py-2"
     >
       <Icon name={locked ? 'lock-check' : icon} size={24} color={color.primary} />
       <View className="flex-1">

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Pressable } from 'react-native';
 import * as Speech from 'expo-speech';
-import { color } from '@anvaddya/tokens';
+import { color } from '@/theme';
 import { speechLanguage, useT, type AppLanguage } from '@/i18n/context';
 import { Icon } from './Icon';
 import { tap } from './tap';
@@ -42,7 +42,7 @@ export function SpeakerButton({ text, language, testID }: { text: string; langua
       accessibilityState={{ busy: speaking }}
       hitSlop={4}
       style={tap}
-      className="items-center justify-center rounded-pill bg-primary-soft active:bg-leaf-100"
+      className="items-center justify-center rounded-pill bg-primary-soft active:bg-rain"
     >
       <Icon name={speaking ? 'stop-circle-outline' : 'volume-high'} size={28} color={color.primary} />
     </Pressable>

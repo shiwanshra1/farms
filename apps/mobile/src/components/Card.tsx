@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
-import { tapTarget } from '@anvaddya/tokens';
+import { tapTarget } from '@/theme';
 import { AppText } from './AppText';
 import { SpeakerButton } from './SpeakerButton';
 
@@ -16,7 +16,7 @@ export interface CardProps {
 export function Card({ title, speak, children, testID }: CardProps) {
   const spoken = speak ?? title;
   return (
-    <View testID={testID} className="gap-3 rounded-card bg-surface p-4 shadow-card">
+    <View testID={testID} className="gap-3 rounded-card border border-border bg-surface p-4 shadow-card">
       {(title || spoken) && (
         <View className="flex-row items-start gap-3">
           <View className="flex-1 justify-center" style={{ minHeight: tapTarget }}>

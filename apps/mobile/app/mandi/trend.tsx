@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Rect } from 'react-native-svg';
 import { fallbackChain } from '@anvaddya/i18n';
 import { formatINR, type ContentBundle } from '@anvaddya/shared';
-import { color } from '@anvaddya/tokens';
+import { color } from '@/theme';
 import { useT } from '@/i18n/context';
 import { AppText, Badge, BigButton, Card, EmptyState, Skeleton } from '@/components';
 import { loadContent } from '@/features/content/api';

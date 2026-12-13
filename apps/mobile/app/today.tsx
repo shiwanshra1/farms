@@ -4,7 +4,7 @@ import { Link, router, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { fallbackChain } from '@anvaddya/i18n';
 import { formatINR, type ContentBundle, type HomeDoc } from '@anvaddya/shared';
-import { color } from '@anvaddya/tokens';
+import { color } from '@/theme';
 import { useT } from '@/i18n/context';
 import { AppText, Badge, BigButton, Card, Icon, IconWord, OfflineBanner, Skeleton } from '@/components';
 import { useSession } from '@/features/auth/session';

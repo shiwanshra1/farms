@@ -1,5 +1,5 @@
 import { ActivityIndicator, Pressable, View } from 'react-native';
-import { color } from '@anvaddya/tokens';
+import { color } from '@/theme';
 import { AppText } from './AppText';
 import { Icon, type IconName } from './Icon';
 import { tap } from './tap';
@@ -9,8 +9,8 @@ type Variant = 'primary' | 'secondary' | 'todo' | 'danger';
 const BOX: Record<Variant, string> = {
   primary: 'bg-primary active:bg-primary-pressed',
   secondary: 'border-2 border-primary bg-surface active:bg-primary-soft',
-  todo: 'bg-todo active:bg-turmeric-500',
-  danger: 'bg-danger active:bg-danger-700',
+  todo: 'bg-todo active:bg-sun',
+  danger: 'bg-danger active:opacity-80',
 };
 const FG: Record<Variant, { tone: 'inverse' | 'primary' | 'onTodo'; icon: string }> = {
   primary: { tone: 'inverse', icon: color.onPrimary },
@@ -43,7 +43,7 @@ export function BigButton({ label, icon, onPress, variant = 'primary', disabled,
       accessibilityLabel={label}
       accessibilityState={{ disabled: !!off, busy: !!loading }}
       style={[tap, off ? { opacity: 0.5 } : null]}
-      className={`flex-row items-center justify-center gap-3 rounded-pill px-6 ${BOX[variant]}`}
+      className={`flex-row items-center justify-center gap-3 rounded-button px-6 ${BOX[variant]}`}
     >
       <View>{loading ? <ActivityIndicator color={fg.icon} /> : <Icon name={icon} size={26} color={fg.icon} />}</View>
       <AppText variant="bodyLg" weight="bold" tone={fg.tone}>

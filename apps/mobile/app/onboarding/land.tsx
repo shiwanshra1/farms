@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Location from 'expo-location';
 import { Camera, GeoJSONSource, Layer, Map } from '@maplibre/maplibre-react-native';
-import { color } from '@anvaddya/tokens';
+import { color } from '@/theme';
 import type { LatLng } from '@anvaddya/shared';
 import { useT } from '@/i18n/context';
 import { AppText, Badge, BigButton, Card, ChoiceRow, TextField } from '@/components';
