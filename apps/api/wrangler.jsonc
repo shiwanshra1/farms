@@ -9,12 +9,12 @@
   "triggers": { "crons": ["0 13 * * *", "0 21 * * *", "*/5 * * * *", "*/10 * * * *", "30 0 * * *"] },
   "vars": {
     "FIREBASE_PROJECT_ID": "anvaddya-farms",
-    "ALLOWED_ORIGINS": "http://localhost:3000",
+    "ALLOWED_ORIGINS": "https://anvaddya-console.anvaddya-api.workers.dev,http://localhost:3000",
     "WHATSAPP_TEMPLATES_ENABLED": "false",
     "MET_USER_AGENT": "AnvaddyaFarms/1.0 (+https://anvaddya.in)",
     // B11. Set the real console origin and a verified sender before launch; REQUEST_EMAIL_TO and
     // RESEND_API_KEY are secrets (`wrangler secret put`).
-    "CONSOLE_BASE_URL": "http://localhost:3000",
+    "CONSOLE_BASE_URL": "https://anvaddya-console.anvaddya-api.workers.dev",
     "REQUEST_EMAIL_FROM": "onboarding@resend.dev"
   },
   // IDs are placeholders until the founder creates them: `wrangler kv namespace create KV` and
