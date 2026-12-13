@@ -11,3 +11,4 @@ export * from './metno';
 export * from './risk';
 export * from './forecast';
 export * from './projection';
+export * from './suggest';

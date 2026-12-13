@@ -1,4 +1,16 @@
-import { CROP_COMMODITIES, docRef, weatherNowFrom, type Firestore, type FsDoc, type Where } from '@anvaddya/server';
+import {
+  CROP_COMMODITIES,
+  buildSuggestions,
+  cropHealth,
+  cropProjection,
+  docRef,
+  weatherNowFrom,
+  SUGGEST_DEFAULTS,
+  type Firestore,
+  type FsDoc,
+  type SuggestCrop,
+  type Where,
+} from '@anvaddya/server';
 import {
   SCHEMA_VERSION,
   addDays,
@@ -13,6 +25,9 @@ import {
   type HomeDoc,
   type HourSummary,
   type NextTask,
+  type CropStage,
+  type PriceForecast,
+  lgdCode,
   type Plot,
   type RiskEvent,
   type RiskFlagDoc,
@@ -23,6 +38,8 @@ import { CONTENT_BUNDLE_KEY } from '../content/bundle';
 import { firestore } from '../lib/firebase';
 import { istToday } from './mandiImport';
 import { riskAlertBody } from './alertSender';
+import { AGMARK_DISTRICTS } from '../mandi/districtMap';
+import { cachedForecast } from '../mandi/forecastData';
 
 /**
  * B10 homeBuilder (TRD §7.3, §9.1): one pre-built `home/{farmerId}` per farmer so the Today screen
@@ -46,9 +63,9 @@ export const HOME_CURSOR_KEY = 'cursor:homeBuilder';
 export const ACTIVE_DAYS = 30;
 const DAY_MS = 86_400_000;
 
-type FarmerRow = Pick<Farmer, 'language' | 'districtId' | 'lastActiveAt' | 'deletedAt'>;
+type FarmerRow = Pick<Farmer, 'language' | 'districtId' | 'lastActiveAt' | 'deletedAt'> & Partial<Pick<Farmer, 'stateId' | 'villageId'>>;
 type PlotRow = Pick<Plot, 'h3Cell' | 'districtId'> & Partial<Pick<Plot, 'name' | 'areaAcres'>>;
-type PlanRow = Pick<CropPlan, 'plotId' | 'cropId' | 'variantId' | 'sowDate' | 'status'>;
+type PlanRow = Pick<CropPlan, 'plotId' | 'cropId' | 'variantId' | 'sowDate' | 'status'> & Partial<Pick<CropPlan, 'areaAcres' | 'costs'>>;
 interface CellRow {
   days?: DaySummary[];
   hours?: HourSummary[];
@@ -64,6 +81,9 @@ const homeBundle = z.object({
       durationDays: z.number().int().positive(),
       stages: z.array(z.object({ key: z.string(), fromDay: z.number(), toDay: z.number() })),
       careTemplateId: z.string().optional(),
+      // D6: the projection (earnings) needs these.
+      costPerAcreRs: z.number().optional(),
+      typicalYieldQtlPerAcre: z.number().optional(),
     }),
   ),
   careTemplates: z
@@ -71,6 +91,44 @@ const homeBundle = z.object({
       z.object({
         id: z.string(),
         tasks: z.array(z.object({ id: z.string(), dayOffset: z.number().int(), kind: z.string(), avoidRain: z.boolean().default(false) })),
+      }),
+    )
+    .default([]),
+  // 1.1 content (C10), all optional: without them the PLACEHOLDER defaults apply.
+  commodities: z
+    .array(z.object({ cropId: z.string().optional(), storable: z.boolean().default(false), perishableDays: z.number().optional(), maxStorageMonths: z.number().default(0) }))
+    .optional(),
+  msp: z.array(z.object({ cropId: z.string(), year: z.string(), rsPerQtl: z.number() })).optional(),
+  costs: z
+    .array(z.object({ cropId: z.string(), stateId: z.string().optional(), perAcreRs: z.record(z.string(), z.number()) }))
+    .optional(),
+  thresholds11: z
+    .object({
+      yieldBand: z.object({ low: z.number(), high: z.number() }),
+      districtYieldClamp: z.object({ min: z.number(), max: z.number() }),
+      storageRsPerQtlMonth: z.number(),
+      priceRisingPct: z.number(),
+      priceRisingChance: z.number(),
+      sellNowFallPct: z.number(),
+      health: z.object({
+        perLateTask: z.number(),
+        lateTaskCap: z.number(),
+        riskSoon: z.number(),
+        riskSevere: z.number(),
+        pastDuration: z.number(),
+        needsWater: z.number(),
+        priceBelowCost: z.number(),
+      }),
+    })
+    .optional(),
+  schemes: z
+    .array(
+      z.object({
+        id: z.string(),
+        kind: z.string(),
+        states: z.array(z.string()).default([]),
+        kharifDeadline: z.string().optional(),
+        rabiDeadline: z.string().optional(),
       }),
     )
     .default([]),
@@ -95,6 +153,12 @@ export interface HomeInput {
   bundle: HomeBundle;
   /** Looked up per (district, crop); undefined when there is no recent price pair. */
   nudge?: PriceNudge;
+  /** D6: the farmer's state and whether a village is set (suggestions). */
+  farmer?: { stateId?: string; villageId?: string };
+  /** D6: care task ids done per plan (task_done logs of the last 14 days); undefined = unknown (no late penalty). */
+  doneKeys?: Map<string, Set<string>>;
+  /** D6: monthly forecast per crop id at the farmer's district (null = not enough data). */
+  forecasts?: Map<string, PriceForecast | null>;
   today: string;
   now: Date;
 }
@@ -159,6 +223,78 @@ function homePlot(plots: FsDoc<PlotRow>[], plans: FsDoc<PlanRow>[]): FsDoc<PlotR
   return (first && plots.find((p) => p.id === first.data.plotId)) ?? plots[0];
 }
 
+/** Care tasks overdue by more than 2 days are counted over this window (older ones are not known: logs are read for 14 days). */
+export const LATE_WINDOW_DAYS = 14;
+
+/**
+ * D6 (UX 1.1 §10A, §10): health score and harvest earnings for one running crop, and its inputs
+ * to the suggestion rules (pushed onto `suggestCrops`). Pure.
+ */
+function cropExtras(
+  input: HomeInput,
+  p: FsDoc<PlanRow>,
+  v: HomeBundle['variants'][number],
+  tasks: HomeBundle['careTemplates'][number]['tasks'],
+  plotArea: number | undefined,
+  forecastDays: { date: string; rainMm: number }[],
+  riskSeverity: number,
+  suggestCrops: SuggestCrop[],
+): { health: NonNullable<HomeDoc['crops'][number]['health']>; earnings?: HomeDoc['crops'][number]['earnings'] } {
+  const { today, bundle } = input;
+  const plan = p.data;
+  const done = input.doneKeys?.get(p.id) ?? new Set<string>();
+  const taskList = tasks as Parameters<typeof computeTasks>[0]['tasks'];
+  const late = !input.doneKeys ? 0 : computeTasks({ sowDate: plan.sowDate, tasks: taskList, doneTaskKeys: done, from: addDays(today, -LATE_WINDOW_DAYS), to: addDays(today, -3) }).filter((t) => !t.done).length;
+  const dueSoon = computeTasks({ sowDate: plan.sowDate, tasks: taskList, doneTaskKeys: done, forecast: forecastDays, from: today, to: addDays(today, 1) })
+    .filter((t) => !t.done)
+    .map((t) => ({ taskId: t.task.id, kind: t.task.kind, due: t.due }));
+  const forecast = input.forecasts?.get(plan.cropId) ?? null;
+  const commodity = bundle.commodities?.find((c) => c.cropId === plan.cropId);
+  const area = plan.areaAcres ?? plotArea;
+  const day = cropDay(plan.sowDate, today);
+
+  let earnings: HomeDoc['crops'][number]['earnings'];
+  let priceBelowCost = false;
+  if (area && area > 0 && v.costPerAcreRs !== undefined && v.typicalYieldQtlPerAcre !== undefined) {
+    const msp = (bundle.msp ?? []).filter((m) => m.cropId === plan.cropId).sort((a, b) => b.year.localeCompare(a.year))[0]?.rsPerQtl;
+    const proj = cropProjection({
+      planId: p.id,
+      plan: { cropId: plan.cropId, variantId: plan.variantId, sowDate: plan.sowDate, areaAcres: area, ...(plan.costs ? { costs: plan.costs } : {}) },
+      variant: { durationDays: v.durationDays, stages: v.stages as CropStage[], costPerAcreRs: v.costPerAcreRs, typicalYieldQtlPerAcre: v.typicalYieldQtlPerAcre },
+      costRows: bundle.costs?.filter((r) => r.cropId === plan.cropId) as Parameters<typeof cropProjection>[0]['costRows'],
+      ...(input.farmer?.stateId ? { stateId: input.farmer.stateId } : {}),
+      ...(bundle.thresholds11 ? { thresholds: bundle.thresholds11 } : {}),
+      forecast,
+      ...(msp ? { mspRsPerQtl: msp } : {}),
+      storable: commodity?.storable ?? false,
+      maxStorageMonths: commodity?.maxStorageMonths ?? 0,
+      today,
+    });
+    if (proj) {
+      earnings = { lowRs: Math.max(0, proj.incomeRs.low), highRs: Math.max(0, proj.incomeRs.high), confidence: proj.confidence };
+      priceBelowCost = !!forecast && proj.priceAtHarvest.mid < proj.breakEvenRsPerQtl;
+    }
+  }
+  const needsWater = false; // D7 brings the soil-moisture data the irrigate rule needs.
+  suggestCrops.push({
+    planId: p.id,
+    cropId: plan.cropId,
+    day,
+    durationDays: v.durationDays,
+    forecast,
+    storable: commodity?.storable ?? false,
+    perishable: !!commodity?.perishableDays,
+    maxStorageMonths: commodity?.maxStorageMonths ?? 0,
+    tasksDue: dueSoon,
+    needsWater,
+  });
+  const health = cropHealth(
+    { lateTasks: late, ...(riskSeverity ? { riskSeverity: riskSeverity as 1 | 2 | 3 } : {}), day, durationDays: v.durationDays, needsWater, priceBelowCost },
+    bundle.thresholds11 ?? SUGGEST_DEFAULTS,
+  );
+  return { health, ...(earnings ? { earnings } : {}) };
+}
+
 /**
  * Pure: the home document for one farmer. Typed as HomeDoc rather than Zod-parsed per farmer
  * (that was most of a run's CPU); the tests check the output against `homeDoc`.
@@ -186,6 +322,8 @@ export function buildHome(input: HomeInput): HomeDoc {
       }
     : undefined;
 
+  const riskSeverity = mine.filter((e) => e.data.from <= addDays(today, 10)).reduce<number>((m, e) => Math.max(m, e.data.severity), 0);
+  const suggestCrops: SuggestCrop[] = [];
   const crops = plans.flatMap((p) => {
     const v = bundle.variants.find((x) => x.id === p.data.variantId);
     if (!v) return [];
@@ -194,6 +332,7 @@ export function buildHome(input: HomeInput): HomeDoc {
     const pl = plots.find((x) => x.id === p.data.plotId)?.data;
     const care = v.careTemplateId ? bundle.careTemplates.find((c) => c.id === v.careTemplateId) : undefined;
     const nextTasks = care ? nextTasksFor(care.tasks, p.data.sowDate, today, days) : [];
+    const extra = cropExtras(input, p, v, care?.tasks ?? [], pl?.areaAcres, days, riskSeverity, suggestCrops);
     return [
       {
         planId: p.id,
@@ -207,8 +346,18 @@ export function buildHome(input: HomeInput): HomeDoc {
         variantId: p.data.variantId,
         sowDate: p.data.sowDate,
         ...(nextTasks.length ? { nextTasks } : {}),
+        health: extra.health,
+        ...(extra.earnings ? { earnings: extra.earnings } : {}),
       },
     ];
+  });
+  const suggestions = buildSuggestions({
+    today,
+    profile: { hasVillage: !!input.farmer?.villageId, ...(input.farmer?.stateId ? { stateId: input.farmer.stateId } : {}) },
+    crops: suggestCrops,
+    risks: mine.map((e) => ({ id: e.id, threat: e.data.threat, from: e.data.from, to: e.data.to, severity: e.data.severity })),
+    schemes: bundle.schemes.map((sc) => ({ id: sc.id, kind: sc.kind, states: sc.states, deadlines: [sc.kharifDeadline, sc.rabiDeadline].filter((d): d is string => !!d) })),
+    thresholds: bundle.thresholds11 ?? SUGGEST_DEFAULTS,
   });
   const weatherNow = weatherNowFrom(weather?.hours, now);
 
@@ -218,6 +367,7 @@ export function buildHome(input: HomeInput): HomeDoc {
     ...(topAlert ? { topAlert } : {}),
     crops,
     ...(input.nudge ? { priceNudge: input.nudge } : {}),
+    ...(suggestions.length ? { suggestions } : {}),
     bundleVersion: bundle.version,
     builtAt: now,
     createdAt: now,
@@ -282,6 +432,8 @@ interface Context {
   bundle: HomeBundle;
   events: FsDoc<RiskEvent>[];
   nudges: Map<string, Promise<PriceNudge | undefined>>;
+  /** One forecast per (LGD district, crop) per run (KV cache, D1 on a miss). */
+  forecasts: Map<string, Promise<PriceForecast | null>>;
   today: string;
   now: Date;
 }
@@ -303,14 +455,26 @@ async function buildFor(ctx: Context, farmers: FsDoc<FarmerRow>[]): Promise<numb
     ['__name__', 'GREATER_THAN_OR_EQUAL', docRef(`farmers/${first}`)],
     ['__name__', 'LESS_THAN', docRef(`farmers/${last}/\uf8ff/\uf8ff`)],
   ];
-  const [plots, plans] = await Promise.all([
+  const [plots, plans, logs] = await Promise.all([
     ctx.fs.query<PlotRow>('plots', { allDescendants: true, where: range, select: ['h3Cell', 'districtId', 'name', 'areaAcres'] }),
     ctx.fs.query<PlanRow>('cropPlans', {
       allDescendants: true,
       where: [['status', 'EQUAL', 'active'], ...range],
-      select: ['plotId', 'cropId', 'variantId', 'sowDate', 'status'],
+      select: ['plotId', 'cropId', 'variantId', 'sowDate', 'status', 'areaAcres', 'costs'],
     }),
+    // D6: care tasks done in the last 14 days, for the health score's late tasks and "due today".
+    // Reads ≈ the batch's recent task_done logs (a few per farmer); index: logs (kind, date), collection group.
+    ctx.fs
+      .query<{ planId: string; taskKey: string }>('logs', {
+        allDescendants: true,
+        where: [['kind', 'EQUAL', 'task_done'], ['date', 'GREATER_THAN_OR_EQUAL', addDays(ctx.today, -LATE_WINDOW_DAYS - 7)], ...range],
+        select: ['planId', 'taskKey'],
+      })
+      .catch(() => null),
   ]);
+  // No logs (query failed, e.g. index not deployed yet): late tasks unknown, so no penalty.
+  const doneKeys = logs ? new Map<string, Set<string>>() : undefined;
+  if (logs && doneKeys) for (const l of logs) (doneKeys.get(l.data.planId) ?? doneKeys.set(l.data.planId, new Set()).get(l.data.planId)!).add(l.data.taskKey);
   const plotsBy = groupByOwner(plots);
   const plansBy = groupByOwner(plans);
 
@@ -329,8 +493,28 @@ async function buildFor(ctx: Context, farmers: FsDoc<FarmerRow>[]): Promise<numb
       if (!ctx.nudges.has(key)) ctx.nudges.set(key, priceNudge(ctx.env.DB, district, crop.data.cropId, ctx.today).catch(() => undefined));
       nudge = await ctx.nudges.get(key);
     }
+    const lgd = district ? (lgdCode.safeParse(district).success ? district : AGMARK_DISTRICTS.content[district]) : undefined;
+    const forecasts = new Map<string, PriceForecast | null>();
+    for (const cropId of new Set(myPlans.map((pl) => pl.data.cropId))) {
+      const names = CROP_COMMODITIES[cropId];
+      if (!lgd || !names?.length) continue;
+      const key = `${lgd}|${cropId}`;
+      if (!ctx.forecasts.has(key)) {
+        ctx.forecasts.set(
+          key,
+          cachedForecast(ctx.env, { district: lgd, commodity: cropId, granularity: 'month' }, names, ctx.today).then(
+            (r) => r.forecast,
+            () => null,
+          ),
+        );
+      }
+      forecasts.set(cropId, await ctx.forecasts.get(key)!);
+    }
     const home = buildHome({
       farmerId: f.id,
+      farmer: { ...(f.data.stateId ? { stateId: f.data.stateId } : {}), ...(f.data.villageId ? { villageId: f.data.villageId } : {}) },
+      ...(doneKeys ? { doneKeys } : {}),
+      forecasts,
       language: f.data.language ?? 'hi',
       plots: myPlots,
       plans: myPlans,
@@ -369,14 +553,14 @@ export async function runHomeBuilder(
   const now = opts.now ?? new Date();
   const today = opts.today ?? istToday();
   const startedAt = now.toISOString();
-  const ctx: Context = { env, fs, bundle: await loadBundle(env), events: await openEvents(fs, today), nudges: new Map(), today, now };
+  const ctx: Context = { env, fs, bundle: await loadBundle(env), events: await openEvents(fs, today), nudges: new Map(), forecasts: new Map(), today, now };
   const size = opts.batchSize ?? FARMERS_PER_BATCH;
   const res: HomeRunResult = { scanned: 0, written: 0, done: false };
 
   for (let i = 0; i < (opts.batches ?? BATCHES_PER_RUN); i++) {
     const page = await fs.query<FarmerRow>('farmers', {
       orderBy: [['__name__', 'ASCENDING']],
-      select: ['language', 'districtId', 'lastActiveAt', 'deletedAt'],
+      select: ['language', 'districtId', 'lastActiveAt', 'deletedAt', 'stateId', 'villageId'],
       limit: size,
       ...(cursor ? { startAfter: `farmers/${cursor}` } : {}),
     });
@@ -404,7 +588,7 @@ export async function rebuildHome(env: Env, farmerId: string, fs: Firestore = fi
   const now = new Date();
   const f = await fs.get<FarmerRow>(path.farmer(farmerId));
   if (!f || f.data.deletedAt) return false;
-  const ctx: Context = { env, fs, bundle: await loadBundle(env), events: await openEvents(fs, today), nudges: new Map(), today, now };
+  const ctx: Context = { env, fs, bundle: await loadBundle(env), events: await openEvents(fs, today), nudges: new Map(), forecasts: new Map(), today, now };
   // A rebuild on demand counts as activity, so the farmer stays in the daily pass.
   return (await buildFor(ctx, [{ ...f, data: { ...f.data, lastActiveAt: now } }])) === 1;
 }
