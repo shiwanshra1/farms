@@ -8,7 +8,7 @@ import { SignInFailure, signInWithGoogle, usesDevGoogleAccount, writeConsent, ty
 import type { PendingConsent } from '@/features/onboarding/consent';
 import { clearPending, loadPending, markConsented } from '@/features/onboarding/storage';
 
-/** F03: Continue with Google · Verify on WhatsApp (A15). Then the consent record is written. */
+/** F03: Continue with Google · Verify on WhatsApp. Then the consent record is written. */
 export default function SignInScreen() {
   const { lang, t } = useT();
   const [pending, setPending] = useState<PendingConsent | null | 'loading'>('loading');
@@ -45,6 +45,7 @@ export default function SignInScreen() {
     noPlayServices: t('start.noPlayServices'),
     staffAccount: t('start.staffAccount'),
     failed: t('start.signInFailed'),
+    inUse: t('start.signInFailed'),
   };
 
   return (
@@ -59,10 +60,14 @@ export default function SignInScreen() {
             {t('start.devAccount')}
           </AppText>
         ) : null}
-        <BigButton testID="whatsapp" label={t('onboarding.verifyWhatsapp')} icon="whatsapp" variant="secondary" disabled />
-        <AppText variant="caption" tone="muted">
-          {t('start.whatsappSoon')}
-        </AppText>
+        <BigButton
+          testID="whatsapp"
+          label={t('onboarding.verifyWhatsapp')}
+          icon="whatsapp"
+          variant="secondary"
+          disabled={busy}
+          onPress={() => router.push('/onboarding/whatsapp')}
+        />
         {error ? (
           <AppText tone="danger" testID="sign-in-error">
             {message[error]}

@@ -56,7 +56,7 @@ export interface VerifiedUser extends JWTPayload {
   zones?: string[];
   email?: string;
   phone_number?: string;
-  firebase?: { sign_in_provider?: string };
+  firebase?: { sign_in_provider?: string; identities?: Record<string, unknown> };
 }
 
 /** Thrown for any token problem; the API maps it to 401. */

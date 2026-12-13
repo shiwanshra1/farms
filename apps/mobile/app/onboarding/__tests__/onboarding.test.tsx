@@ -96,6 +96,7 @@ describe('F03 sign in', () => {
     await render(<I18nProvider initial="en"><SignInScreen /></I18nProvider>);
     await waitFor(() => expect(screen.getByTestId('google')).toBeTruthy());
     expect(screen.getByText('Continue with Google')).toBeTruthy();
-    expect(screen.getByTestId('whatsapp')).toBeDisabled();
+    await fireEvent.press(screen.getByTestId('whatsapp'));
+    expect(mockRouter.push).toHaveBeenCalledWith('/onboarding/whatsapp');
   });
 });

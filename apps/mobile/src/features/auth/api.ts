@@ -3,11 +3,13 @@ import {
   GoogleAuthProvider,
   getIdToken,
   getIdTokenResult,
+  linkWithCredential,
   signInWithCredential,
+  signInWithCustomToken,
   signOut as fbSignOut,
   type User,
 } from '@react-native-firebase/auth';
-import { addDoc, collection, getDocs, limit, orderBy, query, serverTimestamp } from '@react-native-firebase/firestore';
+import { addDoc, collection, doc, getDoc, getDocs, limit, orderBy, query, serverTimestamp } from '@react-native-firebase/firestore';
 import { bootstrapRes, consentRecord, needsConsent, path, type BootstrapRes, type LanguageCode } from '@anvaddya/shared';
 import { auth, firestore, usingEmulators } from '@/lib/firebase';
 import { consentDoc, NOTICE_VERSION, type PendingConsent } from '@/features/onboarding/consent';
@@ -21,7 +23,7 @@ const WEB_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID ?? '';
  */
 export const usesDevGoogleAccount = usingEmulators && !WEB_CLIENT_ID;
 
-export type SignInError = 'cancelled' | 'noPlayServices' | 'failed' | 'staffAccount';
+export type SignInError = 'cancelled' | 'noPlayServices' | 'failed' | 'staffAccount' | 'inUse';
 
 export class SignInFailure extends Error {
   constructor(readonly reason: SignInError) {
@@ -104,6 +106,63 @@ export async function signInWithGoogle(language: LanguageCode): Promise<{ uid: s
     throw new SignInFailure('staffAccount');
   }
   return { uid: user.uid, farmerId: boot.farmerId };
+}
+
+/** F03 Verify on WhatsApp, last leg: custom token → Firebase → bootstrap. Returns the farmerId. */
+export async function signInWithWhatsapp(customToken: string, language: LanguageCode): Promise<{ uid: string; farmerId: string }> {
+  let user: User;
+  try {
+    user = (await signInWithCustomToken(auth(), customToken)).user;
+  } catch {
+    throw new SignInFailure('failed');
+  }
+  const boot = await bootstrap(user, language);
+  if (!boot.farmerId) {
+    await signOut();
+    throw new SignInFailure('staffAccount');
+  }
+  return { uid: user.uid, farmerId: boot.farmerId };
+}
+
+/**
+ * F36 Link WhatsApp, last leg: the API attached the phone to this uid and returned a token for the
+ * same uid. Signing in with it lets bootstrap record 'whatsapp' among the user's providers.
+ */
+export async function finishWhatsappLink(customToken: string, language: LanguageCode): Promise<void> {
+  const before = auth().currentUser?.uid;
+  const user = (await signInWithCustomToken(auth(), customToken)).user;
+  if (before && user.uid !== before) throw new SignInFailure('failed');
+  await bootstrap(user, language);
+}
+
+/** F36 Link Google: adds the Google credential to this uid (a WhatsApp user). One account stays. */
+export async function linkGoogle(user: User, language: LanguageCode): Promise<void> {
+  const cred = await googleCredential();
+  try {
+    await linkWithCredential(user, cred);
+  } catch (e) {
+    const code = (e as { code?: string }).code ?? '';
+    if (code === 'auth/credential-already-in-use' || code === 'auth/email-already-in-use') throw new SignInFailure('inUse');
+    if (code === 'auth/provider-already-linked') return;
+    throw new SignInFailure('failed');
+  }
+  await getIdToken(user, true);
+  await bootstrap(user, language);
+}
+
+/** Which logins this user has: Google from the Firebase user, WhatsApp from users/{uid} (1 read; cache when offline). */
+export async function linkedLogins(user: User): Promise<{ google: boolean; whatsapp: boolean }> {
+  const google = user.providerData.some((p) => p.providerId === 'google.com');
+  let providers: string[] = [];
+  try {
+    const ref = doc(firestore(), path.user(user.uid));
+    const snap = await getDoc(ref);
+    const raw = snap.data() as { providers?: unknown } | undefined;
+    providers = Array.isArray(raw?.providers) ? raw.providers.filter((p): p is string => typeof p === 'string') : [];
+  } catch {
+    // Offline with nothing cached: fall back to what the uid says.
+  }
+  return { google: google || providers.includes('google'), whatsapp: providers.includes('whatsapp') || user.uid.startsWith('wa_') };
 }
 
 export async function signOut(): Promise<void> {
