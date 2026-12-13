@@ -16,6 +16,7 @@ import {
 } from '@expo-google-fonts/noto-sans-devanagari';
 import { I18nProvider } from '@/i18n/context';
 import { SessionProvider } from '@/features/auth/session';
+import { RemindersSync } from '@/features/alerts/RemindersSync';
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -40,6 +41,7 @@ export default function RootLayout() {
     <I18nProvider>
       <SessionProvider>
         <StatusBar style="dark" />
+        <RemindersSync />
         <Stack screenOptions={{ headerShown: false }} />
       </SessionProvider>
     </I18nProvider>

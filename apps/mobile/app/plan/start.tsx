@@ -9,6 +9,7 @@ import { localName } from '@/features/farm/farm';
 import { saveCropPlans } from '@/features/plan/api';
 import { AREA_STEP, addDays, adjustArea, cropPlanDocs, istToday, splitArea } from '@/features/plan/plan';
 import { usePlan } from '@/features/plan/usePlan';
+import { requestReminderSync } from '@/features/alerts/RemindersSync';
 
 const SAVE_WAIT_MS = 2500;
 const r2 = (n: number) => Math.round(n * 100) / 100;
@@ -74,6 +75,7 @@ export default function StartScreen() {
         new Promise<'queued'>((r) => setTimeout(() => r('queued'), SAVE_WAIT_MS)),
       ]);
       setMessage({ text: how === 'queued' ? t('plan.startedOffline') : t('plan.started') });
+      requestReminderSync();
       setTimeout(() => router.replace({ pathname: '/farm/[plotId]', params: { plotId: data.plot.id } }), 1200);
     } catch {
       setMessage({ text: t('plan.startFailed'), bad: true });

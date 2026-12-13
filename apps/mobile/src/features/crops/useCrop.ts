@@ -9,6 +9,7 @@ import { useT } from '@/i18n/context';
 import { doneTaskKeys, loadPlan, saveTaskDone } from './api';
 import { planContent, taskDoneLog, type SavedPlan } from './crop';
 import { istToday } from '@/features/plan/plan';
+import { requestReminderSync } from '@/features/alerts/RemindersSync';
 
 export interface CropData {
   farmerId: string;
@@ -60,6 +61,7 @@ export function useCrop(planId: string | undefined) {
         written.catch(() => undefined);
         await Promise.race([written, new Promise((r) => setTimeout(r, SAVE_WAIT_MS))]);
         setData((d) => (d ? { ...d, done: new Set([...d.done, taskKey]) } : d));
+        requestReminderSync();
         return true;
       } catch {
         setProblem(taskKey);
