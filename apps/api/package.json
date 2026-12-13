@@ -16,6 +16,7 @@
     "content:publish": "tsx scripts/content.ts publish",
     "datagov:probe": "tsx scripts/datagov-probe.ts",
     "places:build": "tsx scripts/places-build.ts",
+    "places:osm": "node --max-old-space-size=6144 --import tsx scripts/places-osm.ts",
     "mandi:district-map": "tsx scripts/mandi-district-map.ts",
     "mandi:backfill": "tsx scripts/mandi-backfill.ts",
     "forecast:backtest": "tsx scripts/forecast-backtest.mjs"
@@ -32,9 +33,12 @@
   "devDependencies": {
     "@anvaddya/content": "workspace:*",
     "@cloudflare/workers-types": "^5.20261210.1",
+    "@turf/helpers": "~7.5.1",
+    "@turf/simplify": "~7.5.1",
     "@types/node": "^22.20.8",
     "hyparquet": "1.35.1",
     "hyparquet-compressors": "1.1.5",
+    "pbf": "~5.2.1",
     "tsx": "^4.23.15",
     "typescript": "~5.9.3",
     "vitest": "^5.1.2",

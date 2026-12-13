@@ -328,8 +328,10 @@ export const en = {
   places: {
     title: 'Find your village',
     titleDistrict: 'Choose your district',
-    useLocation: 'Use my field’s district',
-    nearMiss: 'Could not find your field’s district. Choose it below.',
+    useLocation: 'Use my location',
+    nearMiss: 'Could not find your place. Choose it below.',
+    nearbyTitle: 'Villages near you',
+    osmCredit: 'Village locations: © OpenStreetMap contributors (ODbL)',
     byName: 'By name',
     byPin: 'By PIN code',
     pinLabel: 'PIN code (6 digits)',

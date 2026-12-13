@@ -1,10 +1,12 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as data from '@anvaddya/content';
-import { placesDistrictsRes, placesPinRes, placesStatesRes, placesSubDistrictsRes, placesVillagesRes } from '@anvaddya/shared';
+import { placesDistrictsRes, placesNearestRes, placesPinRes, placesStatesRes, placesSubDistrictsRes, placesVillagesRes } from '@anvaddya/shared';
 import { createApp } from '../src/app';
 import type { Env } from '../src/env';
 import { buildPlaces, PART_BYTES, type ContentDistrict, type LgdRows } from '../src/places/build';
-import { clearPlacesMemo, findPin, PLACES_META_KEY, placesPartKey, sliceDistrict, type PlacesStateHeader } from '../src/places/store';
+import { clearPlacesMemo, findPin, PLACES_META_KEY, PLACES_POLY_INDEX_KEY, placesGeoKey, placesPartKey, placesPolyKey, sliceDistrict, type PlacesStateHeader } from '../src/places/store';
+import { geoLines, inRings, nearestVillages, round3, type DistrictPolygons, type PolygonIndex } from '../src/places/geo';
+import { scrub } from '../src/lib/sentry';
 import { clearPlacesRateLimit, PLACES_RATE_PER_MIN } from '../src/routes/places';
 
 /** Two districts (Ballia in UP, Karnal in HR) plus one district with no villages. LGD-shaped rows. */
@@ -171,5 +173,73 @@ describe('D2 /v1/places routes', () => {
     for (let i = 0; i < PLACES_RATE_PER_MIN; i++) expect((await get('/v1/places/states', e, ip)).status).toBe(200);
     expect((await get('/v1/places/states', e, ip)).status).toBe(429);
     expect((await get('/v1/places/states', e, { 'cf-connecting-ip': '203.0.113.10' })).status).toBe(200);
+  });
+});
+
+describe('D3 /v1/places/nearest (GPS → village)', () => {
+  // Square outlines: Ballia 84.0–84.5 E × 25.6–26.0 N (with a hole), Karnal 76.8–77.2 × 29.5–29.9.
+  const sq = (a: number, b: number, c: number, d: number) => [a, b, c, b, c, d, a, d, a, b];
+  const polyUP: DistrictPolygons = { stateLgd: '9', bbox: [84, 25.6, 84.5, 26], districts: [{ lgd: '146', bbox: [84, 25.6, 84.5, 26], rings: [sq(84, 25.6, 84.5, 26), sq(84.4, 25.9, 84.45, 25.95)] }] };
+  const polyHR: DistrictPolygons = { stateLgd: '6', bbox: [76.8, 29.5, 77.2, 29.9], districts: [{ lgd: '64', bbox: [76.8, 29.5, 77.2, 29.9], rings: [sq(76.8, 29.5, 77.2, 29.9)] }] };
+  const index: PolygonIndex = [
+    { stateLgd: '9', bbox: polyUP.bbox },
+    { stateLgd: '6', bbox: polyHR.bbox },
+  ];
+  const d3 = () =>
+    env([
+      ...built().entries,
+      [PLACES_POLY_INDEX_KEY, JSON.stringify(index)],
+      [placesPolyKey('9'), JSON.stringify(polyUP)],
+      [placesPolyKey('6'), JSON.stringify(polyHR)],
+      [placesGeoKey('146'), geoLines([['1001', 25.76, 84.15], ['1002', 25.82, 84.3], ['1003', 25.7, 84.02], ['9999', 25.761, 84.151]])],
+      [placesGeoKey('64'), geoLines([['2001', 29.69, 76.97]])],
+    ]);
+
+  it.each([
+    ['in Ballia near Haldi', 25.7612, 84.1499, '146', 'Haldi'],
+    ['in Ballia near Bairia', 25.83, 84.31, '146', 'Bairia'],
+    ['in Ballia near Nagra', 25.71, 84.03, '146', 'Nagra'],
+    ['in Karnal', 29.7, 76.95, '64', 'Gharaunda'],
+    ['in Karnal, far corner', 29.51, 77.19, '64', 'Gharaunda'],
+  ])('%s → the right district and nearest village first', async (_label, lat, lng, district, first) => {
+    const r = await get(`/v1/places/nearest?lat=${lat}&lng=${lng}`, d3());
+    expect(r.status).toBe(200);
+    const body = placesNearestRes.parse(r.body);
+    expect(body.districtLgd).toBe(district);
+    expect(body.villages[0]!.name).toBe(first);
+  });
+
+  it('villages without an LGD row are left out; distances in km, nearest first; sub-district of the nearest', async () => {
+    const r = placesNearestRes.parse((await get('/v1/places/nearest?lat=25.7612&lng=84.1499', d3())).body);
+    expect(r.villages.map((v) => v.lgd)).toEqual(['1001', '1003', '1002']);
+    expect(r.villages[0]!.distanceKm).toBeLessThan(0.5);
+    expect(r.subDistrictLgd).toBe('801');
+  });
+
+  it('a hole, a point outside our outlines, outside India, and bad input', async () => {
+    expect((await get('/v1/places/nearest?lat=25.92&lng=84.42', d3())).status).toBe(404);
+    expect((await get('/v1/places/nearest?lat=19.07&lng=72.87', d3())).status).toBe(404);
+    expect((await get('/v1/places/nearest?lat=51.5&lng=-0.12', d3())).status).toBe(400);
+    expect((await get('/v1/places/nearest?lat=abc&lng=84', d3())).status).toBe(400);
+    clearPlacesMemo();
+    expect((await get('/v1/places/nearest?lat=25.76&lng=84.15')).status).toBe(503);
+  });
+
+  it('never logs the point; the Sentry scrubber removes coordinates', async () => {
+    const spies = (['log', 'info', 'warn', 'error'] as const).map((m) => vi.spyOn(console, m).mockImplementation(() => undefined));
+    await get('/v1/places/nearest?lat=25.761234&lng=84.149912', d3());
+    await get('/v1/places/nearest?lat=19.071234&lng=72.871234', d3());
+    for (const s of spies) {
+      expect(JSON.stringify(s.mock.calls)).not.toMatch(/25\.76|84\.14|19\.07|72\.87/);
+      s.mockRestore();
+    }
+    expect(scrub('nearest failed at 25.761234,84.149912')).not.toMatch(/25\.76|84\.14/);
+  });
+
+  it('round3 and point-in-ring basics', () => {
+    expect(round3(25.76149)).toBe(25.761);
+    expect(inRings([sq(0, 0, 1, 1)], 0.5, 0.5)).toBe(true);
+    expect(inRings([sq(0, 0, 1, 1), sq(0.2, 0.2, 0.8, 0.8)], 0.5, 0.5)).toBe(false);
+    expect(nearestVillages('a,0,0\nb,0,1\nbad', 0, 0.9, 5).map((x) => x.lgd)).toEqual(['b', 'a']);
   });
 });

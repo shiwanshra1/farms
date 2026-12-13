@@ -5,12 +5,18 @@ import { I18nProvider } from '@/i18n/context';
 import { setPicked, takePicked } from '@/features/places/pick';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { clearPlacesMemory } from '@/features/places/api';
-import { installFakePlaces, setPlacesOffline } from '@/features/places/__tests__/fakePlaces';
+import { installFakePlaces, placesCalls, setPlacesOffline } from '@/features/places/__tests__/fakePlaces';
 
 let mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => ({
   router: { back: jest.fn(), push: jest.fn() },
   useLocalSearchParams: () => mockParams,
+}));
+let mockGps: { granted: boolean; lat?: number; lng?: number } = { granted: false };
+jest.mock('expo-location', () => ({
+  Accuracy: { Balanced: 3 },
+  requestForegroundPermissionsAsync: jest.fn(async () => ({ granted: mockGps.granted })),
+  getCurrentPositionAsync: jest.fn(async () => ({ coords: { latitude: mockGps.lat, longitude: mockGps.lng, accuracy: 10 } })),
 }));
 jest.mock('@/features/content/api', () => {
   const c = jest.requireActual('@anvaddya/content');
@@ -25,6 +31,7 @@ beforeEach(async () => {
   clearPlacesMemory();
   await AsyncStorage.clear();
   mockParams = {};
+  mockGps = { granted: false };
   takePicked('about');
 });
 
@@ -79,6 +86,30 @@ describe('U6 place search screen', () => {
     await fireEvent.press(await screen.findByTestId('places-near'));
     expect(takePicked('mandi')).toMatchObject({ stateId: 'MH', districtId: 'mh-nagpur', districtName: 'Nagpur' });
     expect(router.back).toHaveBeenCalled();
+  });
+
+  it('D3 Use my location: GPS → Ballia, villages near you; the point is rounded and not kept on the phone', async () => {
+    mockParams = { purpose: 'about', state: 'UP' };
+    mockGps = { granted: true, lat: 25.761234, lng: 84.149912 };
+    await show();
+    await fireEvent.press(await screen.findByTestId('places-near'));
+    expect(await screen.findByTestId('places-nearby')).toHaveTextContent(/Villages near you/);
+    const call = placesCalls.find((p) => p.startsWith('/nearest'))!;
+    expect(call).toBe('/nearest?lat=25.761&lng=84.15');
+    const keys = await AsyncStorage.getAllKeys();
+    expect(keys.some((k) => k.includes('nearest') || k.includes('25.76'))).toBe(false);
+    const first = screen.getAllByTestId(/^places-nearby-\d/)[0]!;
+    await fireEvent.press(first);
+    expect(takePicked('about')).toMatchObject({ stateId: 'UP', districtLgd: '9101' });
+    expect(screen.getByTestId('places-osm-credit')).toHaveTextContent(/OpenStreetMap/);
+  });
+
+  it('D3 GPS outside our places → falls back to the field district hint, else says so', async () => {
+    mockParams = { purpose: 'mandi', mode: 'district' };
+    mockGps = { granted: true, lat: 19.07, lng: 72.87 };
+    await show();
+    await fireEvent.press(await screen.findByTestId('places-near'));
+    expect(await screen.findByTestId('places-near-miss')).toBeTruthy();
   });
 
   it('offline with nothing saved: says so, and Try again loads once the network is back', async () => {

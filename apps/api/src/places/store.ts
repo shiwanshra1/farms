@@ -1,3 +1,4 @@
+import type { DistrictPolygons, PolygonIndex } from './geo';
 import type { PlaceDistrict, PlaceState, PlaceSubDistrict, PlaceVillage } from '@anvaddya/shared';
 
 /**
@@ -17,6 +18,10 @@ export const PLACES_DISTRICTS_KEY = 'places:v1:districts';
 export const PLACES_PINS_KEY = 'places:v1:pins';
 export const placesStateKey = (stateLgd: string) => `places:v1:state:${stateLgd}`;
 export const placesPartKey = (stateLgd: string, part: number) => `places:v1:vil:${stateLgd}:${part}`;
+/** D3 (OSM, ODbL): district outlines per state, their index, and village coordinates per district. */
+export const PLACES_POLY_INDEX_KEY = 'places:v1:distpoly:index';
+export const placesPolyKey = (stateLgd: string) => `places:v1:distpoly:${stateLgd}`;
+export const placesGeoKey = (districtLgd: string) => `places:v1:geo:${districtLgd}`;
 
 export interface PlacesMeta {
   version: string;
@@ -108,6 +113,16 @@ export class PlacesStore {
     if (part === undefined) return null;
     const text = await cached<string>(this.kv, placesPartKey(stateLgd, part), 'text', this.now());
     return text === null ? null : sliceDistrict(text, districtLgd);
+  }
+
+  polyIndex() {
+    return cached<PolygonIndex>(this.kv, PLACES_POLY_INDEX_KEY, 'json', this.now());
+  }
+  polygons(stateLgd: string) {
+    return cached<DistrictPolygons>(this.kv, placesPolyKey(stateLgd), 'json', this.now());
+  }
+  geo(districtLgd: string) {
+    return cached<string>(this.kv, placesGeoKey(districtLgd), 'text', this.now());
   }
 
   async pin(pin: string): Promise<[string, string] | null> {

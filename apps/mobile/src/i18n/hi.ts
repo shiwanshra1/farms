@@ -330,8 +330,10 @@ export const hi: Messages = {
   places: {
     title: 'अपना गाँव खोजें',
     titleDistrict: 'अपना ज़िला चुनें',
-    useLocation: 'मेरे खेत का ज़िला लें',
-    nearMiss: 'आपके खेत का ज़िला नहीं मिला। नीचे से चुनें।',
+    useLocation: 'मेरी जगह से ढूँढें',
+    nearMiss: 'आपकी जगह नहीं मिली। नीचे से चुनें।',
+    nearbyTitle: 'आपके पास के गाँव',
+    osmCredit: 'गाँवों की जगह: © OpenStreetMap योगदानकर्ता (ODbL)',
     byName: 'नाम से',
     byPin: 'पिन कोड से',
     pinLabel: 'पिन कोड (6 अंक)',
