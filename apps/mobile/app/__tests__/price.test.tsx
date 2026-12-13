@@ -9,7 +9,7 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => ({ commodity: 'wheat', name: 'Wheat', district: '126', market: 'Rasda' }),
 }));
 jest.mock('@/features/mandi/api', () => ({ loadCompare: jest.fn(), loadForecast: jest.fn() }));
-jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' });
+jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction', activityType: undefined });
 
 const months = (n: number) => Array.from({ length: n }, (_, k) => ({ period: `2026-${String(k + 1).padStart(2, '0')}`, price: 2000 + k * 10 }));
 const monthRes: MandiForecastRes = {

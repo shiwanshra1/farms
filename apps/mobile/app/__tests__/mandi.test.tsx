@@ -35,7 +35,7 @@ jest.mock('@/features/mandi/api', () => {
   return { MandiError, farmerDistrict: jest.fn(async () => 'up-ballia'), loadMarkets: jest.fn(), loadLatest: jest.fn(), loadTrend: jest.fn() };
 });
 
-jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' });
+jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction', activityType: undefined });
 
 const wrap = (el: React.ReactElement) => render(<I18nProvider initial="en">{el}</I18nProvider>);
 

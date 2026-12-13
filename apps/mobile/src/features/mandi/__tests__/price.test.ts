@@ -6,8 +6,8 @@ import { hi } from '@/i18n/hi';
 
 const make = (lang: 'en' | 'hi') => {
   const inst = i18n.createInstance();
-  void inst.init({ lng: lang, resources: { en: { translation: en }, hi: { translation: hi } }, interpolation: { escapeValue: false }, initImmediate: false });
-  return (k: string, o?: Record<string, string | number>) => inst.t(k, o);
+  void inst.init({ lng: lang, resources: { en: { translation: en }, hi: { translation: hi } }, interpolation: { escapeValue: false }, initAsync: false });
+  return (k: string, o?: Record<string, string | number>): string => inst.t(k, o ?? {});
 };
 const fc: PriceForecast = {
   method: 'seasonal-naive-trend@1', granularity: 'month', basis: 'district', commodity: 'wheat', districtLgd: '126',
