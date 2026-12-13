@@ -1,10 +1,27 @@
 import { z } from 'zod';
 import { docMeta, e164, i18nText, id, instant, latLng, localDate, rupees } from '../primitives';
 import { role } from '../roles';
-import { threat } from '../content';
+import { threat, waterSource } from '../content';
+import { localUnit } from '../geo';
 import { stateId } from '../geo';
+import { cropHealth, earningsEstimate } from '../projection';
+import { suggestion } from '../suggest';
 
-/** Shared and operational collections, Phase 1 only (TRD §1A, §7.2). */
+/** Shared and operational collections, Phase 1 only (TRD §1A, §7.2), plus 1.1 additions (UX 1.1 §12.1). */
+
+export const NEXT_TASK_KINDS = ['spray', 'fertiliser', 'irrigation', 'weeding', 'other'] as const;
+export const nextTask = z.object({ kind: z.enum(NEXT_TASK_KINDS), dueOn: localDate });
+export type NextTask = z.infer<typeof nextTask>;
+
+export const SKY_STATES = ['sunny', 'cloudy', 'rain', 'storm'] as const;
+export const weatherNow = z.object({
+  tempC: z.number(),
+  windKph: z.number().nonnegative(),
+  humidityPct: z.number().min(0).max(100),
+  rainChancePct: z.number().min(0).max(100),
+  sky: z.enum(SKY_STATES),
+});
+export type WeatherNow = z.infer<typeof weatherNow>;
 
 /** One day of forecast, as stored in weatherCells and home. */
 export const daySummary = z.object({
@@ -46,6 +63,8 @@ export const homeDoc = z.object({
     days: z.array(daySummary).max(10),
     /** Any risk in the next 10 days. */
     risk: z.boolean(),
+    /** 1.1: the cell's current hour, for the Home sky and weather chips. */
+    now: weatherNow.optional(),
   }),
   topAlert: alertRef.optional(),
   crops: z.array(
@@ -56,15 +75,27 @@ export const homeDoc = z.object({
       day: z.number().int(),
       totalDays: z.number().int().positive(),
       stageKey: z.string(),
+      // 1.1 (D1, D6): precomputed so the Home card needs no other read on cold start.
+      plotName: z.string().max(60).optional(),
+      areaAcres: z.number().positive().optional(),
+      variantId: z.string().optional(),
+      sowDate: localDate.optional(),
+      nextTasks: z.array(nextTask).max(3).optional(),
+      health: cropHealth.optional(),
+      earnings: earningsEstimate.optional(),
     }),
   ),
   priceNudge: z
     .object({ cropId: z.string(), mandi: z.string(), priceRsPerQtl: rupees, changePct: z.number() })
     .optional(),
+  /** 1.1 (D6): at most 6; Home shows the top 3. */
+  suggestions: z.array(suggestion).max(6).optional(),
   bundleVersion: z.string(),
   builtAt: instant,
   ...docMeta,
 });
+/** UX 1.1 §12.1: the home doc must stay under this many bytes (as JSON). */
+export const HOME_DOC_MAX_BYTES = 40_000;
 export type HomeDoc = z.infer<typeof homeDoc>;
 
 export const PROVIDERS = ['google', 'whatsapp'] as const;
@@ -177,7 +208,34 @@ export const SERVICE_REQUEST_TYPES = [
   'privacy_erasure',
   'privacy_grievance',
   'other',
+  // 1.1 (U9): land requests, handled offline by the team like the others.
+  'land_sell',
+  'land_buy',
+  'land_lease_in',
+  'land_lease_out',
 ] as const;
+export const LAND_REQUEST_TYPES = ['land_sell', 'land_buy', 'land_lease_in', 'land_lease_out'] as const;
+export const LAND_PURPOSES = ['farming', 'farmhouse', 'other'] as const;
+export const YES_NO_UNSURE = ['yes', 'no', 'not_sure'] as const;
+
+/** UX 1.1 §5.7. Every field optional; `villageIds` are LGD village codes (≤ 3). */
+export const landRequest = z.object({
+  areaAcres: z.number().positive().max(10_000).optional(),
+  areaLocal: z.number().positive().max(100_000).optional(),
+  localUnit: localUnit.optional(),
+  /** For buy / lease in: the range wanted. */
+  areaMinAcres: z.number().positive().max(10_000).optional(),
+  areaMaxAcres: z.number().positive().max(10_000).optional(),
+  priceRs: rupees.nonnegative().max(10_000_000_000).optional(),
+  priceUnit: z.enum(['total', 'per_acre', 'per_acre_year']).optional(),
+  villageIds: z.array(z.string().min(1).max(20)).max(3).optional(),
+  purpose: z.enum(LAND_PURPOSES).optional(),
+  byDate: localDate.optional(),
+  waterSource: waterSource.optional(),
+  roadAccess: z.boolean().optional(),
+  docsReady: z.enum(YES_NO_UNSURE).optional(),
+});
+export type LandRequest = z.infer<typeof landRequest>;
 export const serviceRequestType = z.enum(SERVICE_REQUEST_TYPES);
 export type ServiceRequestType = z.infer<typeof serviceRequestType>;
 
@@ -209,6 +267,8 @@ export const serviceRequest = z.object({
   callPhone: e164,
   /** Scheme ID for scheme_help / insurance_help. */
   refId: z.string().max(128).optional(),
+  /** Land request details (land_* types only). */
+  land: landRequest.optional(),
   status: z.enum(SERVICE_REQUEST_STATUSES),
   emailStatus: z.enum(['pending', 'sent', 'failed']),
   emailAttempts: z.number().int().nonnegative(),
