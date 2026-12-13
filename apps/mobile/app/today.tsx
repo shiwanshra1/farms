@@ -292,6 +292,12 @@ export default function TodayScreen() {
           <Link href="/mandi" asChild>
             <IconWord testID="today-mandi" icon="store" word={t('today.mandi')} />
           </Link>
+          <Link href="/seva" asChild>
+            <IconWord testID="today-seva" icon="hand-heart" word={t('today.seva')} />
+          </Link>
+          <Link href="/requests" asChild>
+            <IconWord testID="today-requests" icon="clipboard-list-outline" word={t('today.myRequests')} />
+          </Link>
           <Link href="/schemes" asChild>
             <IconWord testID="today-schemes" icon="file-document-multiple-outline" word={t('today.schemes')} />
           </Link>
