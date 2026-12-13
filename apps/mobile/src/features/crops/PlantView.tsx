@@ -14,6 +14,7 @@ export function PlantView({
   weather,
   now = new Date(),
   label,
+  noSky = false,
   testID,
 }: {
   progress: number;
@@ -22,10 +23,12 @@ export function PlantView({
   weather?: SkyWeather;
   now?: Date;
   label: string;
+  /** U4: on a card that draws its own `SkyScene`, leave the plant's sky out. */
+  noSky?: boolean;
   testID?: string;
 }) {
   const s = plantScene({ progress, stageArt, now, weather, taskKind });
-  const xml = [layers.sky[s.sky], layers.ground[s.ground], layers.plant[s.plant], s.task ? layers.task[s.task] : null];
+  const xml = [noSky ? null : layers.sky[s.sky], layers.ground[s.ground], layers.plant[s.plant], s.task ? layers.task[s.task] : null];
   return (
     <View
       testID={testID}

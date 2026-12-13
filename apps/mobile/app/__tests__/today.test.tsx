@@ -75,7 +75,7 @@ it('F10 shows greeting, 4-day weather with risk, top alert, tasks, crop card and
   expect(screen.getByTestId(`today-day-${day(3)}`)).toBeTruthy();
   expect(screen.queryByTestId(`today-day-${day(4)}`)).toBeNull();
   expect(screen.getByTestId('today-alert')).toHaveTextContent(/Clear the drains/);
-  expect(screen.getByTestId('today-crop-cp1')).toHaveTextContent(/Day 34 of 120/);
+  expect(screen.getByTestId('home-card-cp1-days')).toHaveTextContent('34 days since sowing · 86 days to harvest');
   expect(screen.getByTestId('today-price')).toHaveTextContent(/Wheat at Ballia: ₹2,600 per quintal/);
   expect(screen.getByTestId('today-price-move')).toHaveTextContent(/Up 4% in a week/);
 
