@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 240" width="200" height="240">
+<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1A2B4A"/><stop offset="100%" stop-color="#365480"/></linearGradient></defs>
+  <rect width="200" height="240" fill="url(#g)"/>
+  <circle cx="28" cy="34" r="2.2" fill="#FFF3C4"/>
+  <circle cx="54" cy="22" r="1.6" fill="#FFF3C4"/>
+  <circle cx="82" cy="42" r="2.0" fill="#FFF3C4"/>
+  <circle cx="116" cy="26" r="1.8" fill="#FFF3C4"/>
+  <circle cx="174" cy="30" r="2.2" fill="#FFF3C4"/>
+  <circle cx="182" cy="66" r="1.5" fill="#FFF3C4"/>
+  <circle cx="38" cy="72" r="1.6" fill="#FFF3C4"/>
+  <circle cx="66" cy="60" r="2.4" fill="#FFF3C4"/>
+  <circle cx="102" cy="74" r="1.5" fill="#FFF3C4"/>
+  <circle cx="144" cy="88" r="1.7" fill="#FFF3C4"/>
+  <circle cx="22" cy="104" r="1.8" fill="#FFF3C4"/>
+  <circle cx="178" cy="108" r="1.6" fill="#FFF3C4"/>
+  <path d="M66 55 Q66 60 71 60 Q66 60 66 65 Q66 60 61 60 Q66 60 66 55Z" fill="#FFF3C4"/>
+  <path d="M174 25.5 Q174 30 178.5 30 Q174 30 174 34.5 Q174 30 169.5 30 Q174 30 174 25.5Z" fill="#FFF3C4"/>
+  <circle cx="152" cy="46" r="23" fill="#FFE89E" fill-opacity="0.16"/>
+  <path d="M157 30 A17 17 0 1 0 157 62 A22 22 0 0 1 157 30Z" fill="#FFE793"/>
+  <line x1="0" y1="210" x2="200" y2="210" stroke="#2D466B" stroke-width="2"/>
+</svg>

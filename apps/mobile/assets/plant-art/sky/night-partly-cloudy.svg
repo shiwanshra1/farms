@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 240" width="200" height="240">
+<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1D2E4D"/><stop offset="100%" stop-color="#3A547A"/></linearGradient></defs>
+  <rect width="200" height="240" fill="url(#g)"/>
+  <circle cx="28" cy="34" r="2.2" fill="#F5EAB8"/>
+  <circle cx="54" cy="22" r="1.6" fill="#F5EAB8"/>
+  <circle cx="82" cy="42" r="2.0" fill="#F5EAB8"/>
+  <circle cx="116" cy="26" r="1.8" fill="#F5EAB8"/>
+  <circle cx="174" cy="30" r="2.2" fill="#F5EAB8"/>
+  <circle cx="182" cy="66" r="1.5" fill="#F5EAB8"/>
+  <circle cx="38" cy="72" r="1.6" fill="#F5EAB8"/>
+  <circle cx="66" cy="60" r="2.4" fill="#F5EAB8"/>
+  <circle cx="102" cy="74" r="1.5" fill="#F5EAB8"/>
+  <circle cx="144" cy="88" r="1.7" fill="#F5EAB8"/>
+  <circle cx="22" cy="104" r="1.8" fill="#F5EAB8"/>
+  <circle cx="178" cy="108" r="1.6" fill="#F5EAB8"/>
+  <path d="M66 55 Q66 60 71 60 Q66 60 66 65 Q66 60 61 60 Q66 60 66 55Z" fill="#F5EAB8"/>
+  <path d="M174 25.5 Q174 30 178.5 30 Q174 30 174 34.5 Q174 30 169.5 30 Q174 30 174 25.5Z" fill="#F5EAB8"/>
+  <circle cx="154" cy="44" r="22" fill="#FFE89E" fill-opacity="0.16"/>
+  <path d="M159 28 A16 16 0 1 0 159 60 A21 21 0 0 1 159 28Z" fill="#FFE793"/>
+  <rect x="27.4" y="61.8" width="53.2" height="20.9" rx="10.4" fill="#3B516E"/>
+  <rect x="27.4" y="58.0" width="53.2" height="20.9" rx="10.4" fill="#4E688A"/>
+  <circle cx="44.5" cy="59.0" r="12.3" fill="#4E688A"/>
+  <circle cx="59.7" cy="55.1" r="15.2" fill="#4E688A"/>
+  <circle cx="71.1" cy="61.8" r="9.5" fill="#4E688A"/>
+  <rect x="108.0" y="70.0" width="56.0" height="22.0" rx="11.0" fill="#354A66"/>
+  <rect x="108.0" y="66.0" width="56.0" height="22.0" rx="11.0" fill="#466080"/>
+  <circle cx="126.0" cy="67.0" r="13.0" fill="#466080"/>
+  <circle cx="142.0" cy="63.0" r="16.0" fill="#466080"/>
+  <circle cx="154.0" cy="70.0" r="10.0" fill="#466080"/>
+  <line x1="0" y1="210" x2="200" y2="210" stroke="#314869" stroke-width="2"/>
+</svg>

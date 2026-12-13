@@ -49,6 +49,9 @@ describe('F19 Crop timeline', () => {
     await wrap(<TimelineScreen />);
     expect(await screen.findByTestId('crop-day')).toHaveTextContent('Day 31 of 130');
     expect(screen.getByTestId('crop-stage')).toHaveTextContent('Stage: Tillering & Vegetative');
+    // The picture: vegetative plant with today's weeding hint.
+    expect(screen.getByTestId('crop-plant-plant-stage-2-vegetative')).toBeTruthy();
+    expect(screen.getByTestId('crop-plant-task-weed')).toBeTruthy();
     expect(screen.getByTestId('crop-plant').props.accessibilityLabel).toMatch(/Wheat plant, 23% through its season/);
     // Weeding is due on day 30 (yesterday) and not done.
     await press('task-wheat-weed-done');

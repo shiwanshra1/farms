@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 240" width="200" height="240">
+<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#172230"/><stop offset="100%" stop-color="#304254"/></linearGradient></defs>
+  <rect width="200" height="240" fill="url(#g)"/>
+  <line x1="32" y1="92" x2="29" y2="104" stroke="#79A3C4" stroke-width="3" stroke-linecap="round"/>
+  <line x1="56" y1="108" x2="53" y2="120" stroke="#79A3C4" stroke-width="3" stroke-linecap="round"/>
+  <line x1="82" y1="96" x2="79" y2="108" stroke="#79A3C4" stroke-width="3" stroke-linecap="round"/>
+  <line x1="112" y1="104" x2="109" y2="116" stroke="#79A3C4" stroke-width="3" stroke-linecap="round"/>
+  <line x1="138" y1="92" x2="135" y2="104" stroke="#79A3C4" stroke-width="3" stroke-linecap="round"/>
+  <line x1="166" y1="108" x2="163" y2="120" stroke="#79A3C4" stroke-width="3" stroke-linecap="round"/>
+  <line x1="44" y1="134" x2="41" y2="146" stroke="#79A3C4" stroke-width="3" stroke-linecap="round"/>
+  <line x1="70" y1="148" x2="67" y2="160" stroke="#79A3C4" stroke-width="3" stroke-linecap="round"/>
+  <line x1="98" y1="136" x2="95" y2="148" stroke="#79A3C4" stroke-width="3" stroke-linecap="round"/>
+  <line x1="126" y1="146" x2="123" y2="158" stroke="#79A3C4" stroke-width="3" stroke-linecap="round"/>
+  <line x1="154" y1="132" x2="151" y2="144" stroke="#79A3C4" stroke-width="3" stroke-linecap="round"/>
+  <line x1="178" y1="150" x2="175" y2="162" stroke="#79A3C4" stroke-width="3" stroke-linecap="round"/>
+  <line x1="28" y1="168" x2="25" y2="180" stroke="#79A3C4" stroke-width="3" stroke-linecap="round"/>
+  <line x1="60" y1="174" x2="57" y2="186" stroke="#79A3C4" stroke-width="3" stroke-linecap="round"/>
+  <line x1="88" y1="166" x2="85" y2="178" stroke="#79A3C4" stroke-width="3" stroke-linecap="round"/>
+  <line x1="118" y1="176" x2="115" y2="188" stroke="#79A3C4" stroke-width="3" stroke-linecap="round"/>
+  <line x1="146" y1="168" x2="143" y2="180" stroke="#79A3C4" stroke-width="3" stroke-linecap="round"/>
+  <line x1="172" y1="178" x2="169" y2="190" stroke="#79A3C4" stroke-width="3" stroke-linecap="round"/>
+  <rect x="21.2" y="44.4" width="61.6" height="24.2" rx="12.1" fill="#31404E"/>
+  <rect x="21.2" y="40.0" width="61.6" height="24.2" rx="12.1" fill="#415263"/>
+  <circle cx="41.0" cy="41.1" r="14.3" fill="#415263"/>
+  <circle cx="58.6" cy="36.7" r="17.6" fill="#415263"/>
+  <circle cx="71.8" cy="44.4" r="11.0" fill="#415263"/>
+  <rect x="111.8" y="48.6" width="64.4" height="25.3" rx="12.6" fill="#2D3B49"/>
+  <rect x="111.8" y="44.0" width="64.4" height="25.3" rx="12.6" fill="#3C4C5C"/>
+  <circle cx="132.5" cy="45.1" r="14.9" fill="#3C4C5C"/>
+  <circle cx="150.9" cy="40.5" r="18.4" fill="#3C4C5C"/>
+  <circle cx="164.7" cy="48.6" r="11.5" fill="#3C4C5C"/>
+  <rect x="63.0" y="59.0" width="70.0" height="27.5" rx="13.8" fill="#273340"/>
+  <rect x="63.0" y="54.0" width="70.0" height="27.5" rx="13.8" fill="#354454"/>
+  <circle cx="85.5" cy="55.2" r="16.2" fill="#354454"/>
+  <circle cx="105.5" cy="50.2" r="20.0" fill="#354454"/>
+  <circle cx="120.5" cy="59.0" r="12.5" fill="#354454"/>
+  <line x1="0" y1="210" x2="200" y2="210" stroke="#283847" stroke-width="2"/>
+</svg>
