@@ -1,4 +1,4 @@
-import { collection, doc, getDoc, getDocs, query, serverTimestamp, setDoc, where } from '@react-native-firebase/firestore';
+import { collection, doc, getDoc, getDocs, getDocsFromCache, query, serverTimestamp, setDoc, where } from '@react-native-firebase/firestore';
 import { path } from '@anvaddya/shared';
 import { firestore } from '@/lib/firebase';
 import { parsePlan, type PlanDoc, type SavedPlan, type TaskDoneLog } from './crop';
@@ -10,8 +10,8 @@ export async function loadPlan(farmerId: string, planId: string): Promise<SavedP
 }
 
 /** Template task ids done for a plan: one query on `logs` (a few dozen docs over a season). */
-export async function doneTaskKeys(farmerId: string, planId: string): Promise<Set<string>> {
-  const snap = await getDocs(query(collection(firestore(), path.logs(farmerId)), where('planId', '==', planId)));
+export async function doneTaskKeys(farmerId: string, planId: string, cacheOnly = false): Promise<Set<string>> {
+  const snap = await (cacheOnly ? getDocsFromCache : getDocs)(query(collection(firestore(), path.logs(farmerId)), where('planId', '==', planId)));
   const keys = new Set<string>();
   for (const d of snap.docs) {
     const v = d.data() as { kind?: unknown; taskKey?: unknown; deletedAt?: unknown };
