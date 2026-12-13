@@ -2,7 +2,7 @@ import { SignJWT, exportJWK, generateKeyPair, type JWK } from 'jose';
 import { beforeAll, describe, expect, it } from 'vitest';
 import * as data from '@anvaddya/content';
 import { AGMARKNET_CURRENT, JWKS_CACHE_KEY, monthMinus } from '@anvaddya/server';
-import type { MandiCompareRes, MandiForecastRes, Role } from '@anvaddya/shared';
+import type { MandiCompareRes, MandiForecastRes, MandiLatestRes, MandiMarketsRes, Role } from '@anvaddya/shared';
 import { FORECAST_CACHE } from '../src/mandi/forecastData';
 import { createApp } from '../src/app';
 import type { Env } from '../src/env';
@@ -306,9 +306,53 @@ describe('GET /v1/mandi/forecast and /v1/mandi/compare (UX 1.1 §9, §5.5)', () 
     ]);
   });
 
-  it('rejects a non-LGD district and needs sign-in', async () => {
+  it('takes a content district id, rejects an unknown district, needs sign-in', async () => {
     const env = await makeEnv();
-    expect((await get(env, '/v1/mandi/forecast?district=up-ballia&commodity=wheat')).status).toBe(400);
+    seedSeries(env, 6);
+    expect(((await (await get(env, '/v1/mandi/forecast?district=up-ballia&commodity=wheat')).json()) as MandiForecastRes).forecast?.districtLgd).toBe('126');
+    expect((await get(env, '/v1/mandi/forecast?district=nowhere&commodity=wheat')).status).toBe(400);
     expect((await createApp().request('/v1/mandi/compare?district=126&commodity=wheat', {}, env)).status).toBe(401);
+  });
+});
+
+describe('GET /v1/mandi/markets and the 1.1 GET /v1/mandi (UX 1.1 §5.4)', () => {
+  const get = async (env: Env, url: string) => createApp().request(url, { headers: { authorization: `Bearer ${await token()}` } }, env);
+  async function seeded() {
+    const env = await makeEnv();
+    raw(env).prepare(`INSERT INTO mandi_markets (market, district_lgd, state_lgd, last_seen) VALUES ('Rasda', '126', '9', ?), ('Ballia', '126', '9', ?), ('Old', '126', '9', ?)`).run(daysAgo(2), daysAgo(1), daysAgo(60));
+    const ins = raw(env).prepare(`INSERT INTO mandi_prices (state, district, market, commodity, variety, date, min, max, modal, district_lgd, state_lgd) VALUES ('Uttar Pradesh', 'Ballia', ?, ?, ?, ?, ?, ?, ?, '126', '9')`);
+    ins.run('Ballia', 'Wheat', 'Dara', daysAgo(1), 2400, 2600, 2500);
+    ins.run('Ballia', 'Wheat', 'Lokwan', daysAgo(1), 2500, 2700, 2600);
+    ins.run('Ballia', 'Wheat', 'Dara', daysAgo(16), 2200, 2400, 2300);
+    ins.run('Ballia', 'Onion', 'Red', daysAgo(3), null, null, 1500);
+    ins.run('Ballia', 'Garlic', 'Desi', daysAgo(40), 5000, 6000, 5500);
+    ins.run('Rasda', 'Wheat', 'Dara', daysAgo(2), 2300, 2500, 2400);
+    return env;
+  }
+
+  it('markets: reported in the last 30 days, latest first', async () => {
+    const body = (await (await get(await seeded(), '/v1/mandi/markets?district=126')).json()) as MandiMarketsRes;
+    expect(body.markets).toEqual([
+      { market: 'Ballia', lastSeen: daysAgo(1) },
+      { market: 'Rasda', lastSeen: daysAgo(2) },
+    ]);
+  });
+
+  it('all commodities at a mandi with the 14-day change; defaults to the latest mandi; drops stale ones', async () => {
+    const env = await seeded();
+    const body = (await (await get(env, '/v1/mandi?district=126')).json()) as MandiLatestRes;
+    expect(body.market).toBe('Ballia');
+    expect(body.prices).toEqual([
+      { market: 'Ballia', commodity: 'Wheat', commodityId: 'wheat', date: daysAgo(1), min: 2400, max: 2700, modal: 2550, change14dPct: 10.9 },
+      { market: 'Ballia', commodity: 'Onion', commodityId: 'onion', date: daysAgo(3), min: 1500, max: 1500, modal: 1500 },
+    ]);
+    const rasda = (await (await get(env, '/v1/mandi?district=126&market=Rasda')).json()) as MandiLatestRes;
+    expect(rasda.prices.map((p) => [p.commodity, p.modal])).toEqual([['Wheat', 2400]]);
+  });
+
+  it('forecast and compare accept an Agmarknet name that is not one of our crops', async () => {
+    const env = await seeded();
+    const res = await get(env, `/v1/mandi/compare?district=126&commodity=${encodeURIComponent('Onion')}`);
+    expect(((await res.json()) as MandiCompareRes).district.map((p) => p.modal)).toEqual([1500]);
   });
 });
