@@ -2,11 +2,14 @@ import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { groupIndian, type CropProjection } from '@anvaddya/shared';
+import { COST_ITEMS, groupIndian, type CostItem, type CropProjection } from '@anvaddya/shared';
 import { useT } from '@/i18n/context';
-import { AppText, Badge, BigButton, Card, EmptyState, Skeleton, StatTile } from '@/components';
+import { AppText, Badge, BigButton, Card, EmptyState, Skeleton, StatTile, TextField } from '@/components';
+import { useSession } from '@/features/auth/session';
+import { currentFarmerId } from '@/features/auth/api';
+import { saveCosts } from '@/features/crops/api';
 import { monthOf } from '@/features/mandi/price';
-import { loadProjection, ProjectionError } from '@/features/projection/api';
+import { forgetProjection, loadProjection, ProjectionError } from '@/features/projection/api';
 
 type Load = { kind: 'loading' } | { kind: 'ok'; p: CropProjection } | { kind: 'error'; noPrice: boolean };
 
@@ -30,6 +33,38 @@ export default function ProjectionScreen() {
     );
   }, [planId]);
   useEffect(load, [load]);
+
+  // U9 "My actual costs": prefilled with the farmer's own items; Save = 1 write, then a fresh projection.
+  const session = useSession();
+  const user = session.status === 'signedIn' ? session.user : null;
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState<Partial<Record<CostItem, string>>>({});
+  const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'failed'>('idle');
+  const startEdit = (p: CropProjection) => {
+    setDraft(Object.fromEntries(p.investment.items.filter((i) => i.source === 'farmer').map((i) => [i.item, String(i.rs)])));
+    setSaveState('idle');
+    setEditing(true);
+  };
+  const save = async () => {
+    if (!user) return;
+    setSaveState('saving');
+    try {
+      const fid = await currentFarmerId(user);
+      if (!fid) throw new Error('no farmer');
+      const costs: Partial<Record<CostItem, number>> = {};
+      for (const item of COST_ITEMS) {
+        const n = Number((draft[item] ?? '').replace(/[,\s]/g, ''));
+        if ((draft[item] ?? '').trim() && Number.isFinite(n) && n >= 0) costs[item] = Math.round(n);
+      }
+      await saveCosts(fid, planId, costs);
+      await forgetProjection(planId);
+      setEditing(false);
+      setSaveState('saved');
+      load();
+    } catch {
+      setSaveState('failed');
+    }
+  };
 
   const range = (r: { low: number; high: number }) => `${rs(r.low)} – ${rs(r.high)}`;
   const tile = (label: string, value: string, testID: string) => (
@@ -100,7 +135,37 @@ export default function ProjectionScreen() {
                       <AppText weight="bold">{rs(i.rs)}</AppText>
                     </View>
                   ))}
+                  {editing ? null : <BigButton testID="projection-edit-costs" label={t('projection.editCosts')} icon="pencil" variant="secondary" onPress={() => startEdit(p)} />}
+                  {saveState === 'saved' ? (
+                    <AppText testID="projection-costs-saved" tone="success">
+                      {t('projection.costsSaved')}
+                    </AppText>
+                  ) : null}
                 </Card>
+
+                {editing ? (
+                  <Card testID="projection-my-costs" title={t('projection.myCosts')} speak={`${t('projection.myCosts')}. ${t('projection.myCostsHint')}`}>
+                    <AppText tone="muted">{t('projection.myCostsHint')}</AppText>
+                    {COST_ITEMS.map((item) => (
+                      <TextField
+                        key={item}
+                        testID={`projection-my-cost-${item}`}
+                        label={t(`projection.costItem.${item}`)}
+                        value={draft[item] ?? ''}
+                        onChangeText={(v) => setDraft((d) => ({ ...d, [item]: v }))}
+                        keyboardType="number-pad"
+                        maxLength={9}
+                      />
+                    ))}
+                    {saveState === 'failed' ? (
+                      <AppText testID="projection-costs-failed" tone="danger">
+                        {t('projection.costsFailed')}
+                      </AppText>
+                    ) : null}
+                    <BigButton testID="projection-save-costs" label={t('projection.saveCosts')} icon="content-save" loading={saveState === 'saving'} onPress={() => void save()} />
+                    <BigButton testID="projection-cancel-costs" label={t('projection.cancelCosts')} icon="close" variant="secondary" onPress={() => setEditing(false)} />
+                  </Card>
+                ) : null}
               </>
             );
           })()

@@ -50,6 +50,38 @@ service cloud.firestore {
     function optString(key, max) {
       return !(key in incoming()) || (incoming()[key] is string && incoming()[key].size() <= max);
     }
+    function optNum(m, key, lo, hi) {
+      return !(key in m) || (m[key] is number && m[key] >= lo && m[key] <= hi);
+    }
+    // UX 1.1 §5.7: land request details (all optional), only on land_* requests.
+    function validLand(r) {
+      return !('land' in r) || (
+        r.type in ['land_sell', 'land_buy', 'land_lease_in', 'land_lease_out']
+        && r.land is map
+        && r.land.keys().hasOnly(['areaAcres', 'areaLocal', 'localUnit', 'areaMinAcres', 'areaMaxAcres',
+          'priceRs', 'priceUnit', 'villageIds', 'purpose', 'byDate', 'waterSource', 'roadAccess', 'docsReady'])
+        && optNum(r.land, 'areaAcres', 0, 10000) && optNum(r.land, 'areaLocal', 0, 100000)
+        && optNum(r.land, 'areaMinAcres', 0, 10000) && optNum(r.land, 'areaMaxAcres', 0, 10000)
+        && optNum(r.land, 'priceRs', 0, 10000000000)
+        && (!('localUnit' in r.land) || r.land.localUnit is string)
+        && (!('priceUnit' in r.land) || r.land.priceUnit in ['total', 'per_acre', 'per_acre_year'])
+        && (!('villageIds' in r.land) || (r.land.villageIds is list && r.land.villageIds.size() <= 3))
+        && (!('purpose' in r.land) || r.land.purpose in ['farming', 'farmhouse', 'other'])
+        && (!('byDate' in r.land) || isLocalDate(r.land.byDate))
+        && (!('waterSource' in r.land) || r.land.waterSource in ['canal', 'tubewell', 'borewell', 'pond', 'rainfed'])
+        && (!('roadAccess' in r.land) || r.land.roadAccess is bool)
+        && (!('docsReady' in r.land) || r.land.docsReady in ['yes', 'no', 'not_sure']));
+    }
+    // UX 1.1 (U9): the farmer's own costs for a crop, per item, whole rupees.
+    function validCosts(p) {
+      return !('costs' in p) || (
+        p.costs is map
+        && p.costs.keys().hasOnly(['seed', 'fertiliser', 'plant_protection', 'labour', 'irrigation', 'machinery', 'other'])
+        && optNum(p.costs, 'seed', 0, 100000000) && optNum(p.costs, 'fertiliser', 0, 100000000)
+        && optNum(p.costs, 'plant_protection', 0, 100000000) && optNum(p.costs, 'labour', 0, 100000000)
+        && optNum(p.costs, 'irrigation', 0, 100000000) && optNum(p.costs, 'machinery', 0, 100000000)
+        && optNum(p.costs, 'other', 0, 100000000));
+    }
 
     // ================= farmers/{fid} and its subcollections =================
     match /farmers/{fid} {
@@ -108,7 +140,8 @@ service cloud.firestore {
         allow read: if canUseFarm();
         allow create, update: if canUseFarm() && hasMeta()
           && incoming().status in ['active', 'harvested', 'abandoned']
-          && isLocalDate(incoming().sowDate);
+          && isLocalDate(incoming().sowDate)
+          && validCosts(incoming());
         allow delete: if false;
       }
 
@@ -248,12 +281,14 @@ service cloud.firestore {
       allow create: if isFarmer(incoming().farmerId) && hasMeta()
         && incoming().keys().hasOnly(['farmerId', 'zoneId', 'type', 'location', 'plotId',
           'districtId', 'stateId', 'date', 'flexible', 'quantity', 'details', 'callPhone',
-          'refId', 'status', 'emailStatus', 'emailAttempts', 'createdAt', 'updatedAt',
+          'refId', 'land', 'status', 'emailStatus', 'emailAttempts', 'createdAt', 'updatedAt',
           'schemaVersion'])
         && incoming().get('zoneId', null) == farmerZone(incoming().farmerId)
         && incoming().type in ['labour', 'equipment', 'drone', 'integrated_farm', 'hydroponics',
           'drip', 'farmhouse', 'expert_visit', 'scheme_help', 'insurance_help', 'contact',
-          'privacy_access', 'privacy_erasure', 'privacy_grievance', 'other']
+          'privacy_access', 'privacy_erasure', 'privacy_grievance', 'other',
+          'land_sell', 'land_buy', 'land_lease_in', 'land_lease_out']
+        && validLand(incoming())
         && incoming().location.lat is number && incoming().location.lng is number
         && incoming().location.accuracyM is number
         && incoming().flexible is bool

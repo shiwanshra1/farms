@@ -2,7 +2,9 @@ import { render, screen } from '@testing-library/react-native';
 import { cropProjection as schema, type CropProjection } from '@anvaddya/shared';
 import ProjectionScreen from '../projection/[planId]';
 import { I18nProvider } from '@/i18n/context';
-import { loadProjection, ProjectionError } from '@/features/projection/api';
+import { forgetProjection, loadProjection, ProjectionError } from '@/features/projection/api';
+import { saveCosts } from '@/features/crops/api';
+import { fireEvent } from '@testing-library/react-native';
 
 jest.mock('expo-router', () => ({ useLocalSearchParams: () => ({ planId: 'cp1', crop: 'Wheat' }) }));
 
@@ -26,8 +28,14 @@ const API: CropProjection = schema.parse({
 
 jest.mock('@/features/projection/api', () => {
   const actual = jest.requireActual('@/features/projection/api');
-  return { ...actual, loadProjection: jest.fn() };
+  return { ...actual, loadProjection: jest.fn(), forgetProjection: jest.fn(async () => undefined) };
 });
+jest.mock('@/features/auth/session', () => {
+  const user = { uid: 'u1' };
+  return { useSession: () => ({ status: 'signedIn', user }) };
+});
+jest.mock('@/features/auth/api', () => ({ currentFarmerId: jest.fn(async () => 'f1') }));
+jest.mock('@/features/crops/api', () => ({ saveCosts: jest.fn(async () => undefined) }));
 const wrap = (lang: 'en' | 'hi' = 'en') => render(<I18nProvider initial={lang}>{<ProjectionScreen />}</I18nProvider>);
 
 it('H03 shows the API numbers as ranges, with the estimate chip, MSP, best time to sell and cost sources', async () => {
@@ -70,4 +78,21 @@ it('H03 says when there is no price data', async () => {
   (loadProjection as jest.Mock).mockRejectedValue(new ProjectionError('noPrice'));
   await wrap();
   expect(await screen.findByTestId('projection-no-price')).toBeTruthy();
+});
+
+it('U9 My actual costs: prefilled with my items, Save = one write, then the projection reloads with them', async () => {
+  const mine = { ...API, investment: { totalRs: 31000, items: [{ item: 'seed' as const, rs: 8000, source: 'farmer' as const }, ...API.investment.items.slice(1)] } };
+  (loadProjection as jest.Mock).mockResolvedValueOnce(API).mockResolvedValueOnce(mine);
+  await wrap();
+  await fireEvent.press(await screen.findByTestId('projection-edit-costs'));
+  expect(screen.getByTestId('projection-my-cost-seed')).toHaveDisplayValue('5000');
+  expect(screen.getByTestId('projection-my-cost-labour')).toHaveDisplayValue('');
+  await fireEvent.changeText(screen.getByTestId('projection-my-cost-seed'), '8,000');
+  await fireEvent.changeText(screen.getByTestId('projection-my-cost-machinery'), '3000');
+  await fireEvent.press(screen.getByTestId('projection-save-costs'));
+  expect(await screen.findByTestId('projection-costs-saved')).toBeTruthy();
+  expect(saveCosts).toHaveBeenCalledTimes(1);
+  expect(saveCosts).toHaveBeenCalledWith('f1', 'cp1', { seed: 8000, machinery: 3000 });
+  expect(forgetProjection).toHaveBeenCalledWith('cp1');
+  expect(await screen.findByTestId('projection-investment')).toHaveTextContent(/₹31,000/);
 });

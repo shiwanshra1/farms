@@ -1,4 +1,4 @@
-import { buildRequest, nextDays, quantityKind, toE164, type RequestForm } from '../requests';
+import { buildLand, buildRequest, emptyLand, nextDays, quantityKind, toE164, type RequestForm } from '../requests';
 
 const base: RequestForm = {
   type: 'labour',
@@ -49,5 +49,14 @@ describe('requests', () => {
   it('picks the how-much fields and the day chips', () => {
     expect([quantityKind('labour'), quantityKind('drone'), quantityKind('scheme_help')]).toEqual(['labour', 'acres', 'none']);
     expect(nextDays('2026-12-30', 3)).toEqual(['2026-12-30', '2026-12-31', '2027-01-01']);
+  });
+});
+
+describe('U9 buildLand', () => {
+  it('keeps only filled fields, per side', () => {
+    expect(buildLand('land_sell', emptyLand())).toBeUndefined();
+    expect(buildLand('land_sell', { ...emptyLand(), area: '3', areaMin: '9', purpose: 'farming' })).toEqual({ areaAcres: 3 });
+    expect(buildLand('land_buy', { ...emptyLand(), area: '3', areaMax: '6', price: '900000.4', roadAccess: true })).toEqual({ areaMaxAcres: 6, priceRs: 900000, priceUnit: 'total' });
+    expect(buildLand('land_lease_out', { ...emptyLand(), price: '25000', roadAccess: false })).toEqual({ priceRs: 25000, priceUnit: 'per_acre_year', roadAccess: false });
   });
 });

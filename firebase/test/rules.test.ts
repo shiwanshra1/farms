@@ -535,8 +535,44 @@ describe('serviceRequests: create validation', () => {
       d().doc('serviceRequests/sr9').set(srDoc({ details: 'x'.repeat(500), date: '2026-12-20' })),
     );
   });
+  it.each(['land_sell', 'land_buy', 'land_lease_in', 'land_lease_out'])('U9 accepts a %s request with land details', async (type) => {
+    await assertSucceeds(
+      d().doc(`serviceRequests/l-${type}`).set(
+        srDoc({
+          type,
+          land: { areaAcres: 2.5, areaMinAcres: 1, areaMaxAcres: 5, priceRs: 1500000, priceUnit: 'total', purpose: 'farming', waterSource: 'tubewell', roadAccess: true, docsReady: 'not_sure', byDate: '2027-03-01', villageIds: ['123456'] },
+        }),
+      ),
+    );
+  });
+  it.each([
+    ['land on a non-land type', { type: 'labour', land: { areaAcres: 2 } }],
+    ['an unknown land field', { type: 'land_sell', land: { owner: 'x' } }],
+    ['a negative price', { type: 'land_sell', land: { priceRs: -1 } }],
+    ['four villages', { type: 'land_buy', land: { villageIds: ['1', '2', '3', '4'] } }],
+    ['a bad purpose', { type: 'land_buy', land: { purpose: 'mining' } }],
+    ['a bad docsReady', { type: 'land_sell', land: { docsReady: 'maybe' } }],
+  ])('U9 rejects %s', async (_label, patch) => {
+    await assertFails(d().doc('serviceRequests/l9').set(srDoc(patch)));
+  });
   it('staff can change status only', async () => {
     await assertFails(db('agent').doc('serviceRequests/sr1').update({ emailStatus: 'sent' }));
     await assertFails(db('farmer').doc('serviceRequests/sr1').update({ status: 'closed' }));
+  });
+});
+
+describe('cropPlans: my actual costs (U9)', () => {
+  it('the farmer saves costs per item in one update', async () => {
+    await assertSucceeds(db('farmer').doc('farmers/f1/cropPlans/c1').update({ costs: { seed: 5000, labour: 12000 }, updatedAt: AT }));
+  });
+  it.each([
+    ['an unknown item', { tractor: 100 }],
+    ['a negative amount', { seed: -5 }],
+    ['text', { seed: '5000' }],
+  ])('rejects %s', async (_label, costs) => {
+    await assertFails(db('farmer').doc('farmers/f1/cropPlans/c1').update({ costs, updatedAt: AT }));
+  });
+  it('another farmer cannot set them', async () => {
+    await assertFails(db('otherFarmer').doc('farmers/f1/cropPlans/c1').update({ costs: { seed: 1 }, updatedAt: AT }));
   });
 });

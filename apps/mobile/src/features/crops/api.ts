@@ -1,5 +1,5 @@
-import { collection, doc, getDoc, getDocs, getDocsFromCache, query, serverTimestamp, setDoc, where } from '@react-native-firebase/firestore';
-import { path } from '@anvaddya/shared';
+import { collection, deleteField, doc, getDoc, getDocs, getDocsFromCache, query, serverTimestamp, setDoc, updateDoc, where } from '@react-native-firebase/firestore';
+import { path, type CostItem } from '@anvaddya/shared';
 import { firestore } from '@/lib/firebase';
 import { parsePlan, type PlanDoc, type SavedPlan, type TaskDoneLog } from './crop';
 
@@ -34,3 +34,8 @@ export function saveRunningCrop(farmerId: string, plan: PlanDoc): { id: string; 
   return { id: ref.id, written: setDoc(ref, { ...plan, ...stamps() }) };
 }
 
+/** U9 "My actual costs": one write. Empty = back to typical costs (the field is removed). */
+export async function saveCosts(farmerId: string, planId: string, costs: Partial<Record<CostItem, number>>): Promise<void> {
+  const ref = doc(firestore(), path.cropPlan(farmerId, planId));
+  await updateDoc(ref, { costs: Object.keys(costs).length ? costs : deleteField(), updatedAt: serverTimestamp() });
+}

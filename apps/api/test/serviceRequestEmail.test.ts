@@ -47,6 +47,16 @@ describe('service request email (PRD §6.4A)', () => {
     expect(m.text).toContain('Plot: —');
   });
 
+  it('U9: land requests carry their details', () => {
+    const m = serviceRequestEmail({
+      ...base,
+      req: { ...base.req, type: 'land_lease_out', quantity: undefined, land: { areaAcres: 3, priceRs: 25000, priceUnit: 'per_acre_year', waterSource: 'tubewell', roadAccess: true, docsReady: 'not_sure', villageIds: ['211', '212'] } },
+    });
+    expect(m.subject).toContain('Land: give on lease');
+    expect(m.text).toContain('Land: 3 acres · ₹25,000 per acre per year · water: tubewell · road access: yes · papers ready: not sure');
+    expect(m.text).toContain('Villages (LGD): 211, 212');
+  });
+
   it('has every key in en and hi', () => {
     const keys = (o: object): string[] => Object.entries(o).flatMap(([k, v]) => (typeof v === 'object' ? keys(v).map((s) => `${k}.${s}`) : [k]));
     expect(keys(emailText('hi')).sort()).toEqual(keys(emailText('en')).sort());

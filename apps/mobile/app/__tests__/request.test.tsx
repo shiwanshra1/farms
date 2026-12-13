@@ -69,6 +69,51 @@ it('F25 from F34 shows the scheme, can use a field, and blocks the 6th request w
   expect((sendRequest as jest.Mock).mock.calls[0][2]).toMatchObject({ type: 'scheme_help', refId: 'pm-kisan', plotId: 'p1' });
 });
 
+it('U9 Seva shows four sections of cards with a line each; land cards open the form with their type', async () => {
+  await wrap(<SevaScreen />);
+  for (const sec of ['help', 'build', 'land', 'paperwork']) expect(screen.getByTestId(`seva-section-${sec}`)).toBeTruthy();
+  expect(screen.getByTestId('seva-section-land')).toHaveTextContent(/Sell land.*Buy land.*Give land on lease.*Take land on lease/);
+  expect(screen.getByTestId('seva-land_sell')).toHaveTextContent(/We find a buyer for your land.*Explore/);
+  await fireEvent.press(screen.getByTestId('seva-land_lease_in'));
+  expect(router.push).toHaveBeenCalledWith({ pathname: '/request', params: { type: 'land_lease_in' } });
+});
+
+it('U9 sell land: land fields, privacy note, no day chips; sends one request with the land map', async () => {
+  mockParams = { type: 'land_sell' };
+  (sendRequest as jest.Mock).mockResolvedValue({ id: 'r2', email: 'sent' });
+  await wrap(<RequestScreen />);
+  expect(await screen.findByTestId('request-land-note')).toHaveTextContent(/We do not publish your land or number/);
+  expect(screen.queryByTestId('request-flexible')).toBeNull();
+  expect(screen.queryByTestId('request-type-labour')).toBeNull();
+  await fireEvent.press(await screen.findByTestId('request-where-p1'));
+  await fireEvent.changeText(screen.getByTestId('land-area'), '2.5');
+  await fireEvent.changeText(screen.getByTestId('land-price'), '1500000');
+  await fireEvent.press(screen.getByTestId('land-water-tubewell'));
+  await fireEvent.press(screen.getByTestId('land-road-yes'));
+  await fireEvent.press(screen.getByTestId('land-docs-not_sure'));
+  await fireEvent.press(screen.getByTestId('request-send'));
+  expect(await screen.findByTestId('request-sent')).toBeTruthy();
+  expect((sendRequest as jest.Mock).mock.calls[0][2]).toMatchObject({
+    type: 'land_sell',
+    plotId: 'p1',
+    land: { areaAcres: 2.5, priceRs: 1500000, priceUnit: 'total', waterSource: 'tubewell', roadAccess: true, docsReady: 'not_sure' },
+  });
+});
+
+it('U9 lease in: wanted range, rent per acre per year and purpose', async () => {
+  mockParams = { type: 'land_lease_in' };
+  (sendRequest as jest.Mock).mockResolvedValue({ id: 'r3', email: 'sent' });
+  await wrap(<RequestScreen />);
+  expect(await screen.findByText(/Location found/)).toBeTruthy();
+  await fireEvent.changeText(screen.getByTestId('land-area-min'), '1');
+  await fireEvent.changeText(screen.getByTestId('land-area-max'), '4');
+  await fireEvent.changeText(screen.getByTestId('land-price'), '20000');
+  await fireEvent.press(screen.getByTestId('land-purpose-farming'));
+  await fireEvent.press(screen.getByTestId('request-send'));
+  expect(await screen.findByTestId('request-sent')).toBeTruthy();
+  expect((sendRequest as jest.Mock).mock.calls[0][2].land).toEqual({ areaMinAcres: 1, areaMaxAcres: 4, priceRs: 20000, priceUnit: 'per_acre_year', purpose: 'farming' });
+});
+
 it('F36 My requests lists status', async () => {
   (loadMyRequests as jest.Mock).mockResolvedValue([{ id: 'r1', type: 'drone', status: 'in_progress', createdAt: new Date('2026-12-12T10:00:00Z') }]);
   await wrap(<MyRequestsScreen />);
