@@ -22,14 +22,14 @@ describe('content bundle on the phone', () => {
   it('downloads, validates and caches the bundle', async () => {
     const f = jest.fn(async () => reply(200, bundle));
     await expect(loadContent(f)).resolves.toMatchObject({ from: 'network', bundle: { version: 'v1' } });
-    expect(f).toHaveBeenCalledWith(expect.stringMatching(/\/v1\/content\/bundle$/), { headers: {} });
+    expect(f).toHaveBeenCalledWith(expect.stringMatching(/\/v1\/content\/bundle$/), expect.objectContaining({ headers: {} }));
   });
 
   it('sends the cached version and uses the cache on 304', async () => {
     await loadContent(async () => reply(200, bundle));
     const f = jest.fn(async () => reply(304));
     await expect(loadContent(f)).resolves.toMatchObject({ from: 'cache', bundle: { version: 'v1' } });
-    expect(f).toHaveBeenCalledWith(expect.any(String), { headers: { 'if-none-match': '"v1"' } });
+    expect(f).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ headers: { 'if-none-match': '"v1"' } }));
   });
 
   it('works offline from the cache, and fails without one', async () => {

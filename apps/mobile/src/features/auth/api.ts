@@ -13,6 +13,7 @@ import { addDoc, collection, doc, getDoc, getDocs, limit, orderBy, query, server
 import { bootstrapRes, consentRecord, needsConsent, path, type BootstrapRes, type LanguageCode } from '@anvaddya/shared';
 import { auth, firestore, usingEmulators } from '@/lib/firebase';
 import { consentDoc, NOTICE_VERSION, type PendingConsent } from '@/features/onboarding/consent';
+import { settle } from '@/lib/offline';
 
 const API = process.env.EXPO_PUBLIC_API_BASE_URL ?? 'http://10.0.2.2:8787';
 const WEB_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID ?? '';
@@ -67,14 +68,14 @@ export async function bootstrap(user: User, language: LanguageCode): Promise<Boo
   return out;
 }
 
-/** Writes the consent record (1 write). Rules allow it once the farmerId claim is on the token. */
+/** Writes the consent record (1 write; queued offline). Rules allow it once the farmerId claim is on the token. */
 export async function writeConsent(farmerId: string, pending: PendingConsent): Promise<void> {
   const doc = consentDoc(pending, new Date());
-  await addDoc(collection(firestore(), path.consents(farmerId)), {
+  await settle(addDoc(collection(firestore(), path.consents(farmerId)), {
     ...doc,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
-  });
+  }));
 }
 
 /** Has this farmer agreed to the current notice? 1 read (newest consent only). */
