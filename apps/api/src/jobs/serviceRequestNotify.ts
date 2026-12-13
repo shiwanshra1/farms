@@ -27,6 +27,7 @@ const fields = serviceRequest.pick({
   details: true,
   callPhone: true,
   refId: true,
+  land: true,
   emailStatus: true,
   emailAttempts: true,
 });

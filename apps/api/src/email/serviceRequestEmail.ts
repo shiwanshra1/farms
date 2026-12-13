@@ -4,7 +4,7 @@ import { emailText, fill } from '../i18n/email';
 
 export interface RequestEmailInput {
   id: string;
-  req: Pick<ServiceRequest, 'farmerId' | 'type' | 'location' | 'plotId' | 'date' | 'flexible' | 'quantity' | 'details' | 'callPhone' | 'refId'>;
+  req: Pick<ServiceRequest, 'farmerId' | 'type' | 'location' | 'plotId' | 'date' | 'flexible' | 'quantity' | 'details' | 'callPhone' | 'refId' | 'land'>;
   farmer: { name?: string; phone?: string; language?: string } | null;
   plot: { name?: string; areaAcres?: number } | null;
   /** Display names, e.g. "Ballia, Uttar Pradesh". */
@@ -33,6 +33,23 @@ export function serviceRequestEmail(i: RequestEmailInput): EmailMessage {
   const plot = i.plot ? [i.plot.name, i.plot.areaAcres ? fill(t.plotArea, { area: Math.round(i.plot.areaAcres * 100) / 100 }) : ''].filter(Boolean).join(' · ') : '';
   const date = [req.date ?? '', req.flexible ? t.flexible : ''].filter(Boolean).join(' · ');
 
+  const l = req.land;
+  const inr = (n: number) => n.toLocaleString('en-IN');
+  const landLine = l
+    ? [
+        l.areaAcres ? fill(t.landArea, { n: l.areaAcres }) : '',
+        l.areaMinAcres || l.areaMaxAcres ? fill(t.landAreaRange, { min: l.areaMinAcres ?? '?', max: l.areaMaxAcres ?? '?' }) : '',
+        l.priceRs !== undefined ? `${fill(t.landPrice, { n: inr(l.priceRs) })}${l.priceUnit ? ` ${t.priceUnit[l.priceUnit]}` : ''}` : '',
+        l.purpose ? fill(t.landPurpose, { v: l.purpose }) : '',
+        l.byDate ? fill(t.landBy, { v: l.byDate }) : '',
+        l.waterSource ? fill(t.landWater, { v: l.waterSource }) : '',
+        l.roadAccess !== undefined ? fill(t.landRoad, { v: l.roadAccess ? 'yes' : 'no' }) : '',
+        l.docsReady ? fill(t.landDocs, { v: l.docsReady.replace('_', ' ') }) : '',
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    : '';
+
   // [label, text, link?]
   const rows: [string, string, string?][] = [
     [t.requestId, i.id],
@@ -47,6 +64,8 @@ export function serviceRequestEmail(i: RequestEmailInput): EmailMessage {
     [t.date, date || t.none],
     [t.quantity, quantity.join(', ') || t.none],
     ...(req.refId ? [[t.ref, req.refId] as [string, string]] : []),
+    ...(landLine ? [[t.land, landLine] as [string, string]] : []),
+    ...(req.land?.villageIds?.length ? [[t.landVillages, req.land.villageIds.join(', ')] as [string, string]] : []),
     [t.details, req.details?.trim() || t.none],
   ];
 

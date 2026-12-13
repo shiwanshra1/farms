@@ -39,3 +39,8 @@ export async function loadProjection(planId: string, now: number = Date.now()): 
     throw e instanceof ProjectionError ? e : new ProjectionError('failed');
   }
 }
+
+/** After the farmer edits costs the cached projection is out of date. */
+export async function forgetProjection(planId: string): Promise<void> {
+  await AsyncStorage.removeItem(key(planId)).catch(() => undefined);
+}

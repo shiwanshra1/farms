@@ -12,13 +12,15 @@ export interface IconTileProps {
   /** Optional line under the label (Seva cards). */
   description?: string;
   onPress?: () => void;
+  /** Card only: a link-style line at the bottom, e.g. "Explore →". */
+  cta?: string;
   /** `row` for lists (profile, menu), `card` for grids (Seva). */
   layout?: 'row' | 'card';
   testID?: string;
 }
 
 /** 56 dp pale icon tile + word (UX 1.1 §3.3), as a list row or a grid card. */
-export function IconTile({ icon, label, value, description, onPress, layout = 'row', testID }: IconTileProps) {
+export function IconTile({ icon, label, value, description, cta, onPress, layout = 'row', testID }: IconTileProps) {
   const tile = (
     <View className="items-center justify-center rounded-tile bg-primary-soft" style={{ width: 56, height: 56 }}>
       <Icon name={icon} size={28} color={color.primary} />
@@ -33,6 +35,11 @@ export function IconTile({ icon, label, value, description, onPress, layout = 'r
         {description ? (
           <AppText variant="caption" tone="muted">
             {description}
+          </AppText>
+        ) : null}
+        {cta ? (
+          <AppText weight="bold" tone="primary">
+            {cta}
           </AppText>
         ) : null}
       </Pressable>
