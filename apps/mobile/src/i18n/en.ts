@@ -342,6 +342,8 @@ export const en = {
     villageHint: 'Type in Hindi or English',
     noMatch: 'No match. Check the spelling or try the PIN code.',
     source: 'Source: Local Government Directory, MoPR',
+    offline: 'No internet, and this list is not saved on the phone yet. Connect once and try again.',
+    retry: 'Try again',
     choose: 'Find my village',
     change: 'Change',
     chooseDistrict: 'Change district',
