@@ -59,7 +59,7 @@ This is a lot for one agent by Tuesday. If time runs short, cut from the bottom 
 
 ## 1.1 — UX revamp and data pack (approved 13 Dec)
 
-Spec and acceptance criteria: `docs/UX_REVAMP_1_1.md` §15. Every U step ends with emulator screenshots (hi + en) shown to the founder **before** it is merged.
+Spec and acceptance criteria: `docs/UX_REVAMP_1_1.md` §15. Fast path §18 applies (13 Dec). Every U step ends with emulator screenshots (hi + en) shown to the founder **before** it is merged.
 
 ### app — Claude Code — `track/app`
 
@@ -70,21 +70,21 @@ Spec and acceptance criteria: `docs/UX_REVAMP_1_1.md` §15. Every U step ends wi
 | 3 | S3 Shared models 1.1 (`packages/shared`, pre-approved) |  |
 | 4 | U2 App design system 1.1 (pastel) | mock the §3.2 colours in `apps/mobile` until C9 merges |
 | 5 | U3 Tabs, bottom bar, hamburger, bell | needs S3 |
-| 6 | U4 Home crop carousel |  |
-| 7 | D1 Home doc 1.1 (homeBuilder) |  |
-| 8 | D2 Places build script + KV + routes | needs S3 |
-| 9 | U5 Crop detail redesign |  |
-| 10 | D3 GPS → village (OSM) |  |
-| 11 | D4 Mandi pan-India import + roll-up + backfill script |  |
-| 12 | U6 Place search screen + About-you/Profile switch |  |
-| 13 | D5 Forecast + projection + API |  |
+| 6 | D1 Home doc 1.1 (homeBuilder) |  |
+| 7 | U4 Home crop carousel |  |
+| 8 | U5 Crop detail redesign |  |
+| 9 | U6 Place search screen + About-you/Profile switch | sample places data until D2 merges |
+| 10 | D2 Places build script + KV + routes | one KV key per state (§18) |
+| 11 | D4 Mandi pan-India import + roll-up + backfill script | 5 years, one row per series (§18) |
+| 12 | D5 Forecast + projection + API |  |
+| 13 | U7 Mandi pan-India + Crop price screen |  |
 | 14 | D6 Suggestions, health score and earnings in homeBuilder |  |
-| 15 | U7 Mandi pan-India + Crop price screen |  |
-| 16 | U8 Projection screen + suggestions UI |  |
-| 17 | U9 Seva grid + land requests + My actual costs |  |
-| 18 | U10 Profile 1.1 |  |
-| 19 | U11 Hindi voice button |  |
-| 20 | D7 Rain and soil-moisture context (optional) |  |
+| 15 | U8 Projection screen + suggestions UI |  |
+| 16 | U9 Seva grid + land requests + My actual costs |  |
+| 17 | U10 Profile 1.1 |  |
+| 18 | U11 Hindi voice button |  |
+| 19 | D7 Rain and soil-moisture context (optional) |  |
+| 20 | D3 GPS → village (OSM) | postponed to last (§18) |
 
 ### console — Google Antigravity — `track/console`
 

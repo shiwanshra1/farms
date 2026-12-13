@@ -22,3 +22,4 @@
 | 2026-12-13 | 1.1 D7: optional Kisan ID, KCC, PM-KISAN, UPI ID, land record no. under the core purpose; no bank account numbers | DPDP risk; nothing pays farmers yet |
 | 2026-12-13 | 1.1 D8: MSP and cost-of-cultivation values are content the founder enters | data.gov.in copies are outdated |
 | 2026-12-13 | 1.1 D9: the console agent changes `packages/tokens` (C9); the app mocks the colours until C9 merges. S3 (shared models 1.1) pre-approved for the app agent | Keep lanes clean |
+| 2026-12-13 | 1.1 fast path (`docs/UX_REVAMP_1_1.md` §18): agent runs the scripts; places as one KV key per state; GPS → village postponed (D3 last); mandi history 5 years stored as one row per series; screens first on sample data | App ready as soon as possible; no week of data loading |

@@ -698,6 +698,31 @@ Prefixes: **U** = UX (app lane), **D** = data/API (app lane), **C** = console la
 
 ---
 
+## 18. Fast path (founder decision, 13 Dec 2026, overrides §6, §8 and §15 where they differ)
+
+Goal: the 1.1 app ready as soon as possible, with no multi-day data loading.
+
+1. **Who runs the scripts:** the app agent runs every one-off script on the founder's PC. The founder only keeps it on and online.
+2. **Places in one go:** KV holds **one key per state**, `places:v1:state:<stateLgd>` (its districts, sub-districts, villages with PIN codes; compact arrays, ≤ 25 MB per value), plus `places:v1:states` and `places:v1:meta`. That is about 40 KV writes, so the upload finishes in one run. The routes in §6.3 stay the same; the Worker slices the state file and caches it in memory per isolate.
+3. **GPS → village is postponed:** D3 moves to the end of the list. Until then, "Use my location" picks the **district** (from the farmer's plot or a small district-centre table) and the farmer taps the village from that district's list. No OpenStreetMap download in 1.1.
+4. **Mandi history in about a day:** keep **5 years** (from 2021-12), not 10. Store one row per (district, market, commodity) with all its months as JSON (`mandi_series`), instead of one row per month. Backfill the Phase 1 crops for all states first (well under 100k rows, one day); other commodities fill in automatically, a few states per night, on the existing cron. `mandi_monthly` in §8.2 becomes:
+   ```sql
+   CREATE TABLE IF NOT EXISTS mandi_series (
+     district_lgd TEXT NOT NULL,
+     market TEXT NOT NULL,          -- '' = district median across markets
+     commodity TEXT NOT NULL,
+     months TEXT NOT NULL,          -- JSON [[ 'YYYY-MM', median, p10, p90, days ], ...]
+     updated TEXT NOT NULL,         -- YYYY-MM-DD
+     PRIMARY KEY (district_lgd, market, commodity)
+   );
+   ```
+   The forecast reads one row. Forecasts still need ≥ 3 years (§9.1 guardrails unchanged).
+5. **Screens first:** UI steps are built against small sample data (fixtures) so the founder sees the new app early; the real all-India data is switched in when D2 and D4 land.
+
+New app-track order: **U1, D0, S3, U2, U3, D1, U4, U5, U6\*, D2, D4, D5, U7, D6, U8, U9, U10, U11, D7, D3** (\* U6 first runs on sample places data and switches to D2's routes when D2 merges).
+
+---
+
 ## 17. Image-generation prompts (reference only; not for the agent to build)
 
 Style block (use in every prompt):
