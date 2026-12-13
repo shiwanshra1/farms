@@ -29,6 +29,15 @@ function answer(path: string, etag: string | null): { status: number; body?: unk
         ? { status: 200, body: { version: VERSION, stateLgd: '9', districtLgd: district, villages: [] } } // filler districts for cache tests
         : { status: 404 };
   }
+  // D3: any point near Ballia (25.7–25.8 N, 84.1–84.2 E) → Ballia district, its first two villages.
+  if (url.pathname === '/nearest') {
+    const lat = Number(url.searchParams.get('lat'));
+    const lng = Number(url.searchParams.get('lng'));
+    if (lat < 25.7 || lat > 25.8 || lng < 84.1 || lng > 84.2) return { status: 404 };
+    const f = all.find((x) => x.villages['9101']);
+    const vs = (f?.villages['9101'] ?? []).slice(0, 2);
+    return { status: 200, body: { stateLgd: '9', districtLgd: '9101', villages: vs.map((v, i) => ({ lgd: v[0], name: v[1], distanceKm: i + 0.4 })) } };
+  }
   const pin = /^\/pin\/(\d{6})$/.exec(url.pathname)?.[1];
   if (pin) {
     for (const f of all) {

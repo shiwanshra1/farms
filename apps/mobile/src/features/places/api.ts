@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { z } from 'zod';
 import {
   placesDistrictsRes,
+  placesNearestRes,
   placesPinRes,
   placesStatesRes,
   placesSubDistrictsRes,
@@ -31,14 +32,20 @@ const memory = new Map<string, unknown>();
  * call sends If-None-Match (304 = no download) and, offline, the kept copy is used.
  * Cost: 0 Firestore reads; 1 Worker request per screen open at most.
  */
-async function getPlaces<S extends z.ZodType>(path: string, schema: S, opts: { village?: string } = {}): Promise<z.output<S>> {
+async function getPlaces<S extends z.ZodType>(
+  path: string,
+  schema: S,
+  opts: { village?: string } = {},
+): Promise<z.output<S>> {
   if (memory.has(path)) return memory.get(path) as z.output<S>;
   const key = PREFIX + path;
   const kept = await AsyncStorage.getItem(key).catch(() => null);
   const keptDoc = kept ? (JSON.parse(kept) as { etag?: string; body: unknown }) : null;
   let body: unknown;
   try {
-    const res = await fetch(`${API}/v1/places${path}`, { headers: keptDoc?.etag ? { 'if-none-match': keptDoc.etag } : {} });
+    const res = await fetch(`${API}/v1/places${path}`, {
+      headers: keptDoc?.etag ? { 'if-none-match': keptDoc.etag } : {},
+    });
     if (res.status === 304 && keptDoc) {
       body = keptDoc.body;
       if (opts.village) await rememberVillageFile(opts.village);
@@ -67,7 +74,8 @@ async function rememberVillageFile(districtLgd: string): Promise<void> {
   list.unshift(districtLgd);
   const drop = list.splice(VILLAGE_FILES_KEPT);
   await AsyncStorage.setItem(VILLAGE_LRU_KEY, JSON.stringify(list)).catch(() => undefined);
-  for (const d of drop) await AsyncStorage.removeItem(`${PREFIX}/villages?district=${d}`).catch(() => undefined);
+  for (const d of drop)
+    await AsyncStorage.removeItem(`${PREFIX}/villages?district=${d}`).catch(() => undefined);
 }
 
 /** For tests: forget the in-memory copies. */
@@ -84,11 +92,16 @@ export async function loadDistricts(stateLgd: string): Promise<PlaceDistrict[]> 
 }
 
 export async function loadSubDistricts(districtLgd: string): Promise<PlaceSubDistrict[]> {
-  return (await getPlaces(`/subdistricts?district=${districtLgd}`, placesSubDistrictsRes)).subDistricts;
+  return (await getPlaces(`/subdistricts?district=${districtLgd}`, placesSubDistrictsRes))
+    .subDistricts;
 }
 
 export async function loadVillages(districtLgd: string): Promise<PlaceVillage[]> {
-  return (await getPlaces(`/villages?district=${districtLgd}`, placesVillagesRes, { village: districtLgd })).villages;
+  return (
+    await getPlaces(`/villages?district=${districtLgd}`, placesVillagesRes, {
+      village: districtLgd,
+    })
+  ).villages;
 }
 
 export interface PinResult {
@@ -113,9 +126,37 @@ export async function lookupPin(pin: string): Promise<PinResult | null> {
 }
 
 /** The LGD state and district for one of our content districts (by state id and English name). */
-export async function placeForContentDistrict(contentName: string, stateCode: string): Promise<{ state: PlaceState; district: PlaceDistrict } | null> {
+export async function placeForContentDistrict(
+  contentName: string,
+  stateCode: string,
+): Promise<{ state: PlaceState; district: PlaceDistrict } | null> {
   const state = (await loadStates()).find((s) => s.code === stateCode);
   if (!state) return null;
-  const district = (await loadDistricts(state.lgd)).find((d) => normalisePlaceName(d.name.en) === normalisePlaceName(contentName));
+  const district = (await loadDistricts(state.lgd)).find(
+    (d) => normalisePlaceName(d.name.en) === normalisePlaceName(contentName),
+  );
   return district ? { state, district } : null;
+}
+
+/**
+ * D3 "Use my location": GPS → district + the nearest villages (OSM coordinates on the Worker).
+ * The point is rounded to 3 decimals (~100 m) before it leaves the phone and is never kept: no
+ * AsyncStorage, no memory cache. Village rows come from the (cached) district file.
+ */
+export async function nearestPlace(
+  lat: number,
+  lng: number,
+): Promise<{ state: PlaceState; district: PlaceDistrict; villages: PlaceVillage[] } | null> {
+  const r3 = (n: number) => Math.round(n * 1000) / 1000;
+  const res = await fetch(`${API}/v1/places/nearest?lat=${r3(lat)}&lng=${r3(lng)}`);
+  if (res.status === 404 || res.status === 503) return null;
+  if (!res.ok) throw new Error(`places ${res.status}`);
+  const r = placesNearestRes.parse(await res.json());
+  const state = (await loadStates()).find((s) => s.lgd === r.stateLgd);
+  const district = (await loadDistricts(r.stateLgd)).find((d) => d.lgd === r.districtLgd);
+  if (!state || !district) return null;
+  const all = await loadVillages(district.lgd).catch(() => [] as PlaceVillage[]);
+  const byLgd = new Map(all.map((v) => [v[0], v]));
+  const villages = r.villages.map((v) => byLgd.get(v.lgd)).filter((v): v is PlaceVillage => !!v);
+  return { state, district, villages };
 }
