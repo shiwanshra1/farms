@@ -4,6 +4,7 @@ import { CROP_COMMODITIES, mandiTrend, median, monthMinus } from '@anvaddya/serv
 import type { AppEnv } from '../env';
 import { ApiError } from '../lib/errors';
 import { requireAdmin, requireAuth } from '../middleware/auth';
+import { auditSafe } from '../lib/audit';
 import { istToday, runMandiImport } from '../jobs/mandiImport';
 
 /**
@@ -109,4 +110,7 @@ mandi.get('/trend', requireAuth, async (c) => {
 });
 
 /** C20 "Re-run import" (admin): the same job the cron runs. */
-mandi.post('/import', requireAuth, requireAdmin, async (c) => c.json(await runMandiImport(c.env)));
+mandi.post('/import', requireAuth, requireAdmin, async (c) => {
+  await auditSafe(c.env, c.get('user').uid, 'run_mandi_import', 'job');
+  return c.json(await runMandiImport(c.env));
+});

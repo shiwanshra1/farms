@@ -33,6 +33,8 @@ export interface Env {
   WHATSAPP_PHONE_NUMBER_ID?: string;
   /** The business number farmers message ("LOGIN 1234"), E.164. */
   WHATSAPP_BUSINESS_NUMBER?: string;
+  /** Secret (B14): Sentry DSN; unset = no error reports. */
+  SENTRY_DSN?: string;
   /** Comma-separated console origins for CORS. */
   ALLOWED_ORIGINS?: string;
   /** Local development only (`.dev.vars`): loopback host:port of the emulators. */

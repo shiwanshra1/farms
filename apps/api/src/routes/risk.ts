@@ -8,6 +8,7 @@ import { validateJson } from '../lib/validate';
 import { requireAdmin, requireAuth, requireStaff } from '../middleware/auth';
 import { patchHomesWithRisk } from '../jobs/homeBuilder';
 import { defaultPush, runAlertSender, sendRiskEvent } from '../jobs/alertSender';
+import { audit, auditSafe } from '../lib/audit';
 import { refreshActiveCells, runWeatherScan } from '../jobs/weatherScan';
 
 /**
@@ -41,9 +42,7 @@ risk.post('/:id/approve', requireAuth, requireStaff, validateJson(riskDecisionRe
   const status = decision === 'approve' ? 'approved' : 'false_alarm';
   await fs.set(`riskEvents/${id}`, { status, approvedBy: actor.uid, decidedAt: now, updatedAt: now }, { merge: true });
   // Audit trail in D1: ids only, no personal data.
-  await c.env.DB.prepare('INSERT INTO audit_log (id, actor_uid, action, target, at, meta) VALUES (?, ?, ?, ?, ?, ?)')
-    .bind(crypto.randomUUID(), actor.uid, `risk_${decision}`, id, now.toISOString(), JSON.stringify({ farmers: ev.data.affectedFarmerIds.length }))
-    .run();
+  await audit(c.env, actor.uid, `risk_${decision}`, id, { farmers: ev.data.affectedFarmerIds.length });
   if (decision === 'false_alarm') return c.json({ id, status, alerts: 0, pushes: 0 } satisfies RiskDecisionRes);
   // B10: the event goes on the affected farmers' homes at once. Never fails the approval.
   await patchHomesWithRisk(fs, id).catch(() => 0);
@@ -52,8 +51,17 @@ risk.post('/:id/approve', requireAuth, requireStaff, validateJson(riskDecisionRe
 });
 
 /** Admin: run the jobs now (local development and checks). */
-risk.post('/send', requireAuth, requireAdmin, async (c) => c.json(await runAlertSender(c.env)));
+risk.post('/send', requireAuth, requireAdmin, async (c) => {
+  await auditSafe(c.env, c.get('user').uid, 'run_alert_sender', 'job');
+  return c.json(await runAlertSender(c.env));
+});
 
 export const weather = new Hono<AppEnv>();
-weather.post('/scan', requireAuth, requireAdmin, async (c) => c.json(await runWeatherScan(c.env)));
-weather.post('/cells/refresh', requireAuth, requireAdmin, async (c) => c.json(await refreshActiveCells(c.env)));
+weather.post('/scan', requireAuth, requireAdmin, async (c) => {
+  await auditSafe(c.env, c.get('user').uid, 'run_weather_scan', 'job');
+  return c.json(await runWeatherScan(c.env));
+});
+weather.post('/cells/refresh', requireAuth, requireAdmin, async (c) => {
+  await auditSafe(c.env, c.get('user').uid, 'refresh_cells', 'job');
+  return c.json(await refreshActiveCells(c.env));
+});
