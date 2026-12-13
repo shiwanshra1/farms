@@ -4,11 +4,12 @@ import { runMandiImport } from './jobs/mandiImport';
 import { runDaily } from './jobs/serviceRequestNotify';
 import { refreshActiveCells, runWeatherScan } from './jobs/weatherScan';
 import { runAlertSender } from './jobs/alertSender';
+import { runHomeBuilder } from './jobs/homeBuilder';
 
 const app = createApp();
 
 /** Cron schedules (wrangler.jsonc "triggers"; TRD §10). */
-export const CRONS = { mandiImport: '0 13 * * *', daily: '0 21 * * *', weatherScan: '*/5 * * * *', alertSender: '*/10 * * * *' } as const;
+export const CRONS = { mandiImport: '0 13 * * *', daily: '0 21 * * *', weatherScan: '*/5 * * * *', alertSender: '*/10 * * * *', homeBuilder: '30 0 * * *' } as const;
 
 const logFail = (job: string) => (e: unknown) => console.error(`${job} failed`, e instanceof Error ? e.message.slice(0, 120) : 'error');
 
@@ -30,7 +31,16 @@ export default {
       ctx.waitUntil(runWeatherScan(env).then(() => undefined, logFail('weatherScan')));
     }
     if (event.cron === CRONS.alertSender) {
-      ctx.waitUntil(runAlertSender(env).then(() => undefined, logFail('alertSender')));
+      // When no alerts went out, continue an unfinished homeBuilder pass (a no-op without a
+      // cursor): both share this run's 50 subrequests, so never both at full size.
+      ctx.waitUntil(
+        runAlertSender(env)
+          .then((sent) => (sent.length ? undefined : runHomeBuilder(env)), logFail('alertSender'))
+          .then(() => undefined, logFail('homeBuilder')),
+      );
+    }
+    if (event.cron === CRONS.homeBuilder) {
+      ctx.waitUntil(runHomeBuilder(env, { start: true }).then(() => undefined, logFail('homeBuilder')));
     }
   },
 } satisfies ExportedHandler<Env>;

@@ -9,6 +9,7 @@ import { localName } from '@/features/farm/farm';
 import { saveCropPlans } from '@/features/plan/api';
 import { AREA_STEP, addDays, adjustArea, cropPlanDocs, istToday, splitArea } from '@/features/plan/plan';
 import { usePlan } from '@/features/plan/usePlan';
+import { requestHomeRebuild } from '@/features/home/api';
 import { requestReminderSync } from '@/features/alerts/RemindersSync';
 
 const SAVE_WAIT_MS = 2500;
@@ -70,6 +71,7 @@ export default function StartScreen() {
         recId ?? data.rec!.id,
       );
       const write = saveCropPlans(data.farmerId, plans);
+      write.then(() => requestHomeRebuild(data.farmerId), () => undefined);
       const how = await Promise.race([
         write.then(() => 'synced' as const),
         new Promise<'queued'>((r) => setTimeout(() => r('queued'), SAVE_WAIT_MS)),

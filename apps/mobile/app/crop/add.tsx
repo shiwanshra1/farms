@@ -12,6 +12,7 @@ import { usePlots } from '@/features/plots/usePlots';
 import { saveRunningCrop } from '@/features/crops/api';
 import { runningCropChoices, runningCropPlan } from '@/features/crops/crop';
 import { addDays, istToday } from '@/features/plan/plan';
+import { requestHomeRebuild } from '@/features/home/api';
 import { requestReminderSync } from '@/features/alerts/RemindersSync';
 
 const SAVE_WAIT_MS = 2500;
@@ -77,7 +78,7 @@ export default function AddRunningCropScreen() {
     setMessage(null);
     try {
       const { id, written } = saveRunningCrop(data.farmerId, runningCropPlan(plot.id, variant, sowDate, plot.areaAcres, bundle.version));
-      written.catch(() => undefined);
+      written.then(() => requestHomeRebuild(data.farmerId), () => undefined);
       const how = await Promise.race([written.then(() => 'synced' as const), new Promise<'queued'>((r) => setTimeout(() => r('queued'), SAVE_WAIT_MS))]);
       setMessage({ text: how === 'queued' ? t('crop.savedOffline') : t('crop.saved') });
       requestReminderSync();
