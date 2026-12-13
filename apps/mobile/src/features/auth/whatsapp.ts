@@ -74,3 +74,9 @@ export async function waStatus(sid: string): Promise<WaStatusRes> {
 export function secondsLeft(expiresAt: string, now: number): number {
   return Math.max(0, Math.ceil((Date.parse(expiresAt) - now) / 1000));
 }
+
+/**
+ * Founder decision 13 Dec: WhatsApp login is parked; Google is the only sign-in for now. Set
+ * EXPO_PUBLIC_WHATSAPP_LOGIN=1 to show the WhatsApp sign-in and link buttons again.
+ */
+export const whatsappLoginOn = (): boolean => process.env.EXPO_PUBLIC_WHATSAPP_LOGIN === '1';

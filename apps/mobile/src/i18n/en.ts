@@ -76,6 +76,8 @@ export const en = {
     walking_one: 'Walking… {{count}} point',
     walking_other: 'Walking… {{count}} points',
     accuracy: 'GPS accurate to {{m}} m',
+    walkClosed: 'You are back at the start. The field is closed — check it on the map and save.',
+    signal: { good: 'GPS good', ok: 'GPS OK', weak: 'GPS weak', none: 'No GPS' },
     accuracyPoor: 'GPS is weak ({{m}} m). Wait in the open; weak points are skipped.',
     undo: 'Undo point',
     clear: 'Clear',

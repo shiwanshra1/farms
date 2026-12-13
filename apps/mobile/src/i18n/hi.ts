@@ -78,6 +78,8 @@ export const hi: Messages = {
     walking_one: 'चल रहे हैं… {{count}} बिंदु',
     walking_other: 'चल रहे हैं… {{count}} बिंदु',
     accuracy: 'GPS {{m}} मीटर तक सही',
+    walkClosed: 'आप शुरुआत की जगह पर लौट आए। खेत पूरा हो गया — नक्शे पर देखें और सेव करें।',
+    signal: { good: 'GPS अच्छा', ok: 'GPS ठीक', weak: 'GPS कमज़ोर', none: 'GPS नहीं' },
     accuracyPoor: 'GPS कमज़ोर है ({{m}} मीटर)। खुली जगह में रुकें; कमज़ोर बिंदु छोड़ दिए जाते हैं।',
     undo: 'पिछला बिंदु हटाएँ',
     clear: 'सब मिटाएँ',
