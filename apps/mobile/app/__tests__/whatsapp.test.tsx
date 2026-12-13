@@ -1,3 +1,5 @@
+// These tests cover the parked WhatsApp login (switched off by default since 13 Dec).
+process.env.EXPO_PUBLIC_WHATSAPP_LOGIN = '1';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Linking } from 'react-native';
 import { router } from 'expo-router';

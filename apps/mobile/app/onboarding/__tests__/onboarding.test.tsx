@@ -91,12 +91,24 @@ describe('F03 sign in', () => {
     await waitFor(() => expect(screen.getByTestId('redirect')).toHaveTextContent('/onboarding/consent'));
   });
 
-  it('shows Google and WhatsApp once F02 is agreed', async () => {
+  it('shows only Google once F02 is agreed (WhatsApp login parked by default)', async () => {
     await act(() => savePending(draftConsent([], 'en', new Date())));
     await render(<I18nProvider initial="en"><SignInScreen /></I18nProvider>);
     await waitFor(() => expect(screen.getByTestId('google')).toBeTruthy());
     expect(screen.getByText('Continue with Google')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('whatsapp'));
-    expect(mockRouter.push).toHaveBeenCalledWith('/onboarding/whatsapp');
+    expect(screen.queryByTestId('whatsapp')).toBeNull();
+  });
+
+  it('shows WhatsApp when EXPO_PUBLIC_WHATSAPP_LOGIN=1', async () => {
+    process.env.EXPO_PUBLIC_WHATSAPP_LOGIN = '1';
+    try {
+      await act(() => savePending(draftConsent([], 'en', new Date())));
+      await render(<I18nProvider initial="en"><SignInScreen /></I18nProvider>);
+      await waitFor(() => expect(screen.getByTestId('whatsapp')).toBeTruthy());
+      await fireEvent.press(screen.getByTestId('whatsapp'));
+      expect(mockRouter.push).toHaveBeenCalledWith('/onboarding/whatsapp');
+    } finally {
+      delete process.env.EXPO_PUBLIC_WHATSAPP_LOGIN;
+    }
   });
 });

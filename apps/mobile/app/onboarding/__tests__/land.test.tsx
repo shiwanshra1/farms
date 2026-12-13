@@ -22,7 +22,7 @@ jest.mock('@maplibre/maplibre-react-native', () => {
     Layer: () => null,
   };
 });
-type Watcher = (loc: { coords: { latitude: number; longitude: number; accuracy: number | null } }) => void;
+type Watcher = (loc: { coords: { latitude: number; longitude: number; accuracy: number | null }; timestamp?: number }) => void;
 let watcher: Watcher | null = null;
 jest.mock('expo-location', () => ({
   Accuracy: { High: 4 },
@@ -100,8 +100,9 @@ describe('F05 Mark land screen', () => {
       expect.objectContaining({ distanceInterval: 5, timeInterval: 3000 }),
       expect.any(Function),
     );
+    let clock = 0;
     const send = (c: [number, number], accuracy: number) =>
-      act(() => watcher!({ coords: { latitude: c[1], longitude: c[0], accuracy } }));
+      act(() => watcher!({ coords: { latitude: c[1], longitude: c[0], accuracy }, timestamp: (clock += 60_000) }));
     await send(corners[0]!, 5);
     await send([LNG + 0.0004, LAT + 0.0003], 40); // weak fix inside the field: dropped
     await send(corners[1]!, 8);

@@ -30,6 +30,7 @@ const config: ExpoConfig = {
     googleServicesFile,
   },
   plugins: [
+    './plugins/withReleaseSigning',
     'expo-router',
     'expo-font',
     'expo-status-bar',

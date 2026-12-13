@@ -4,3 +4,5 @@ android/
 ios/
 google-services.json
 .java-tmp/
+# Release signing key and its password (A18). Never commit; back them up.
+credentials/

@@ -95,3 +95,39 @@ export function drawingGeoJSON(points: LatLng[]): GeoJSON.FeatureCollection {
   }
   return { type: 'FeatureCollection', features };
 }
+
+/** Walk mode signal strength from the phone's accuracy (metres): shown as an icon and a word. */
+export type GpsSignal = 'good' | 'ok' | 'weak' | 'none';
+export function gpsSignal(accuracy: number | null): GpsSignal {
+  if (accuracy === null) return 'none';
+  if (accuracy <= 5) return 'good';
+  if (accuracy <= 10) return 'ok';
+  if (accuracy <= MAX_ACCURACY_M) return 'weak';
+  return 'none';
+}
+
+/** Metres between two points (equirectangular; fine at field size). */
+export function metresBetween(a: LatLng, b: LatLng): number {
+  const x = (b.lng - a.lng) * Math.cos(((a.lat + b.lat) / 2) * (Math.PI / 180)) * M_PER_DEG;
+  const y = (b.lat - a.lat) * M_PER_DEG;
+  return Math.hypot(x, y);
+}
+
+/** Fastest a farmer walks a boundary (m/s, ~10 km/h). A fix needing more speed is a GPS jump. */
+export const MAX_WALK_MPS = 3;
+export function isJump(prev: { p: LatLng; at: number } | null, next: LatLng, at: number): boolean {
+  if (!prev) return false;
+  const secs = Math.max(1, (at - prev.at) / 1000);
+  return metresBetween(prev.p, next) / secs > MAX_WALK_MPS;
+}
+
+/** Back at the start: within this many metres of the first point… */
+export const CLOSE_M = 8;
+/** …after having been at least this far away from it (so standing still never closes the field). */
+export const LEFT_START_M = 30;
+export function backAtStart(points: LatLng[], here: LatLng): boolean {
+  if (points.length < 4) return false;
+  const start = points[0]!;
+  const wentAway = points.some((p) => metresBetween(start, p) >= LEFT_START_M);
+  return wentAway && metresBetween(start, here) <= CLOSE_M;
+}

@@ -8,6 +8,7 @@ import { AppText, Badge, BigButton, Card, Skeleton } from '@/components';
 import { useSession } from '@/features/auth/session';
 import { currentFarmerId, linkedLogins, linkGoogle, signOut, SignInFailure } from '@/features/auth/api';
 import { loadDetails, type MyDetails } from '@/features/me/api';
+import { whatsappLoginOn } from '@/features/auth/whatsapp';
 import { SoonRow } from '@/features/me/components/SoonRow';
 
 type Logins = { google: boolean; whatsapp: boolean };
@@ -107,11 +108,11 @@ export default function ProfileScreen() {
             ].join('. ')}
           >
             {row('login-google', 'Google', logins.google)}
-            {row('login-whatsapp', 'WhatsApp', logins.whatsapp)}
+            {whatsappLoginOn() || logins.whatsapp ? row('login-whatsapp', 'WhatsApp', logins.whatsapp) : null}
             {!logins.google ? (
               <BigButton testID="link-google" label={t('profile.linkGoogle')} icon="google" loading={busy} onPress={() => void addGoogle()} />
             ) : null}
-            {!logins.whatsapp ? (
+            {!logins.whatsapp && whatsappLoginOn() ? (
               <BigButton testID="link-whatsapp" label={t('profile.linkWhatsapp')} icon="whatsapp" onPress={() => router.push('/link-whatsapp')} />
             ) : null}
           </Card>

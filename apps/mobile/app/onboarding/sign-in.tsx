@@ -6,6 +6,7 @@ import { useT } from '@/i18n/context';
 import { AppText, BigButton } from '@/components';
 import { SignInFailure, signInWithGoogle, usesDevGoogleAccount, writeConsent, type SignInError } from '@/features/auth/api';
 import type { PendingConsent } from '@/features/onboarding/consent';
+import { whatsappLoginOn } from '@/features/auth/whatsapp';
 import { clearPending, loadPending, markConsented } from '@/features/onboarding/storage';
 
 /** F03: Continue with Google · Verify on WhatsApp. Then the consent record is written. */
@@ -60,14 +61,16 @@ export default function SignInScreen() {
             {t('start.devAccount')}
           </AppText>
         ) : null}
-        <BigButton
-          testID="whatsapp"
-          label={t('onboarding.verifyWhatsapp')}
-          icon="whatsapp"
-          variant="secondary"
-          disabled={busy}
-          onPress={() => router.push('/onboarding/whatsapp')}
-        />
+        {whatsappLoginOn() ? (
+          <BigButton
+            testID="whatsapp"
+            label={t('onboarding.verifyWhatsapp')}
+            icon="whatsapp"
+            variant="secondary"
+            disabled={busy}
+            onPress={() => router.push('/onboarding/whatsapp')}
+          />
+        ) : null}
         {error ? (
           <AppText tone="danger" testID="sign-in-error">
             {message[error]}

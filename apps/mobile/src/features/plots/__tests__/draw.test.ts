@@ -84,3 +84,37 @@ describe('F05 mark land: drawing', () => {
     expect(await loadDrafts('u2')).toEqual([]);
   });
 });
+
+import { backAtStart, gpsSignal, isJump, metresBetween } from '../draw';
+
+describe('walk the boundary (after A18)', () => {
+  const at = (dLatM: number, dLngM: number) => ({ lat: 25.76 + dLatM / 111_320, lng: 84.15 + dLngM / (111_320 * Math.cos((25.76 * Math.PI) / 180)) });
+
+  it('shows signal strength from accuracy', () => {
+    expect(gpsSignal(3)).toBe('good');
+    expect(gpsSignal(8)).toBe('ok');
+    expect(gpsSignal(14)).toBe('weak');
+    expect(gpsSignal(40)).toBe('none');
+    expect(gpsSignal(null)).toBe('none');
+  });
+
+  it('measures metres between points', () => {
+    expect(metresBetween(at(0, 0), at(30, 40))).toBeCloseTo(50, 0);
+  });
+
+  it('drops a GPS jump faster than walking', () => {
+    const prev = { p: at(0, 0), at: 0 };
+    expect(isJump(prev, at(5, 0), 3000)).toBe(false);
+    expect(isJump(prev, at(60, 0), 3000)).toBe(true);
+    expect(isJump(null, at(60, 0), 3000)).toBe(false);
+  });
+
+  it('closes the field only after going round and coming back near the start', () => {
+    const square = [at(0, 0), at(0, 40), at(40, 40), at(40, 0)];
+    expect(backAtStart(square, at(3, 2))).toBe(true);
+    expect(backAtStart(square, at(20, 2))).toBe(false);
+    const stillNearStart = [at(0, 0), at(2, 1), at(1, 3), at(3, 2)];
+    expect(backAtStart(stillNearStart, at(1, 1))).toBe(false);
+    expect(backAtStart(square.slice(0, 3), at(1, 1))).toBe(false);
+  });
+});

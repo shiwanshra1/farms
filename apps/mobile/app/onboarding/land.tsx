@@ -12,11 +12,14 @@ import { useSession } from '@/features/auth/session';
 import { markProfiled, profileState } from '@/features/onboarding/storage';
 import { currentFarmerId } from '@/features/auth/api';
 import { farmerState } from '@/features/profile/api';
-import { acceptFix, checkPlot, drawingGeoJSON, formatArea, liveArea, simplifyWalk, toPoint } from '@/features/plots/draw';
+import { acceptFix, backAtStart, checkPlot, drawingGeoJSON, formatArea, gpsSignal, isJump, liveArea, simplifyWalk, toPoint } from '@/features/plots/draw';
 import { addDraft, loadDrafts, type PlotDraft } from '@/features/plots/drafts';
 import { INDIA_CENTER, mapStyle } from '@/features/plots/map';
 
 type Mode = 'tap' | 'walk';
+
+/** Signal bars as text, so the meaning never rests on colour alone. */
+const SIGNAL_ICON = { good: '▂▄▆█', ok: '▂▄▆', weak: '▂▄', none: '▂' } as const;
 
 const LOCATE_TIMEOUT_MS = 15_000;
 
@@ -103,10 +106,16 @@ export default function LandScreen() {
     setProblem(null);
   };
 
+  const lastFix = useRef<{ p: ReturnType<typeof toPoint>; at: number } | null>(null);
+  /** The points of this walk, kept outside state so each GPS fix sees the latest ones. */
+  const walked = useRef<ReturnType<typeof toPoint>[]>([]);
+
   async function startWalk() {
     const perm = await Location.requestForegroundPermissionsAsync();
     if (!perm.granted) return setNotice(t('land.noPermission'));
     edit([]);
+    lastFix.current = null;
+    walked.current = [];
     setWalking(true);
     // TRD §10.4: a point every 5 m or 3 s; fixes worse than 15 m are dropped.
     watch.current = await Location.watchPositionAsync(
@@ -114,7 +123,20 @@ export default function LandScreen() {
       (loc) => {
         const fix = { lat: loc.coords.latitude, lng: loc.coords.longitude, accuracy: loc.coords.accuracy ?? null };
         setAccuracy(fix.accuracy);
-        if (acceptFix(fix)) setPoints((cur) => [...cur, toPoint(fix)]);
+        if (!acceptFix(fix)) return;
+        const p = toPoint(fix);
+        const at = loc.timestamp || Date.now();
+        // A sudden jump (faster than walking) is GPS noise: skip it.
+        if (isJump(lastFix.current, p, at)) return;
+        lastFix.current = { p, at };
+        if (backAtStart(walked.current, p)) {
+          // Back where the walk began: the field is closed, stop recording.
+          stopWalk();
+          setNotice(t('land.walkClosed'));
+          return;
+        }
+        walked.current = [...walked.current, p];
+        setPoints(walked.current);
       },
     );
   }
@@ -186,6 +208,7 @@ export default function LandScreen() {
         </View>
         {mode === 'walk' && accuracy !== null ? (
           <AppText testID="land-accuracy" tone={poorGps ? 'danger' : 'muted'} variant="caption">
+            {`${SIGNAL_ICON[gpsSignal(accuracy)]} ${t(`land.signal.${gpsSignal(accuracy)}`)} · `}
             {poorGps ? t('land.accuracyPoor', { m: Math.round(accuracy) }) : t('land.accuracy', { m: Math.round(accuracy) })}
           </AppText>
         ) : null}
