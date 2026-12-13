@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isoFromDmy, marketName, mandiTrend, median, monthMinus, parseAgmarknet, type PricePoint } from '../src/mandi';
+import { fetchAgmarknet, isoFromDmy, redactApiKey, marketName, mandiTrend, median, monthMinus, parseAgmarknet, type PricePoint } from '../src/mandi';
 
 describe('Agmarknet rows', () => {
   it('parses the current dataset (lower case, numbers)', () => {
@@ -54,5 +54,23 @@ describe('trend', () => {
     const flat = mandiTrend([{ date: '2026-11-20', modal: 2000 }, { date: '2026-12-10', modal: 2030 }], '2026-12-13');
     expect(flat.direction).toBe('flat');
     expect(flat.expected).toBeNull();
+  });
+});
+
+describe('D0 data.gov.in key never leaks', () => {
+  const KEY = '579b464db66ec23bdd000001cdd3946e44ce4aad7209ff7b23ac571b';
+  it('redactApiKey hides api-key= values and the raw key', () => {
+    const s = redactApiKey(`GET https://api.data.gov.in/resource/x?api-key=${KEY}&format=json failed; key ${KEY}`, KEY);
+    expect(s).not.toContain(KEY);
+    expect(s).toContain('api-key=[redacted]&format=json');
+  });
+  it('a network error quoting the URL is thrown without the key', async () => {
+    const boom = (async (url: string) => {
+      throw new TypeError(`fetch failed for ${url}`);
+    }) as unknown as typeof fetch;
+    const err = await fetchAgmarknet(KEY, { resource: 'r1', filters: {} }, boom).catch((e: Error) => e);
+    expect(err).toBeInstanceOf(Error);
+    expect((err as Error).message).not.toContain(KEY);
+    expect((err as Error).message).toContain('[redacted]');
   });
 });

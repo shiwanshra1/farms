@@ -42,7 +42,8 @@ Only the app agent edits this file.
 ## Steps 1.1 (UX revamp, `docs/UX_REVAMP_1_1.md`)
 
 - [x] U1 — Remove developer options from release builds. **Done 13 Dec.** `app/dev/_layout.tsx` guard redirects every dev route to Home unless `__DEV__` or `EXPO_PUBLIC_DEV_TOOLS=1` (`src/lib/devTools.ts`); the Today "More" tile that opened `/dev/home` is gone (a "Developer" tile shows only in dev builds); `build-release.sh` sets `EXPO_PUBLIC_DEV_TOOLS=` empty. Firestore/emulator wording lives only on dev screens and the emulator-only sign-in line. Tests: guard (release redirects, dev opens, switch values) + Today (no dev tile in release). Release APK check (13 Dec): `adb shell am start -d anvaddya://dev/home` on the release build opens the normal start (consent) screen, no dev screen.
-- [ ] D0, S3, U2, U3, U4, D1, D2, U5, D3, D4, U6, D5, D6, U7, U8, U9, U10, U11, D7 — not started.
+- [x] D0 — **done 13 Dec.** `datagov:probe` script (key from `.dev.vars`, never printed); all 5 datasets probed and recorded in `apps/api/README.md` (fields, totals, page size 1,000, latest dates); `redactApiKey` in `fetchAgmarknet` errors and in Sentry `scrub`, with tests in `packages/server` and `apps/api`. Finding for the founder: rainfall and soil-moisture datasets end 2025-06-30, so D7 (optional) would only give past context, not live advice; crop production ends 2015.
+- [ ] S3, U2, U3, U4, D1, D2, U5, D3, D4, U6, D5, D6, U7, U8, U9, U10, U11, D7 — not started.
 
 ## Requests to other tracks
 - **Founder (keys for B12 live check):** a Meta WhatsApp Cloud API app (free test number is fine): `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` (any string you pick), `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_BUSINESS_NUMBER` as Wrangler secrets / `apps/api/.dev.vars`, and the webhook URL `https://<worker>/v1/whatsapp/webhook` set in Meta. Later, the `risk_alert` template approved in Meta before turning `WHATSAPP_TEMPLATES_ENABLED` on.
