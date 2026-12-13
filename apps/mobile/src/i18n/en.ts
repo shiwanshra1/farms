@@ -345,6 +345,7 @@ export const en = {
     inbox: 'Alerts',
     farm: 'Farm',
     more: 'More',
+    developer: 'Developer',
     savedFailed: 'Could not save. Try again.',
   },
   alertDetail: {

@@ -25,6 +25,8 @@ jest.mock('@/features/content/api', () => {
   const c = jest.requireActual('@anvaddya/content');
   return { loadContent: jest.fn(async () => ({ bundle: { ...c, version: 'v1' }, from: 'cache', raw: '{}' })) };
 });
+const mockDevTools = jest.fn(() => false);
+jest.mock('@/lib/devTools', () => ({ devToolsOn: () => mockDevTools() }));
 jest.mock('@/features/alerts/RemindersSync', () => ({ requestReminderSync: jest.fn() }));
 jest.mock('@/features/crops/api', () => ({ saveTaskDone: jest.fn(() => ({ id: 'l1', written: Promise.resolve() })) }));
 jest.mock('@/features/alerts/api', () => {
@@ -111,4 +113,16 @@ it('F12 lists 10 days, highlights the risk day and opens its detail', async () =
   expect(screen.queryByTestId(`weather-day-${day(1)}-risk`)).toBeNull();
   await fireEvent.press(screen.getByTestId(`weather-day-${day(2)}-toggle`));
   expect(screen.getByTestId(`weather-day-${day(2)}-detail`)).toHaveTextContent(/Heavy rain/);
+});
+
+it('U1 release build: no developer entry on Today; dev build shows it', async () => {
+  mockDevTools.mockReturnValue(false);
+  await wrap(<TodayScreen />);
+  expect(await screen.findByText('Namaste, Ramesh')).toBeTruthy();
+  expect(screen.queryByTestId('today-dev')).toBeNull();
+  expect(screen.queryByTestId('today-more')).toBeNull();
+  await screen.unmount();
+  mockDevTools.mockReturnValue(true);
+  await wrap(<TodayScreen />);
+  expect(await screen.findByTestId('today-dev')).toBeTruthy();
 });
