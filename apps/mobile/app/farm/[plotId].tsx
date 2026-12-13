@@ -11,6 +11,7 @@ import { PlotMap } from '@/features/plots/PlotMap';
 import { usePlots } from '@/features/plots/usePlots';
 import { loadHistory, saveSoilWater, type SavedHistory, type SoilWater } from '@/features/plots/api';
 import { SOILS, localName, toggle } from '@/features/farm/farm';
+import { SoonRow } from '@/features/me/components/SoonRow';
 
 const SAVE_WAIT_MS = 2500;
 
@@ -210,6 +211,7 @@ export default function PlotDetailScreen() {
           onPress={() => router.push({ pathname: '/plan/[plotId]', params: { plotId: plot.id } })}
         />
         <BigButton testID="plot-back" label={t('plots.back')} icon="arrow-left" variant="secondary" onPress={() => router.replace('/farm')} />
+        <SoonRow place="farm" />
       </ScrollView>
     </SafeAreaView>
   );

@@ -35,8 +35,12 @@ jest.mock('@/features/auth/api', () => {
     linkedLogins: jest.fn(async () => ({ google: true, whatsapp: false })),
     linkGoogle: jest.fn(async () => undefined),
     signOut: jest.fn(async () => undefined),
+    currentFarmerId: jest.fn(async () => 'f1'),
   };
 });
+jest.mock('@/features/me/api', () => ({
+  loadDetails: jest.fn(async () => ({ name: 'Sita', villageName: '', districtId: null, stateId: null, language: 'en', phone: null, email: null, channels: ['app'] })),
+}));
 jest.mock('@/features/auth/whatsapp', () => {
   const actual = jest.requireActual('@/features/auth/whatsapp');
   return { ...actual, startWa: jest.fn(), waStatus: jest.fn() };
