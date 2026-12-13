@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
-import MandiScreen from '../mandi/index';
+import MandiScreen from '../(tabs)/mandi';
 import TrendScreen from '../mandi/trend';
 import { I18nProvider } from '@/i18n/context';
 import { loadPrices, loadTrend, MandiError } from '@/features/mandi/api';

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import RequestScreen from '../request';
-import SevaScreen from '../seva';
+import SevaScreen from '../(tabs)/seva';
 import MyRequestsScreen from '../requests';
 import { I18nProvider } from '@/i18n/context';
 import { LimitError, loadMyRequests, sendRequest } from '@/features/requests/api';

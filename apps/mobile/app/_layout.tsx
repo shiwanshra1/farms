@@ -42,7 +42,9 @@ export default function RootLayout() {
       <SessionProvider>
         <StatusBar style="dark" />
         <RemindersSync />
-        <Stack screenOptions={{ headerShown: false }} />
+        <Stack screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="menu" options={{ presentation: 'modal', animation: 'slide_from_left' }} />
+        </Stack>
       </SessionProvider>
     </I18nProvider>
   );

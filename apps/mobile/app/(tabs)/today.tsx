@@ -6,7 +6,8 @@ import { fallbackChain } from '@anvaddya/i18n';
 import { formatINR, type ContentBundle, type HomeDoc } from '@anvaddya/shared';
 import { color } from '@/theme';
 import { useT } from '@/i18n/context';
-import { AppText, Badge, BigButton, Card, Icon, IconWord, OfflineBanner, Skeleton } from '@/components';
+import { AppText, Badge, BigButton, Card, CurvedHeader, Icon, IconWord, OfflineBanner, Skeleton } from '@/components';
+import { useUnreadCount } from '@/features/alerts/unread';
 import { useSession } from '@/features/auth/session';
 import { currentFarmerId } from '@/features/auth/api';
 import { loadContent } from '@/features/content/api';
@@ -118,15 +119,20 @@ export default function TodayScreen() {
   };
 
   const greeting = name ? t('today.greeting', { name }) : t('today.greetingNoName');
+  const unread = useUnreadCount(home?.topAlert?.alertId);
   const builtDay = home ? istDayOf(home.builtAt) : today;
 
   return (
-    <SafeAreaView className="flex-1 bg-background">
+    <SafeAreaView edges={['top', 'left', 'right']} className="flex-1 bg-background">
+      <CurvedHeader
+        testID="today-header"
+        greeting={greeting}
+        unread={unread}
+        onMenu={() => router.push('/menu')}
+        onBell={() => router.push('/inbox')}
+      />
       <ScrollView testID="today" contentContainerClassName="gap-5 p-4 pb-12">
         <OfflineBanner testID="today-offline" />
-        <AppText variant="headline" testID="today-greeting">
-          {greeting}
-        </AppText>
         {home && builtDay < today ? (
           <AppText tone="muted" testID="today-stale">
             {t('today.stale', { date: builtDay })}

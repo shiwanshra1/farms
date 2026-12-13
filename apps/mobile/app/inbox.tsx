@@ -12,6 +12,7 @@ import { localName } from '@/features/farm/farm';
 import { istToday } from '@/features/plan/plan';
 import { loadAlerts, loadReminderCrops, type InboxAlert } from '@/features/alerts/api';
 import { inboxTasks, type InboxTask } from '@/features/alerts/reminders';
+import { markSeen } from '@/features/alerts/unread';
 
 /**
  * F40 Notifications: alerts (newest 30) and tasks (late up to 3 days and the next 7 days); a task
@@ -37,6 +38,7 @@ export default function InboxScreen() {
           const { bundle } = await loadContent();
           const [alerts, crops] = await Promise.all([loadAlerts(farmerId).catch(() => []), loadReminderCrops(farmerId, bundle, lang)]);
           setData({ alerts, tasks: inboxTasks(crops, istToday()) });
+          void markSeen(alerts.map((a) => a.id));
         } catch {
           setFailed(true);
         }

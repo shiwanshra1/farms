@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
-import TodayScreen from '../today';
+import TodayScreen from '../(tabs)/today';
 import AlertScreen from '../alert/[id]';
 import WeatherScreen from '../weather';
 import { I18nProvider } from '@/i18n/context';
