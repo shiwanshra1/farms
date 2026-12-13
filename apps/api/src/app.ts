@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import type { AppEnv, Env } from './env';
 import { ApiError, errorBody } from './lib/errors';
+import { reportError } from './lib/sentry';
 import { admin } from './routes/admin';
 import { auth } from './routes/auth';
 import { content } from './routes/content';
@@ -49,6 +50,12 @@ export function createApp(): Hono<AppEnv> {
     if (err instanceof ApiError) return c.json(errorBody(err.code, err.message), err.status);
     // Never log request bodies or tokens: they can hold personal data (AGENTS.md).
     console.error('Unhandled error', err instanceof Error ? err.name : typeof err);
+    const report = reportError(c.env, err, `${c.req.method} ${new URL(c.req.url).pathname.replace(/[^/]{16,}/g, ":id")}`);
+    try {
+      c.executionCtx.waitUntil(report);
+    } catch {
+      // No execution context (tests, Node dev server): the report runs on its own.
+    }
     return c.json(errorBody('internal', 'Something went wrong. Try again.'), 500);
   });
 

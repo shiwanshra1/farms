@@ -5,25 +5,31 @@ import { runDaily } from './jobs/serviceRequestNotify';
 import { refreshActiveCells, runWeatherScan } from './jobs/weatherScan';
 import { runAlertSender } from './jobs/alertSender';
 import { runHomeBuilder } from './jobs/homeBuilder';
+import { reportError } from './lib/sentry';
 
 const app = createApp();
 
 /** Cron schedules (wrangler.jsonc "triggers"; TRD §10). */
 export const CRONS = { mandiImport: '0 13 * * *', daily: '0 21 * * *', weatherScan: '*/5 * * * *', alertSender: '*/10 * * * *', homeBuilder: '30 0 * * *' } as const;
 
-const logFail = (job: string) => (e: unknown) => console.error(`${job} failed`, e instanceof Error ? e.message.slice(0, 120) : 'error');
+let cronEnv: Env | null = null;
+const logFail = (job: string) => (e: unknown): Promise<void> => {
+  console.error(`${job} failed`, e instanceof Error ? e.name : 'error');
+  return cronEnv ? reportError(cronEnv, e, `cron ${job}`) : Promise.resolve();
+};
 
 export default {
   fetch: app.fetch,
   scheduled: (event, env, ctx) => {
+    cronEnv = env;
     if (event.cron === CRONS.mandiImport) {
       ctx.waitUntil(
         // Each run is recorded in D1 job_runs; only a failure before that is logged.
-        runMandiImport(env).catch((e: unknown) => console.error('mandiImport failed', e instanceof Error ? e.message : 'error')),
+        runMandiImport(env).then(() => undefined, logFail('mandiImport')),
       );
     }
     if (event.cron === CRONS.daily) {
-      ctx.waitUntil(runDaily(env).catch((e: unknown) => console.error('daily failed', e instanceof Error ? e.name : 'error')));
+      ctx.waitUntil(runDaily(env).then(() => undefined, logFail('daily')));
       // Once a day: the H3 cells that have plots (cell centres only).
       ctx.waitUntil(refreshActiveCells(env).then(() => undefined, logFail('refreshActiveCells')));
     }

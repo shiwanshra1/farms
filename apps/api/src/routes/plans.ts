@@ -21,6 +21,7 @@ import { firebaseConfig, firestore } from '../lib/firebase';
 import { validateJson } from '../lib/validate';
 import { requireAuth, requireRole, requireStaff } from '../middleware/auth';
 import { CONTENT_BUNDLE_KEY, fullBundle, type FullBundle } from '../content/bundle';
+import { audit } from '../lib/audit';
 import { pushText } from '../i18n/push';
 
 /**
@@ -174,9 +175,7 @@ export const plans = new Hono<AppEnv>()
       { status: 'approved', approvedBy: user.uid, updatedAt: now, ...(body.note ? { note: body.note } : {}), ...(body.mix ? { mix: body.mix } : {}) },
       { merge: true },
     );
-    await c.env.DB.prepare('INSERT INTO audit_log (id, actor_uid, action, target, at, meta) VALUES (?, ?, ?, ?, ?, ?)')
-      .bind(crypto.randomUUID(), user.uid, 'approve_plan', id, now, JSON.stringify({ engineVersion: rec.engineVersion ?? null }))
-      .run();
+    await audit(c.env, user.uid, 'approve_plan', id, { engineVersion: rec.engineVersion ?? null });
 
     // Push to the farmer's devices. No service account (local emulators): nothing is sent.
     let pushed = 0;

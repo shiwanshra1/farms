@@ -6,7 +6,9 @@ import { ApiError } from '../lib/errors';
 import { firebaseConfig, firestore } from '../lib/firebase';
 import { normalizeClaims } from '../lib/claims';
 import { validateJson } from '../lib/validate';
-import { requireAdmin, requireAuth } from '../middleware/auth';
+import { audit } from '../lib/audit';
+import { requireAdmin, requireAuth, requireStaff } from '../middleware/auth';
+import { z } from 'zod';
 
 /**
  * POST /v1/admin/staff/:uid/role (TRD §6.4): sets role + zones claims and mirrors them in
@@ -50,10 +52,29 @@ export const admin = new Hono<AppEnv>().post(
     });
 
     // Audit trail in D1: uids and roles only, no personal data.
-    await c.env.DB.prepare('INSERT INTO audit_log (id, actor_uid, action, target, at, meta) VALUES (?, ?, ?, ?, ?, ?)')
-      .bind(crypto.randomUUID(), actor.uid, 'set_role', uid, now, JSON.stringify(claims))
-      .run();
+    await audit(c.env, actor.uid, 'set_role', uid, claims);
 
     return c.json({ uid, ...claims });
   },
 );
+
+/**
+ * PROPOSED for packages/shared/src/api.ts (founder-gated): the console's own Firestore writes
+ * (onboarding a farmer, changing a request's status, editing content) are logged here (TRD §12).
+ * Ids and short codes only: the meta values must be ids, numbers or booleans, never free text.
+ */
+export const auditReq = z.object({
+  action: z.string().regex(/^[a-z][a-z0-9_]{2,39}$/),
+  target: z.string().regex(/^[A-Za-z0-9_/-]{1,120}$/),
+  meta: z
+    .record(z.string().regex(/^[a-zA-Z][a-zA-Z0-9_]{0,30}$/), z.union([z.string().regex(/^[A-Za-z0-9_.:-]{0,64}$/), z.number(), z.boolean(), z.null()]))
+    .refine((m) => Object.keys(m).length <= 10, 'At most 10 meta keys.')
+    .optional(),
+});
+
+/** POST /v1/admin/audit: staff only; 1 D1 row. */
+admin.post('/audit', requireAuth, requireStaff, validateJson(auditReq), async (c) => {
+  const body = c.get('body');
+  await audit(c.env, c.get('user').uid, `console_${body.action}`, body.target, body.meta ?? {});
+  return c.json({ ok: true }, 201);
+});

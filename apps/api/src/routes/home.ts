@@ -5,6 +5,7 @@ import type { AppEnv } from '../env';
 import { ApiError } from '../lib/errors';
 import { firestore } from '../lib/firebase';
 import { requireAdmin, requireAuth } from '../middleware/auth';
+import { auditSafe } from '../lib/audit';
 import { rebuildHome, runHomeBuilder } from '../jobs/homeBuilder';
 
 /** PROPOSED for packages/shared/src/api.ts (founder-gated): the rebuild response (B10). */
@@ -45,4 +46,7 @@ export const home = new Hono<AppEnv>().post('/rebuild/:farmerId', requireAuth, a
 });
 
 /** Admin: start (or continue, with ?continue=1) a homeBuilder pass now (local development and checks). */
-home.post('/run', requireAuth, requireAdmin, async (c) => c.json(await runHomeBuilder(c.env, { start: c.req.query('continue') !== '1' })));
+home.post('/run', requireAuth, requireAdmin, async (c) => {
+  await auditSafe(c.env, c.get('user').uid, 'run_home_builder', 'job');
+  return c.json(await runHomeBuilder(c.env, { start: c.req.query('continue') !== '1' }));
+});
