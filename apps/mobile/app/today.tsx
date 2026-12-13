@@ -277,6 +277,7 @@ export default function TodayScreen() {
                         icon={p.changePct > 0 ? 'arrow-up-bold' : p.changePct < 0 ? 'arrow-down-bold' : 'equal'}
                         label={move}
                       />
+                      <BigButton testID="today-price-open" label={t('today.mandi')} icon="store" variant="secondary" onPress={() => router.push({ pathname: '/mandi', params: { crop: p.cropId } })} />
                     </Card>
                   );
                 })()
@@ -284,9 +285,12 @@ export default function TodayScreen() {
           </>
         )}
 
-        <View className="flex-row gap-3">
+        <View className="flex-row flex-wrap gap-3">
           <Link href="/farm" asChild>
             <IconWord testID="today-farm" icon="sprout" word={t('today.farm')} />
+          </Link>
+          <Link href="/mandi" asChild>
+            <IconWord testID="today-mandi" icon="store" word={t('today.mandi')} />
           </Link>
           <Link href="/inbox" asChild>
             <IconWord testID="today-inbox" icon="bell-outline" word={t('today.inbox')} />
