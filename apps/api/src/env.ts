@@ -20,6 +20,10 @@ export interface Env {
   REQUEST_EMAIL_FROM?: string;
   /** Console origin for the farmer link in emails. */
   CONSOLE_BASE_URL?: string;
+  /** MET Norway asks every client to identify itself (B8). */
+  MET_USER_AGENT?: string;
+  /** 'true' once Meta approves the alert templates; until then alerts go to the team's call list. */
+  WHATSAPP_TEMPLATES_ENABLED?: string;
   /** Comma-separated console origins for CORS. */
   ALLOWED_ORIGINS?: string;
   /** Local development only (`.dev.vars`): loopback host:port of the emulators. */

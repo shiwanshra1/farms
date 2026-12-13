@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { z } from 'zod';
 import { setCustomClaims } from '@anvaddya/server';
 import {
   SCHEMA_VERSION,
@@ -14,6 +15,7 @@ import type { AppEnv } from '../env';
 import { firebaseConfig, firestore } from '../lib/firebase';
 import { newFarmerId, normalizeClaims, sameClaims } from '../lib/claims';
 import { validateJson } from '../lib/validate';
+import { ApiError } from '../lib/errors';
 import { requireAuth } from '../middleware/auth';
 
 const PROVIDER: Record<string, User['providers'][number]> = { 'google.com': 'google', custom: 'whatsapp' };
@@ -69,4 +71,24 @@ export const auth = new Hono<AppEnv>().post('/bootstrap', requireAuth, validateJ
   if (claimsChanged) await setCustomClaims(firebaseConfig(c.env), token.uid, want);
 
   return c.json({ uid: token.uid, role, farmerId: farmerId ?? null, claimsChanged } satisfies BootstrapRes);
+});
+
+/** PROPOSED for packages/shared/src/api.ts (founder-gated): the app's FCM token (B8). */
+export const pushTokenReq = z.object({ token: z.string().min(20).max(4096) });
+
+/**
+ * POST /v1/auth/push-token: keeps the newest 3 FCM tokens on users/{uid} (TRD §11), which the
+ * app cannot write itself. Cost: 1 read, 1 write (none when the token is already last).
+ */
+auth.post('/push-token', requireAuth, validateJson(pushTokenReq), async (c) => {
+  const uid = c.get('user').uid;
+  const { token } = c.get('body');
+  const fs = firestore(c.env);
+  const existing = (await fs.get<User>(path.user(uid)))?.data;
+  if (!existing) throw new ApiError(409, 'no_user', 'Sign in first.');
+  const list = existing.fcmTokens ?? [];
+  if (list[list.length - 1] === token) return c.json({ tokens: list.length });
+  const fcmTokens = [...list.filter((t) => t !== token), token].slice(-3);
+  await fs.set(path.user(uid), { fcmTokens, updatedAt: new Date() }, { merge: true });
+  return c.json({ tokens: fcmTokens.length });
 });

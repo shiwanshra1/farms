@@ -9,6 +9,7 @@ import { plans } from './routes/plans';
 import { mandi } from './routes/mandi';
 import { serviceRequests } from './routes/serviceRequests';
 import { health } from './routes/health';
+import { risk, weather } from './routes/risk';
 
 export function createApp(): Hono<AppEnv> {
   const app = new Hono<AppEnv>();
@@ -35,6 +36,8 @@ export function createApp(): Hono<AppEnv> {
   app.route('/v1/plans', plans);
   app.route('/v1/mandi', mandi);
   app.route('/v1/service-requests', serviceRequests);
+  app.route('/v1/risk', risk);
+  app.route('/v1/weather', weather);
 
   app.notFound((c) => c.json(errorBody('not_found', 'No such route.'), 404));
   app.onError((err, c) => {
