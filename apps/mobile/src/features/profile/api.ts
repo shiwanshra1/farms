@@ -20,12 +20,20 @@ export async function farmerState(farmerId: string): Promise<string | null> {
   return typeof state === 'string' ? state : '';
 }
 
-/** The farmer's state and district: from the cached profile (no billed read), else 1 read. */
-export async function farmerPlace(farmerId: string): Promise<{ stateId: string | null; districtId: string | null }> {
+export interface FarmerPlace {
+  stateId: string | null;
+  districtId: string | null;
+  zoneId?: string | null;
+  phone?: string | null;
+}
+
+/** The farmer's state, district, zone and phone: from the cached profile (no billed read), else 1 read. */
+export async function farmerPlace(farmerId: string): Promise<FarmerPlace> {
   const ref = doc(firestore(), path.farmer(farmerId));
   const pick = (d: unknown) => {
-    const v = (d ?? {}) as { stateId?: unknown; districtId?: unknown };
-    return { stateId: typeof v.stateId === 'string' ? v.stateId : null, districtId: typeof v.districtId === 'string' ? v.districtId : null };
+    const v = (d ?? {}) as Record<string, unknown>;
+    const str = (x: unknown) => (typeof x === 'string' ? x : null);
+    return { stateId: str(v.stateId), districtId: str(v.districtId), zoneId: str(v.zoneId), phone: str(v.phone) };
   };
   try {
     const cached = pick((await getDocFromCache(ref)).data());
