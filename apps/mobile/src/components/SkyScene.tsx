@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Animated, Easing, View } from 'react-native';
-import Svg, { Circle, Defs, Ellipse, LinearGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, Ellipse, Rect } from 'react-native-svg';
 import { pastel, skyColors } from '@/theme';
 import { useReduceMotion } from './useReduceMotion';
 
@@ -34,14 +34,15 @@ const Cloud = ({ w, tint }: { w: number; tint: string }) => (
  * Pastel sky behind the plant (UX 1.1 §3.4): sunny (sun glow pulse), cloudy (clouds drift),
  * rain (streaks), storm (dark clouds + rain), night (moon + stars). Still frames with Reduce motion.
  */
-export function SkyScene({ sky, height = 260, children, testID }: { sky: SkyState; height?: number; children?: ReactNode; testID?: string }) {
+/** `moonY` (0-1) places the moon lower when text covers the top of the sky (Home card). */
+export function SkyScene({ sky, height = 260, children, testID, moonY = 0.22 }: { sky: SkyState; height?: number; children?: ReactNode; testID?: string; moonY?: number }) {
   const reduce = useReduceMotion();
   const moving = !reduce;
   const pulse = useLoop(3000, moving && sky === 'sunny');
   const drift = useLoop(24_000, moving && (sky === 'cloudy' || sky === 'storm' || sky === 'rain'));
   const fall = useLoop(900, moving && (sky === 'rain' || sky === 'storm'), 0.3);
   const twinkle = useLoop(4000, moving && sky === 'night');
-  const [top, bottom] = skyColors[sky];
+  const [top] = skyColors[sky];
   const cloudTint = sky === 'storm' ? pastel.storm : pastel.cloud;
   return (
     <View testID={testID} style={{ height, overflow: 'hidden' }}>
@@ -53,17 +54,12 @@ export function SkyScene({ sky, height = 260, children, testID }: { sky: SkyStat
         importantForAccessibility="no-hide-descendants"
       >
         <Svg width="100%" height="100%">
-          <Defs>
-            <LinearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0" stopColor={top} />
-              <Stop offset="1" stopColor={bottom} />
-            </LinearGradient>
-          </Defs>
-          <Rect width="100%" height="100%" fill="url(#sky)" />
+          {/* Solid colour, no gradient (founder, 15 Dec 2026). */}
+          <Rect width="100%" height="100%" fill={top} />
           {sky === 'night' ? (
             <>
-              <Circle cx="78%" cy="22%" r={22} fill={pastel.star} />
-              <Circle cx="74%" cy="19%" r={18} fill={pastel.night} />
+              <Circle cx="80%" cy={`${moonY * 100}%`} r={22} fill={pastel.star} />
+              <Circle cx="76%" cy={`${(moonY - 0.03) * 100}%`} r={18} fill={top} />
             </>
           ) : null}
         </Svg>

@@ -351,7 +351,11 @@ export const en = {
     chooseDistrict: 'Change district',
   },
   home: {
-    corner: '{{crop}} · DAY {{day}}',
+    sinceSowing: 'days since sowing',
+    toHarvest: 'days to harvest',
+    showForecast: 'Tap to see the next days',
+    hideForecast: 'Tap to hide the next days',
+    corner: '{{crop}} · Day {{day}}',
     grown: '{{pct}}% grown',
     daysLine: '{{since}} days since sowing · {{left}} days to harvest',
     acres_one: '{{count}} acre',
@@ -375,6 +379,8 @@ export const en = {
     allWeather: '10-day weather',
   },
   today: {
+    viewPlan: 'View plan',
+    mandiPrice: 'Mandi price',
     healthTitle: 'Farm health',
     healthGood: 'Good',
     healthWatch: 'Needs a look',
@@ -539,6 +545,7 @@ export const en = {
     waters: { canal: 'Canal', tubewell: 'Tube well', borewell: 'Borewell', pond: 'Pond', rainfed: 'Rain only' },
   },
   seva: {
+    requestThis: 'Request this',
     soonTitle: 'Coming soon in the app',
     title: 'Seva',
     intro: 'Ask our team for help. We will call you to arrange it.',

@@ -77,11 +77,14 @@ it('F10 shows greeting, 4-day weather with risk, top alert, tasks, crop card and
   await wrap(<TodayScreen />);
   expect(await screen.findByText('Namaste, Ramesh')).toBeTruthy();
   expect(screen.getByTestId('today-risk')).toHaveTextContent(/Risk in the next 10 days/);
+  // The forecast lives inside the crop card: tap its sky to see the next days.
+  expect(screen.queryByTestId(`today-day-${TODAY}`)).toBeNull();
+  await fireEvent.press(screen.getByTestId('home-card-cp1-weather'));
   expect(screen.getByTestId(`today-day-${TODAY}`)).toBeTruthy();
   expect(screen.getByTestId(`today-day-${day(3)}`)).toBeTruthy();
   expect(screen.queryByTestId(`today-day-${day(4)}`)).toBeNull();
   expect(screen.getByTestId('today-alert')).toHaveTextContent(/Clear the drains/);
-  expect(screen.getByTestId('home-card-cp1-days')).toHaveTextContent('34 days since sowing · 86 days to harvest');
+  expect(screen.getByTestId('home-card-cp1-days').props.accessibilityLabel).toBe('34 days since sowing · 86 days to harvest');
   expect(screen.getByTestId('today-price')).toHaveTextContent(/Wheat at Ballia: ₹2,600 per quintal/);
   expect(screen.getByTestId('today-price-move')).toHaveTextContent(/Up 4% in a week/);
 

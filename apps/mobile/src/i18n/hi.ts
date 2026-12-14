@@ -353,6 +353,10 @@ export const hi: Messages = {
     chooseDistrict: 'ज़िला बदलें',
   },
   home: {
+    sinceSowing: 'दिन बुवाई के बाद',
+    toHarvest: 'दिन कटाई तक',
+    showForecast: 'अगले दिन देखने के लिए दबाएँ',
+    hideForecast: 'अगले दिन छिपाने के लिए दबाएँ',
     corner: '{{crop}} · दिन {{day}}',
     grown: '{{pct}}% बढ़ी',
     daysLine: 'बुवाई को {{since}} दिन · कटाई में {{left}} दिन',
@@ -377,6 +381,8 @@ export const hi: Messages = {
     allWeather: '10 दिन का मौसम',
   },
   today: {
+    viewPlan: 'योजना देखें',
+    mandiPrice: 'मंडी भाव',
     healthTitle: 'खेत की सेहत',
     healthGood: 'अच्छी',
     healthWatch: 'ध्यान दें',
@@ -541,6 +547,7 @@ export const hi: Messages = {
     waters: { canal: 'नहर', tubewell: 'ट्यूबवेल', borewell: 'बोरवेल', pond: 'तालाब', rainfed: 'सिर्फ़ बारिश' },
   },
   seva: {
+    requestThis: 'यह मँगवाएँ',
     soonTitle: 'जल्द ही ऐप में',
     title: 'सेवा',
     intro: 'हमारी टीम से मदद माँगें। हम व्यवस्था के लिए आपको कॉल करेंगे।',

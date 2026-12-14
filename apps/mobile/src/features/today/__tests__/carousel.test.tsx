@@ -94,7 +94,7 @@ describe('U4 crop carousel', () => {
     expect(screen.getByTestId('home-card-cp1-counter')).toHaveTextContent('01 / 02');
     expect(screen.getByTestId('home-card-cp2-counter')).toHaveTextContent('02 / 02');
     expect(screen.getByTestId('home-card-cp1-name')).toHaveTextContent('Wheat');
-    expect(screen.getByTestId('home-card-cp1-days')).toHaveTextContent('33 days since sowing · 97 days to harvest');
+    expect(screen.getByTestId('home-card-cp1-days').props.accessibilityLabel).toBe('33 days since sowing · 97 days to harvest');
     expect(screen.getByTestId('home-card-cp1-stage')).toHaveTextContent(/25% grown/);
     expect(screen.getByTestId('home-card-cp1-due-spray')).toHaveTextContent(/Spray in 3 days/);
     expect(screen.getByTestId('home-card-cp1-due-fertiliser')).toHaveTextContent(/Fertiliser today/);
