@@ -46,19 +46,28 @@ export interface AppTextProps extends TextProps {
   className?: string;
   /** Script of this text when it differs from the UI language, e.g. a language's own name. */
   lang?: AppLanguage;
+  /** Same-width digits, so prices and totals don't jiggle when they change. */
+  tabular?: boolean;
 }
 
 /** All app text goes through this, so size, colour and script font stay consistent. */
-export function AppText({ variant = 'body', weight = 'regular', tone = 'ink', className = '', style, lang: textLang, ...rest }: AppTextProps) {
+export function AppText({ variant = 'body', weight = 'regular', tone = 'ink', className = '', style, lang: textLang, tabular, ...rest }: AppTextProps) {
   const { lang } = useT();
   const { settings } = useSettings();
   const size = settings.textSize === 'large' ? LARGER[variant] : variant;
   const family = fontFor(textLang ?? lang, weight);
   return (
     <Text
+      // Titles and headlines break into balanced lines (no lonely last word).
+      textBreakStrategy={variant === 'title' || variant === 'headline' ? 'balanced' : 'highQuality'}
+      lineBreakStrategyIOS="standard"
       {...rest}
       className={`${SIZE[size]} ${TONE[tone]} ${className}`}
-      style={[family ? { fontFamily: family } : { fontWeight: weight === 'bold' ? '700' : weight === 'medium' ? '500' : '400' }, style]}
+      style={[
+        family ? { fontFamily: family } : { fontWeight: weight === 'bold' ? '700' : weight === 'medium' ? '500' : '400' },
+        tabular ? { fontVariant: ['tabular-nums'] } : null,
+        style,
+      ]}
     />
   );
 }

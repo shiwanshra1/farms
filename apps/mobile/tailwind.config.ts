@@ -1,14 +1,14 @@
 import type { Config } from 'tailwindcss';
 import tokens from '@anvaddya/tokens/tailwind-preset';
-import { color, pastel, radius11 } from '@anvaddya/tokens';
+import { brand, color, radius11 } from '@anvaddya/tokens';
 
 // nativewind/preset ships no ES module types, so it is loaded with require.
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const nativewindPreset = require('nativewind/preset') as Partial<Config>;
 
 /**
- * Design tokens come from packages/tokens (AGENTS.md): the 1.1 pastel colours and radii (C9), plus
- * the app's extra pastel names.
+ * Design tokens come from packages/tokens (AGENTS.md): the brand palette (Royal Blue, Deep Navy,
+ * Farm Green) and radii. The older soft names (mint, sun, peach, rain) now map to brand surfaces.
  */
 export default {
   content: ['./app/**/*.{ts,tsx}', './src/**/*.{ts,tsx}'],
@@ -24,15 +24,19 @@ export default {
         todo: { DEFAULT: color.todo, soft: color.todoSoft, fg: color.onTodo },
         weather: { DEFAULT: color.weather, soft: color.weatherSoft, fg: color.onWeather },
         success: { DEFAULT: color.success, soft: color.successSoft, fg: color.onSuccess },
-        danger: { DEFAULT: color.danger, soft: color.dangerSoft, fg: color.onDanger },
+        danger: { DEFAULT: color.danger, soft: color.dangerSoft, fg: color.onDanger, fill: color.dangerFill },
+        warning: { DEFAULT: color.warning, soft: color.warningSoft, fill: color.warningFill },
+        header: { DEFAULT: color.header, fg: color.onHeader },
         accent: color.accent,
         growth: color.growth,
-        mint: pastel.leafSoft,
-        sun: pastel.sun,
-        peach: pastel.peach,
-        lavender: pastel.lavender,
-        rain: pastel.rain,
-        night: pastel.night,
+        royal: brand.royal,
+        navy: brand.navy,
+        mint: brand.greenSoft,
+        sun: brand.amberSoft,
+        peach: brand.amberSoft,
+        lavender: brand.blueSurface,
+        rain: brand.softBlue,
+        night: brand.navy,
       },
       borderRadius: {
         card: `${radius11.card}px`,

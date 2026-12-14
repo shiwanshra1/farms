@@ -25,7 +25,9 @@ const config: ExpoConfig = {
   platforms: ['android'],
   android: {
     package: 'in.anvaddya.app',
-    versionCode: 1,
+    versionCode: 2,
+    // Android 14+ predictive back: the screen previews where back will go as the thumb drags.
+    predictiveBackGestureEnabled: true,
     adaptiveIcon: {
       foregroundImage: './assets/brand/adaptive-icon.png',
       backgroundColor: BRAND.leaf,

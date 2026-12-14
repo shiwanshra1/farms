@@ -109,49 +109,94 @@ export const pastel = {
   white: '#FFFFFF',
 } as const;
 
+/**
+ * Anvaddya Farms brand palette (founder, 15 Dec 2026): Royal Blue + Deep Navy + white + Farm Green,
+ * about 65% white/light, 20% navy/blue, 10% blue surfaces, 5% status colours. Four swatches are under
+ * 4.5:1 for small text on white (Action Blue 4.45, Farm Green 4.53 on Cloud White 4.2, Error Red 4.22,
+ * Amber 2.33), so text uses a darker twin (`*Text`) and the swatch stays for icons, fills and charts.
+ */
+export const brand = {
+  royal: '#0755A6',
+  navy: '#06366D',
+  action: '#1479D4',
+  softBlue: '#DCEBFA',
+  cloud: '#F2F7FC',
+  white: '#FFFFFF',
+  blueSurface: '#E8F1FA',
+  borderBlue: '#C9D9EA',
+  ink: '#101828',
+  inkSecondary: '#526174',
+  /** Placeholders, disabled labels and hints only (3.0:1). */
+  inkMuted: '#8996A7',
+  green: '#198754',
+  greenText: '#157347',
+  greenSoft: '#DDF3E6',
+  amber: '#E69A24',
+  amberText: '#8A5300',
+  amberSoft: '#FDEFD9',
+  red: '#D94848',
+  redText: '#B42F2F',
+  redSoft: '#FBE3E3',
+} as const;
+
+/** Hero and background gradients (use sparingly: hero cards and key banners). */
+export const gradients = {
+  hero: { colors: [brand.navy, brand.royal, brand.action], locations: [0, 0.55, 1], angle: 120 },
+  light: { colors: [brand.cloud, brand.blueSurface], locations: [0, 1], angle: 180 },
+} as const;
+
 /** Semantic roles. Components use these, never raw palette steps. */
 export const color = {
-  background: pastel.bg,
-  surface: pastel.card,
-  surfaceMuted: pastel.bgAlt,
-  surfaceSunken: pastel.blueSoft,
-  border: pastel.border,
-  borderStrong: pastel.border,
+  background: brand.cloud,
+  surface: brand.white,
+  surfaceMuted: brand.blueSurface,
+  surfaceSunken: brand.softBlue,
+  border: brand.borderBlue,
+  borderStrong: brand.borderBlue,
 
-  ink: pastel.ink,
-  inkMuted: pastel.inkMuted,
+  ink: brand.ink,
+  inkMuted: brand.inkSecondary,
   /** Placeholders, icons and disabled labels only (not for body copy). */
-  inkSubtle: pastel.inkSubtle,
-  inkInverse: pastel.white,
+  inkSubtle: brand.inkMuted,
+  inkInverse: brand.white,
 
-  primary: pastel.blueText,
-  primaryPressed: pastel.bluePressed,
-  primarySoft: pastel.blueSoft,
-  onPrimary: pastel.white,
+  primary: brand.royal,
+  primaryPressed: brand.navy,
+  primarySoft: brand.softBlue,
+  onPrimary: brand.white,
 
-  todo: pastel.peach,
-  todoSoft: pastel.sun,
-  onTodo: pastel.ink,
+  /** Header and hero surfaces. */
+  header: brand.navy,
+  onHeader: brand.white,
 
-  weather: pastel.blueText,
-  weatherSoft: pastel.rain,
-  onWeather: pastel.white,
+  todo: brand.amberSoft,
+  todoSoft: brand.amberSoft,
+  onTodo: brand.ink,
 
-  danger: pastel.danger,
-  dangerSoft: pastel.dangerSoft,
-  onDanger: pastel.white,
+  weather: brand.royal,
+  weatherSoft: brand.softBlue,
+  onWeather: brand.white,
 
-  success: pastel.leafText,
-  successSoft: pastel.leafSoft,
-  onSuccess: pastel.white,
+  danger: brand.redText,
+  dangerSoft: brand.redSoft,
+  onDanger: brand.white,
+  /** Icons, price-down arrows and chart marks. */
+  dangerFill: brand.red,
 
-  /** Warning marks (map pins, chart series); pale `todo` stays for backgrounds. */
-  warning: pastel.amber,
+  success: brand.greenText,
+  successSoft: brand.greenSoft,
+  onSuccess: brand.white,
 
-  /** 1.1 extras. */
-  accent: pastel.blue,
-  growth: pastel.leaf,
-  borderGreen: pastel.borderGreen,
+  /** Warning text (text-safe); `warningFill` for icons, pins and chart series. */
+  warning: brand.amberText,
+  warningFill: brand.amber,
+  warningSoft: brand.amberSoft,
+
+  /** Selected navigation, focus rings and filled accents (not small text). */
+  accent: brand.action,
+  /** Crop health, growth and price-up marks. */
+  growth: brand.green,
+  borderGreen: brand.greenSoft,
 } as const;
 
 /** Text-on-background pairs that must stay ≥ 4.5:1 (checked in the token tests). */
@@ -161,11 +206,13 @@ export const textPairs: [fg: keyof typeof color, bg: keyof typeof color][] = [
   ['onPrimary', 'primary'], ['onPrimary', 'primaryPressed'], ['primary', 'surface'], ['primary', 'primarySoft'],
   ['onTodo', 'todo'], ['onTodo', 'todoSoft'], ['onWeather', 'weather'], ['weather', 'weatherSoft'],
   ['onDanger', 'danger'], ['danger', 'dangerSoft'], ['danger', 'surface'],
-  ['onSuccess', 'success'], ['success', 'successSoft'], ['success', 'surface'], ['warning', 'surface'],
+  ['onSuccess', 'success'], ['success', 'successSoft'], ['success', 'surface'], ['success', 'background'],
+  ['warning', 'surface'], ['warning', 'warningSoft'], ['danger', 'background'], ['primary', 'background'],
+  ['primary', 'surfaceMuted'], ['onHeader', 'header'], ['inkMuted', 'surfaceSunken'],
 ];
 
 /** Ordered categorical series for console analytics charts (C02), 1.1 pastel family. */
-export const consoleChart = [pastel.blueText, pastel.leafText, pastel.amber, pastel.night, '#7C3AED'] as const;
+export const consoleChart = [brand.royal, brand.green, brand.amber, brand.navy, '#7C3AED'] as const;
 
 /** Sky gradients for the signature "plant under its own sky" card. */
 export const sky = {
@@ -189,4 +236,4 @@ export const skyColors = {
 } as const;
 
 /** UX 1.1 §3.2 radius (dp). */
-export const radius11 = { card: 20, tile: 14, chip: 999, button: 16 } as const;
+export const radius11 = { card: 20, tile: 16, chip: 999, button: 14 } as const;
