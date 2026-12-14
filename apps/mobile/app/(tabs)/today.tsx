@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -29,8 +29,8 @@ import {
   remindTomorrow,
   useHome,
 } from '@/features/today/api';
-import { istDayOf, skyWeatherOf, STRIP_DAYS } from '@/features/today/today';
-import { FarmHealthChip, WeatherHero } from '@/features/today/WeatherHero';
+import { istDayOf } from '@/features/today/today';
+import { FarmHealthChip } from '@/features/today/FarmHealthChip';
 import { HomeSkeleton } from '@/features/today/HomeSkeleton';
 import { SoonRow } from '@/features/me/components/SoonRow';
 import { SuggestionCard } from '@/features/suggest/SuggestionCard';
@@ -89,10 +89,6 @@ export default function TodayScreen() {
   }, [farmerId, bundle, lang, today]);
   useFocusEffect(loadTasks);
 
-  const days = useMemo(
-    () => (home?.weather.days ?? []).filter((d) => d.date >= today),
-    [home, today],
-  );
   const help = (type: string) => router.push({ pathname: '/request', params: { type } });
 
   // Optimistic: the task leaves the list at once and the write runs in the background (the local cache
@@ -148,16 +144,6 @@ export default function TodayScreen() {
 
   const { width } = useWindowDimensions();
   const quickWide = width >= 360;
-  const weatherSpeak = [
-    t('today.weatherTitle'),
-    home?.weather.risk ? t('today.riskBadge') : '',
-    ...days.slice(0, STRIP_DAYS).map(
-      (d) =>
-        `${d.date === today ? t('today.todayShort') : d.date}: ${t(`weather.sky.${skyWeatherOf(d.symbol)}`)}, ${t('today.tempRange', { min: Math.round(d.tMinC), max: Math.round(d.tMaxC) })}, ${t('today.rainMm', { mm: Math.round(d.rainMm) })}`,
-    ),
-  ]
-    .filter(Boolean)
-    .join('. ');
   const refresh = async () => {
     loadTasks();
     requestReminderSync();
@@ -191,7 +177,6 @@ export default function TodayScreen() {
             </Card>
           ) : (
             <>
-              <WeatherHero days={days} today={today} speak={weatherSpeak} />
               <FarmHealthChip risk={!!home.weather.risk} alert={!!top} />
               <View className="-mx-4">
                 <CropCarousel home={home} bundle={bundle} today={today} />

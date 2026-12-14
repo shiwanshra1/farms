@@ -42,6 +42,8 @@ beforeEach(() => {
 it('F24 tiles open F25 with the type', async () => {
   await wrap(<SevaScreen />);
   await fireEvent.press(screen.getByTestId('seva-drone'));
+  expect(screen.getByTestId('seva-sheet-desc')).toHaveTextContent(/drone/);
+  await fireEvent.press(screen.getByTestId('seva-go'));
   expect(router.push).toHaveBeenCalledWith({ pathname: '/request', params: { type: 'drone' } });
 });
 
@@ -69,12 +71,14 @@ it('F25 from F34 shows the scheme, can use a field, and blocks the 6th request w
   expect((sendRequest as jest.Mock).mock.calls[0][2]).toMatchObject({ type: 'scheme_help', refId: 'pm-kisan', plotId: 'p1' });
 });
 
-it('U9 Seva shows four sections of cards with a line each; land cards open the form with their type', async () => {
+it('U9 Seva shows four sections of icon tiles; a tile opens its line in a sheet, then the form with its type', async () => {
   await wrap(<SevaScreen />);
   for (const sec of ['help', 'build', 'land', 'paperwork']) expect(screen.getByTestId(`seva-section-${sec}`)).toBeTruthy();
   expect(screen.getByTestId('seva-section-land')).toHaveTextContent(/Sell land.*Buy land.*Give land on lease.*Take land on lease/);
-  expect(screen.getByTestId('seva-land_sell')).toHaveTextContent(/We find a buyer for your land.*Explore/);
+  await fireEvent.press(screen.getByTestId('seva-land_sell'));
+  expect(screen.getByTestId('seva-sheet-desc')).toHaveTextContent(/We find a buyer for your land/);
   await fireEvent.press(screen.getByTestId('seva-land_lease_in'));
+  await fireEvent.press(screen.getByTestId('seva-go'));
   expect(router.push).toHaveBeenCalledWith({ pathname: '/request', params: { type: 'land_lease_in' } });
 });
 

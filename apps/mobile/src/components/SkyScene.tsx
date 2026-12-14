@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Animated, Easing, View } from 'react-native';
-import Svg, { Circle, Defs, Ellipse, LinearGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, Ellipse, Rect } from 'react-native-svg';
 import { pastel, skyColors } from '@/theme';
 import { useReduceMotion } from './useReduceMotion';
 
@@ -41,7 +41,7 @@ export function SkyScene({ sky, height = 260, children, testID }: { sky: SkyStat
   const drift = useLoop(24_000, moving && (sky === 'cloudy' || sky === 'storm' || sky === 'rain'));
   const fall = useLoop(900, moving && (sky === 'rain' || sky === 'storm'), 0.3);
   const twinkle = useLoop(4000, moving && sky === 'night');
-  const [top, bottom] = skyColors[sky];
+  const [top] = skyColors[sky];
   const cloudTint = sky === 'storm' ? pastel.storm : pastel.cloud;
   return (
     <View testID={testID} style={{ height, overflow: 'hidden' }}>
@@ -53,17 +53,12 @@ export function SkyScene({ sky, height = 260, children, testID }: { sky: SkyStat
         importantForAccessibility="no-hide-descendants"
       >
         <Svg width="100%" height="100%">
-          <Defs>
-            <LinearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0" stopColor={top} />
-              <Stop offset="1" stopColor={bottom} />
-            </LinearGradient>
-          </Defs>
-          <Rect width="100%" height="100%" fill="url(#sky)" />
+          {/* Solid colour, no gradient (founder, 15 Dec 2026). */}
+          <Rect width="100%" height="100%" fill={top} />
           {sky === 'night' ? (
             <>
               <Circle cx="78%" cy="22%" r={22} fill={pastel.star} />
-              <Circle cx="74%" cy="19%" r={18} fill={pastel.night} />
+              <Circle cx="74%" cy="19%" r={18} fill={top} />
             </>
           ) : null}
         </Svg>
