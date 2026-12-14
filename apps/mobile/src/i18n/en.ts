@@ -468,6 +468,8 @@ export const en = {
     none: 'No forecast yet.',
   },
   request: {
+    slideSend: 'Slide to send',
+    errLimitShort: 'You can send 5 requests a day. Try tomorrow.',
     title: 'Request a service',
     service: 'Service',
     types: {
@@ -927,6 +929,7 @@ export const en = {
     errFailed: 'Could not send. Check your internet and try again.',
   },
   privacy: {
+    deleteHold: 'Keep holding to ask…',
     title: 'My data and privacy',
     holdTitle: 'What we hold about you',
     hold: {

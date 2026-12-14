@@ -53,7 +53,7 @@ it('F25 sends a labour request from GPS with the prefilled phone and shows the s
   expect(await screen.findByText(/Location found \(within 9 m\)/)).toBeTruthy();
   expect(screen.getByTestId('request-phone')).toHaveDisplayValue('9876543210');
   await fireEvent.changeText(screen.getByTestId('request-workers'), '3');
-  await fireEvent.press(screen.getByTestId('request-send'));
+  await fireEvent(screen.getByTestId('request-send'), 'accessibilityTap');
   expect(await screen.findByTestId('request-sent')).toHaveTextContent(/within 24 hours/);
   const [farmerId, day, data] = (sendRequest as jest.Mock).mock.calls[0];
   expect([farmerId, day]).toEqual(['f1', '2026-12-13']);
@@ -66,7 +66,7 @@ it('F25 from F34 shows the scheme, can use a field, and blocks the 6th request w
   await wrap(<RequestScreen />);
   expect(await screen.findByTestId('request-about')).toHaveTextContent(/PM-KISAN|Kisan/i);
   await fireEvent.press(await screen.findByTestId('request-where-p1'));
-  await fireEvent.press(screen.getByTestId('request-send'));
+  await fireEvent(screen.getByTestId('request-send'), 'accessibilityTap');
   expect(await screen.findByTestId('request-error')).toHaveTextContent(/5 requests today/);
   expect((sendRequest as jest.Mock).mock.calls[0][2]).toMatchObject({ type: 'scheme_help', refId: 'pm-kisan', plotId: 'p1' });
 });
@@ -95,7 +95,7 @@ it('U9 sell land: land fields, privacy note, no day chips; sends one request wit
   await fireEvent.press(screen.getByTestId('land-water-tubewell'));
   await fireEvent.press(screen.getByTestId('land-road-yes'));
   await fireEvent.press(screen.getByTestId('land-docs-not_sure'));
-  await fireEvent.press(screen.getByTestId('request-send'));
+  await fireEvent(screen.getByTestId('request-send'), 'accessibilityTap');
   expect(await screen.findByTestId('request-sent')).toBeTruthy();
   expect((sendRequest as jest.Mock).mock.calls[0][2]).toMatchObject({
     type: 'land_sell',
@@ -113,7 +113,7 @@ it('U9 lease in: wanted range, rent per acre per year and purpose', async () => 
   await fireEvent.changeText(screen.getByTestId('land-area-max'), '4');
   await fireEvent.changeText(screen.getByTestId('land-price'), '20000');
   await fireEvent.press(screen.getByTestId('land-purpose-farming'));
-  await fireEvent.press(screen.getByTestId('request-send'));
+  await fireEvent(screen.getByTestId('request-send'), 'accessibilityTap');
   expect(await screen.findByTestId('request-sent')).toBeTruthy();
   expect((sendRequest as jest.Mock).mock.calls[0][2].land).toEqual({ areaMinAcres: 1, areaMaxAcres: 4, priceRs: 20000, priceUnit: 'per_acre_year', purpose: 'farming' });
 });
