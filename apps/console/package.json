@@ -7,7 +7,8 @@
     "dev": "next dev --port 3000",
     "build": "next build",
     "typecheck": "tsc -p .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "deploy": "wrangler deploy"
   },
   "dependencies": {
     "@anvaddya/content": "workspace:*",
