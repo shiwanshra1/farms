@@ -17,7 +17,7 @@ function Digit({ d, h, i, textProps }: { d: number; h: number; i: number; textPr
     <View style={{ height: h, overflow: 'hidden' }}>
       <Animated.View style={style}>
         {DIGITS.map((n) => (
-          <AppText key={n} {...textProps} tabular style={{ height: h, lineHeight: h }}>
+          <AppText key={n} {...textProps} tabular style={[textProps.style, { height: h, lineHeight: h }]}>
             {n}
           </AppText>
         ))}
@@ -30,21 +30,21 @@ function Digit({ d, h, i, textProps }: { d: number; h: number; i: number; textPr
  * A formatted number (₹1,25,000) whose digits roll into place one after another when it changes,
  * so the eye catches the change. Separators and symbols stay still. Screen readers read the text.
  */
-export function RollingNumber({ value, lineHeight = 30, ...textProps }: { value: string; lineHeight?: number } & AppTextProps) {
+export function RollingNumber({ value, lineHeight = 30, testID, ...textProps }: { value: string; lineHeight?: number } & AppTextProps) {
   const reduce = useReduceMotion();
-  if (reduce) return <AppText {...textProps} tabular>{value}</AppText>;
+  if (reduce) return <AppText {...textProps} testID={testID} tabular>{value}</AppText>;
   const chars = [...value];
   const digitCount = chars.filter((c) => /\d/.test(c)).length;
   let di = 0;
   return (
-    <View accessible accessibilityLabel={value} className="flex-row items-end">
+    <View testID={testID} accessible accessibilityLabel={value} className="flex-row items-end">
       {chars.map((c, k) => {
         if (/\d/.test(c)) {
           const i = digitCount - 1 - di++;
           return <Digit key={`d${k}-${chars.length}`} d={Number(c)} h={lineHeight} i={i} textProps={textProps} />;
         }
         return (
-          <AppText key={`c${k}`} {...textProps} tabular style={{ height: lineHeight, lineHeight }}>
+          <AppText key={`c${k}`} {...textProps} tabular style={[textProps.style, { height: lineHeight, lineHeight }]}>
             {c}
           </AppText>
         );

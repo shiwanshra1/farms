@@ -1,4 +1,6 @@
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
+import { PressScale } from './motion/PressScale';
+import { feel } from '@/theme';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { color } from '@/theme';
 import { AppText } from './AppText';
@@ -15,7 +17,10 @@ export interface BottomBarItem {
 
 function Tab({ item }: { item: BottomBarItem }) {
   return (
-    <Pressable
+    // Tab squish: the tab presses down to 86% and springs back.
+    <PressScale
+      scale={feel.tabSquish}
+      tick
       testID={`tab-${item.key}`}
       onPress={item.onPress}
       accessibilityRole="tab"
@@ -29,7 +34,7 @@ function Tab({ item }: { item: BottomBarItem }) {
         {item.label}
       </AppText>
       <View className={item.selected ? 'h-1 w-6 rounded-chip bg-primary' : 'h-1 w-6'} />
-    </Pressable>
+    </PressScale>
   );
 }
 
@@ -40,14 +45,14 @@ export function BottomBar({ items, centre }: { items: [BottomBarItem, BottomBarI
     <View testID="bottom-bar" accessibilityRole="tablist" className="flex-row items-end border-t border-border bg-surface px-1" style={{ paddingBottom: Math.max(insets.bottom, 6) }}>
       <Tab item={items[0]} />
       <Tab item={items[1]} />
-      <Pressable testID="tab-centre" onPress={centre.onPress} accessibilityRole="button" accessibilityLabel={centre.label} className="flex-1 items-center" style={[tap, { marginTop: -28 }]}>
+      <PressScale scale={feel.tabSquish} tick testID="tab-centre" onPress={centre.onPress} accessibilityRole="button" accessibilityLabel={centre.label} className="flex-1 items-center" style={[tap, { marginTop: -28 }]}>
         <View className="items-center justify-center rounded-chip border-4 border-background bg-primary" style={{ width: 64, height: 64 }}>
           <Icon name={centre.icon} size={30} color={color.onPrimary} />
         </View>
         <AppText variant="caption" weight="medium" tone="primary" numberOfLines={1} className="mt-1 text-center">
           {centre.label}
         </AppText>
-      </Pressable>
+      </PressScale>
       <Tab item={items[2]} />
       <Tab item={items[3]} />
     </View>

@@ -1,4 +1,6 @@
-import { Pressable, Switch, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { BounceSwitch } from './motion/BounceSwitch';
+import { haptic } from '@/lib/haptics';
 import { color } from '@/theme';
 import { AppText } from './AppText';
 import { Icon, type IconName } from './Icon';
@@ -22,7 +24,14 @@ export function SwitchRow({ icon, label, value, onChange, note, hint, locked, te
   return (
     <Pressable
       testID={testID}
-      onPress={locked ? undefined : () => onChange?.(!value)}
+      onPress={
+        locked
+          ? undefined
+          : () => {
+              haptic('tick');
+              onChange?.(!value);
+            }
+      }
       disabled={locked}
       accessibilityRole="switch"
       accessibilityLabel={note ? `${label}, ${note}` : label}
@@ -40,15 +49,8 @@ export function SwitchRow({ icon, label, value, onChange, note, hint, locked, te
           </AppText>
         ) : null}
       </View>
-      <Switch
-        value={value}
-        disabled={locked}
-        onValueChange={onChange}
-        trackColor={{ true: color.primary, false: color.borderStrong }}
-        thumbColor={color.surface}
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-      />
+      {/* The switch slides with a small bounce; the whole row is the control. */}
+      <BounceSwitch value={value} disabled={locked} />
     </Pressable>
   );
 }
