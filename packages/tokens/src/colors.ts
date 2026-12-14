@@ -68,52 +68,104 @@ export const palette = {
   black: '#000000',
 } as const;
 
-/** Semantic roles. Components use these, never raw palette steps. */
-export const color = {
-  background: palette.cream[100],
-  surface: palette.white,
-  surfaceMuted: palette.cream[50],
-  surfaceSunken: palette.cream[200],
-  border: palette.cream[300],
-  borderStrong: palette.soil[200],
-
-  ink: palette.soil[900],
-  /** Secondary body text (WCAG AA ≥ 4.5:1 on cream[100] and white). */
-  inkMuted: palette.soil[600],
-  /** Placeholders, icons and disabled labels only (not for body copy). */
-  inkSubtle: palette.soil[400],
-  inkInverse: palette.white,
-
-  primary: palette.leaf[600],
-  primaryPressed: palette.leaf[700],
-  primarySoft: palette.leaf[50],
-  onPrimary: palette.white,
-
-  todo: palette.turmeric[400],
-  todoSoft: palette.turmeric[50],
-  onTodo: palette.soil[900],
-
-  weather: palette.sky[600],
-  weatherSoft: palette.sky[50],
-  onWeather: palette.white,
-
-  danger: palette.danger[600],
-  dangerSoft: palette.danger[50],
-  onDanger: palette.white,
-
-  success: palette.leaf[500],
-  successSoft: palette.leaf[50],
-  onSuccess: palette.white,
+/**
+ * UX 1.1 §3.2 pastel palette (C9). Text colours are darkened where the spec's swatch is under 4.5:1:
+ * blue #1E88E5 on white is 3.7:1, so buttons and links use #1565C0; leaf #2E9E62 is 3.4:1, so "good"
+ * text uses #1A6B43; danger #D64545 is 4.4:1, so danger uses #B42F2F; muted #64748B is 4.49:1 on the
+ * mint background, so muted text uses #56657A. The bright swatches stay for icons and art.
+ * `palette` above stays for the console's older utility classes.
+ */
+export const pastel = {
+  bg: '#F3FAF6',
+  bgAlt: '#F4F8FD',
+  card: '#FFFFFF',
+  border: '#D6E4F5',
+  borderGreen: '#CFE8DA',
+  blue: '#1E88E5',
+  blueText: '#1565C0',
+  bluePressed: '#0F4C92',
+  blueSoft: '#E8F1FC',
+  leaf: '#2E9E62',
+  leafText: '#1A6B43',
+  leafSoft: '#D5F0E0',
+  sun: '#FFF3C4',
+  sunGlow: '#FFE08A',
+  peach: '#FFE4CC',
+  /** Strong amber for warning marks on maps and charts (text-safe on white: 5.2:1). */
+  amber: '#C2410C',
+  lavender: '#E6E3F5',
+  cloud: '#FFFFFF',
+  rain: '#DCEBFA',
+  rainStreak: '#9CC3EC',
+  storm: '#C9C3E6',
+  night: '#2B3A67',
+  nightDeep: '#1D2850',
+  star: '#FFF3C4',
+  ink: '#0F172A',
+  inkMuted: '#56657A',
+  inkSubtle: '#94A3B8',
+  danger: '#B42F2F',
+  dangerSoft: '#FDE2E2',
+  white: '#FFFFFF',
 } as const;
 
-/** Ordered categorical series for console analytics charts (C02). */
-export const consoleChart = [
-  palette.leaf[600],
-  palette.sky[600],
-  palette.turmeric[500],
-  palette.soil[500],
-  palette.leaf[400],
-] as const;
+/** Semantic roles. Components use these, never raw palette steps. */
+export const color = {
+  background: pastel.bg,
+  surface: pastel.card,
+  surfaceMuted: pastel.bgAlt,
+  surfaceSunken: pastel.blueSoft,
+  border: pastel.border,
+  borderStrong: pastel.border,
+
+  ink: pastel.ink,
+  inkMuted: pastel.inkMuted,
+  /** Placeholders, icons and disabled labels only (not for body copy). */
+  inkSubtle: pastel.inkSubtle,
+  inkInverse: pastel.white,
+
+  primary: pastel.blueText,
+  primaryPressed: pastel.bluePressed,
+  primarySoft: pastel.blueSoft,
+  onPrimary: pastel.white,
+
+  todo: pastel.peach,
+  todoSoft: pastel.sun,
+  onTodo: pastel.ink,
+
+  weather: pastel.blueText,
+  weatherSoft: pastel.rain,
+  onWeather: pastel.white,
+
+  danger: pastel.danger,
+  dangerSoft: pastel.dangerSoft,
+  onDanger: pastel.white,
+
+  success: pastel.leafText,
+  successSoft: pastel.leafSoft,
+  onSuccess: pastel.white,
+
+  /** Warning marks (map pins, chart series); pale `todo` stays for backgrounds. */
+  warning: pastel.amber,
+
+  /** 1.1 extras. */
+  accent: pastel.blue,
+  growth: pastel.leaf,
+  borderGreen: pastel.borderGreen,
+} as const;
+
+/** Text-on-background pairs that must stay ≥ 4.5:1 (checked in the token tests). */
+export const textPairs: [fg: keyof typeof color, bg: keyof typeof color][] = [
+  ['ink', 'background'], ['ink', 'surface'], ['ink', 'surfaceMuted'], ['ink', 'surfaceSunken'],
+  ['inkMuted', 'background'], ['inkMuted', 'surface'], ['inkMuted', 'surfaceMuted'],
+  ['onPrimary', 'primary'], ['onPrimary', 'primaryPressed'], ['primary', 'surface'], ['primary', 'primarySoft'],
+  ['onTodo', 'todo'], ['onTodo', 'todoSoft'], ['onWeather', 'weather'], ['weather', 'weatherSoft'],
+  ['onDanger', 'danger'], ['danger', 'dangerSoft'], ['danger', 'surface'],
+  ['onSuccess', 'success'], ['success', 'successSoft'], ['success', 'surface'], ['warning', 'surface'],
+];
+
+/** Ordered categorical series for console analytics charts (C02), 1.1 pastel family. */
+export const consoleChart = [pastel.blueText, pastel.leafText, pastel.amber, pastel.night, '#7C3AED'] as const;
 
 /** Sky gradients for the signature "plant under its own sky" card. */
 export const sky = {
@@ -126,3 +178,15 @@ export const sky = {
 } as const;
 
 export type SkyCondition = keyof typeof sky;
+
+/** Sky states for SkyScene (UX 1.1 §3.4): top and bottom of the gradient. */
+export const skyColors = {
+  sunny: [pastel.sun, pastel.bg],
+  cloudy: [pastel.lavender, pastel.bgAlt],
+  rain: [pastel.rain, pastel.bgAlt],
+  storm: [pastel.storm, pastel.lavender],
+  night: [pastel.nightDeep, pastel.night],
+} as const;
+
+/** UX 1.1 §3.2 radius (dp). */
+export const radius11 = { card: 20, tile: 14, chip: 999, button: 16 } as const;

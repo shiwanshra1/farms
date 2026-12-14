@@ -36,7 +36,7 @@ export function buildMapStyleSpec(esriApiKey?: string) {
 export function markerColorForFeature(feature: PlotMapFeature, mode: 'crop' | 'risk'): string {
   if (mode === 'risk') {
     if (feature.riskLevel === 'danger') return color.danger;
-    if (feature.riskLevel === 'warning') return color.todo;
+    if (feature.riskLevel === 'warning') return color.warning;
     return color.primary;
   }
   let hash = 0;

@@ -2,6 +2,10 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   color,
+  pastel,
+  radius11,
+  skyColors,
+  textPairs,
   consoleChart,
   consoleFontFamily,
   consoleFontSize,
@@ -38,24 +42,19 @@ function contrastRatio(fg: string, bg: string): number {
 }
 
 describe('brand tokens (PRD §12)', () => {
-  it('maps PRD brand colours to semantic roles', () => {
-    expect(color.primary).toBe(palette.leaf[600]);
-    expect(color.background).toBe(palette.cream[100]);
-    expect(color.inkMuted).toBe(palette.soil[600]);
-    expect(color.todo).toBe(palette.turmeric[400]);
-    expect(color.weather).toBe(palette.sky[600]);
-    expect(color.danger).toBe(palette.danger[600]);
+  it('maps the UX 1.1 pastel palette to semantic roles (C9)', () => {
+    expect(color.background).toBe(pastel.bg);
+    expect(color.primary).toBe(pastel.blueText);
+    expect(color.accent).toBe(pastel.blue);
+    expect(color.success).toBe(pastel.leafText);
+    expect(color.todo).toBe(pastel.peach);
+    expect(color.danger).toBe(pastel.danger);
+    expect(skyColors.sunny).toEqual([pastel.sun, pastel.bg]);
+    expect(radius11.card).toBe(20);
   });
 
-  it('meets WCAG AA contrast (>= 4.5:1) for semantic text pairings', () => {
-    expect(contrastRatio(color.ink, color.background)).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio(color.ink, color.surface)).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio(color.inkMuted, color.background)).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio(color.inkMuted, color.surface)).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio(color.onPrimary, color.primary)).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio(color.onTodo, color.todo)).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio(color.onWeather, color.weather)).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio(color.onDanger, color.danger)).toBeGreaterThanOrEqual(4.5);
+  it.each(textPairs)('%s on %s meets WCAG AA (>= 4.5:1)', (fg, bg) => {
+    expect(contrastRatio(color[fg], color[bg])).toBeGreaterThanOrEqual(4.5);
   });
 
   it('keeps mobile body typography at 17-18 px and tap target >= 56 px', () => {
