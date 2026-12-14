@@ -1,5 +1,5 @@
 import { SignJWT, exportJWK, generateKeyPair, type JWK } from 'jose';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as data from '@anvaddya/content';
 import { AGMARKNET_CURRENT, JWKS_CACHE_KEY, monthMinus } from '@anvaddya/server';
 import { adminHealthRes, type MandiCompareRes, type MandiForecastRes, type MandiLatestRes, type MandiMarketsRes, type Role } from '@anvaddya/shared';
@@ -37,6 +37,18 @@ async function d1(): Promise<D1Database & { raw: Sqlite }> {
   // The double implements only what the code under test calls.
   return { raw: db, prepare: (sql: string) => stmt(sql), batch: async (l: Stmt[]) => Promise.all(l.map((s) => s.run())) } as unknown as D1Database & { raw: Sqlite };
 }
+
+// Routes may call data.gov.in live (mandi/live.ts). Tests never reach the network: by default the
+// call fails, which is also the "data.gov.in is down" case, so existing answers must be unchanged.
+let liveCalls: URL[] = [];
+beforeEach(() => {
+  liveCalls = [];
+  vi.stubGlobal('fetch', (async (input: RequestInfo | URL) => {
+    liveCalls.push(new URL(String(input)));
+    return new Response('down', { status: 521 });
+  }) as typeof fetch);
+});
+afterEach(() => vi.unstubAllGlobals());
 
 let keys: Awaited<ReturnType<typeof generateKeyPair>>;
 let jwk: JWK;
@@ -408,6 +420,71 @@ describe('mandiImport outages (data.gov.in 521, 14 Dec 2026)', () => {
     // A run from another day is not resumed.
     kv.store.set('mandi:cursor', JSON.stringify({ ...JSON.parse(kv.store.get('mandi:cursor')!), date: '2026-01-01', resumed: false, failures: ['import@1: x'] }));
     expect(await runMandiImport(env, { fetchImpl: dg.impl, map: MAP })).toBeNull();
+  });
+});
+
+describe('live top-up (weather-style fallback)', () => {
+  const auth = async () => ({ headers: { authorization: `Bearer ${await token()}` } });
+  const liveRows = (district: string, n: number) => ({
+    status: 'ok',
+    total: n,
+    count: n,
+    records: Array.from({ length: n }, (_, i) => ({
+      state: 'Uttar Pradesh',
+      district,
+      market: i % 2 ? 'Rasda' : 'Ballia',
+      commodity: 'Wheat',
+      variety: `V${i}`,
+      arrival_date: dmy(TODAY),
+      min_price: 2600,
+      max_price: 2900,
+      modal_price: 2800,
+    })),
+  });
+
+  it('a stale district is fetched live once, saved, and served by the same routes', async () => {
+    const env = await makeEnv();
+    vi.stubGlobal('fetch', (async (input: RequestInfo | URL) => {
+      liveCalls.push(new URL(String(input)));
+      return new Response(JSON.stringify(liveRows('Ballia', 4)), { headers: { 'content-type': 'application/json' } });
+    }) as typeof fetch);
+    const markets = (await (await createApp().request('/v1/mandi/markets?district=126', await auth(), env)).json()) as MandiMarketsRes;
+    expect(markets.markets.map((m) => m.market).sort()).toEqual(['Ballia', 'Rasda']);
+    expect(liveCalls).toHaveLength(1);
+    expect(liveCalls[0]!.searchParams.get('filters[state.keyword]')).toBe('Uttar Pradesh');
+    expect(liveCalls[0]!.searchParams.get('filters[district]')).toBe('Ballia');
+    const latest = (await (await createApp().request('/v1/mandi?district=126', await auth(), env)).json()) as MandiLatestRes;
+    expect(latest.prices[0]).toMatchObject({ commodity: 'Wheat', modal: 2800, date: TODAY });
+    // Now fresh: no second live call.
+    expect(liveCalls).toHaveLength(1);
+  });
+
+  it('a district with fresh stored prices never calls data.gov.in', async () => {
+    const env = await makeEnv();
+    raw(env)
+      .prepare('INSERT INTO mandi_prices (date, state, district, market, commodity, variety, min, max, modal, state_lgd, district_lgd) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(daysAgo(1), 'Uttar Pradesh', 'Ballia', 'Ballia', 'Wheat', 'Dara', 2700, 2900, 2830, '9', '126');
+    await createApp().request('/v1/mandi/markets?district=126', await auth(), env);
+    expect(liveCalls).toHaveLength(0);
+  });
+
+  it('data.gov.in down: same answer as before, and no retry for 2 hours', async () => {
+    const env = await makeEnv();
+    const res = await createApp().request('/v1/mandi?district=126', await auth(), env);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ districtLgd: '126', prices: [] });
+    const n = liveCalls.length;
+    expect(n).toBeGreaterThan(0);
+    await createApp().request('/v1/mandi/markets?district=126', await auth(), env);
+    expect(liveCalls).toHaveLength(n);
+    const kv = env.KV as unknown as { store: Map<string, string> };
+    expect(kv.store.get(`mandi:live:${TODAY}:126`)).toBe('retry');
+  });
+
+  it('a district the name map does not know is skipped', async () => {
+    const env = await makeEnv();
+    await createApp().request('/v1/mandi/markets?district=99999', await auth(), env);
+    expect(liveCalls).toHaveLength(0);
   });
 });
 

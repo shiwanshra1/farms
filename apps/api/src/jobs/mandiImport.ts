@@ -55,11 +55,27 @@ export interface MandiImportResult extends MandiCursor {
   matchedPct: number;
 }
 
+/** A fresh run cursor (also the scratch cursor the live top-up saves through). */
+export const newCursor = (today: string): MandiCursor => ({
+  date: today,
+  phase: 'import',
+  page: 0,
+  rows: 0,
+  matched: 0,
+  districts: [],
+  months: [],
+  rolled: 0,
+  pruned: 0,
+  unmatched: {},
+  failures: [],
+  startedAt: new Date().toISOString(),
+});
+
 export const istToday = () => new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
 
 const result = (c: MandiCursor): MandiImportResult => ({ ...c, matchedPct: c.rows ? Math.round((c.matched / c.rows) * 1000) / 10 : 0 });
 
-async function save(env: Env, rows: MandiRow[], cur: MandiCursor, map: AgmarkDistrictMap): Promise<void> {
+export async function save(env: Env, rows: MandiRow[], cur: MandiCursor, map: AgmarkDistrictMap): Promise<void> {
   const stmts: D1PreparedStatement[] = [];
   const price = env.DB.prepare(
     'INSERT OR REPLACE INTO mandi_prices (date, state, district, market, commodity, variety, min, max, modal, state_lgd, district_lgd) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
@@ -160,7 +176,7 @@ export async function runMandiImport(
   const map = opts.map ?? AGMARK_DISTRICTS;
   let cur = JSON.parse((await env.KV.get(MANDI_CURSOR_KEY)) ?? 'null') as MandiCursor | null;
   if (opts.start) {
-    cur = { date: today, phase: 'import', page: 0, rows: 0, matched: 0, districts: [], months: [], rolled: 0, pruned: 0, unmatched: {}, failures: [], startedAt: new Date().toISOString() };
+    cur = newCursor(today);
   }
   // Today's run gave up while importing (an old cursor from before maxFailures): resume it once
   // from the page it reached instead of losing the day.
