@@ -351,6 +351,7 @@ export const en = {
     chooseDistrict: 'Change district',
   },
   home: {
+    rainShort: 'Rain',
     sinceSowing: 'days since sowing',
     toHarvest: 'days to harvest',
     showForecast: 'Tap to see the next days',
@@ -979,6 +980,11 @@ export const en = {
     about: 'About the app',
     signOut: 'Sign out',
     soonTitle: 'Coming soon',
+  },
+  widget: {
+    empty: 'Open Anvaddya and add a crop to see it here.',
+    prev: 'Previous crop',
+    next: 'Next crop',
   },
   ui: {
     menu: 'Menu',

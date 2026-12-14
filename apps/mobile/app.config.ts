@@ -18,14 +18,14 @@ const config: ExpoConfig = {
   name: 'Anvaddya Farms',
   slug: 'anvaddya-farms',
   scheme: 'anvaddya',
-  version: '0.2.0',
+  version: '0.2.1',
   orientation: 'portrait',
   userInterfaceStyle: 'light',
   icon: './assets/brand/icon.png',
   platforms: ['android'],
   android: {
     package: 'in.anvaddya.app',
-    versionCode: 2,
+    versionCode: 3,
     // Android 14+ predictive back: the screen previews where back will go as the thumb drags.
     predictiveBackGestureEnabled: true,
     adaptiveIcon: {
@@ -36,6 +36,26 @@ const config: ExpoConfig = {
   },
   plugins: [
     './plugins/withReleaseSigning',
+    // Home-screen widget (free library, no service): 2x2 crop card, redrawn every 30 min and when Home opens.
+    [
+      'react-native-android-widget',
+      {
+        widgets: [
+          {
+            name: 'CropCard',
+            label: 'Anvaddya crop',
+            description: 'Your crop, today\'s weather and the plant.',
+            minWidth: '110dp',
+            minHeight: '110dp',
+            targetCellWidth: 2,
+            targetCellHeight: 2,
+            resizeMode: 'horizontal|vertical',
+            widgetCategory: 'home_screen',
+            updatePeriodMillis: 1800000,
+          },
+        ],
+      },
+    ],
     'expo-router',
     'expo-font',
     'expo-status-bar',

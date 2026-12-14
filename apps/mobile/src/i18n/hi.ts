@@ -353,6 +353,7 @@ export const hi: Messages = {
     chooseDistrict: 'ज़िला बदलें',
   },
   home: {
+    rainShort: 'बारिश',
     sinceSowing: 'दिन बुवाई के बाद',
     toHarvest: 'दिन कटाई तक',
     showForecast: 'अगले दिन देखने के लिए दबाएँ',
@@ -981,6 +982,11 @@ export const hi: Messages = {
     about: 'ऐप के बारे में',
     signOut: 'साइन आउट',
     soonTitle: 'जल्द आ रहा है',
+  },
+  widget: {
+    empty: 'अपनी फसल यहाँ देखने के लिए अन्वद्य खोलें और फसल जोड़ें।',
+    prev: 'पिछली फसल',
+    next: 'अगली फसल',
   },
   ui: {
     menu: 'मेन्यू',

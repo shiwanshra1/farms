@@ -35,6 +35,7 @@ import { HomeSkeleton } from '@/features/today/HomeSkeleton';
 import { SoonRow } from '@/features/me/components/SoonRow';
 import { SuggestionCard } from '@/features/suggest/SuggestionCard';
 import { devToolsOn } from '@/lib/devTools';
+import { publishWidget } from '@/features/widget/publish';
 
 
 /** The 4 shortcuts under Today's work (icon + word, 2 or 4 across by screen width). */
@@ -137,6 +138,12 @@ export default function TodayScreen() {
       setNote({ text: t('today.savedFailed'), bad: true });
     }
   };
+
+  // Home-screen widget: refresh its on-phone snapshot whenever Home has new data (0 reads).
+  useEffect(() => {
+    if (home && bundle) void publishWidget(home, bundle, t, chain, today);
+    // chain/t follow lang; a new home doc or language is what should refresh it.
+  }, [home, bundle, lang, today]);
 
   const greeting = name ? t('today.greeting', { name }) : t('today.greetingNoName');
   const unread = useUnreadCount(home?.topAlert?.alertId);

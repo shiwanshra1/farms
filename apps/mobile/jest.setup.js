@@ -71,3 +71,17 @@ jest.mock('react-native-gesture-handler', () => {
   const Passthrough = ({ children }) => children;
   return new Proxy(actual, { get: (target, key) => (key === 'GestureDetector' ? Passthrough : target[key]) });
 });
+
+// Home-screen widget: no native module in Jest; drawing requests resolve and do nothing.
+jest.mock('react-native-android-widget', () => {
+  const React = jest.requireActual('react');
+  const box = (name) => (props) => React.createElement(name, props, props.children);
+  return {
+    requestWidgetUpdate: jest.fn(async () => undefined),
+    registerWidgetTaskHandler: jest.fn(),
+    FlexWidget: box('FlexWidget'),
+    OverlapWidget: box('OverlapWidget'),
+    SvgWidget: box('SvgWidget'),
+    TextWidget: box('TextWidget'),
+  };
+});
