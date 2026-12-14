@@ -25,6 +25,11 @@ export async function buildFromPackage(now = new Date()) {
       thresholds: data.thresholds,
       districtSoil: data.districtSoil,
       mandiPlaceholders: data.mandiPlaceholders,
+      commodities: data.commodities,
+      msp: data.msp,
+      costs: data.costs,
+      stateDefaultRegion: data.stateDefaultRegion,
+      thresholds11: data.thresholds11,
     },
     now,
   );
@@ -51,7 +56,7 @@ async function main() {
   writeFileSync(file, json);
   process.stdout.write(
     `Content bundle ${bundle.version}: ${bundle.crops.length} crops, ${bundle.variants.length} variants, ` +
-      `${bundle.schemes.length} schemes, ${(json.length / 1024).toFixed(1)} KiB → ${file}\n`,
+      `${bundle.schemes.length} schemes, ${bundle.commodities?.length ?? 0} commodities, ${bundle.msp?.length ?? 0} MSP rows, ${bundle.costs?.length ?? 0} cost rows, ${(json.length / 1024).toFixed(1)} KiB → ${file}\n`,
   );
   if (cmd !== 'publish') return;
   if (!flags.includes('--remote')) {

@@ -76,11 +76,17 @@ export interface ContentFiles {
   thresholds: unknown;
   districtSoil: unknown;
   mandiPlaceholders: unknown;
+  /** UX 1.1 (C10). Optional so an older content package still builds. */
+  commodities?: unknown[];
+  msp?: unknown[];
+  costs?: unknown[];
+  stateDefaultRegion?: unknown;
+  thresholds11?: unknown;
 }
 
 /** Files whose records hold agronomic numbers, costs, dates or rules the founder must verify. */
-const AGRONOMIC_LISTS = ['crops', 'variants', 'careTemplates', 'playbooks', 'riskCalendar', 'schemes'] as const;
-const AGRONOMIC_OBJECTS = ['thresholds', 'districtSoil', 'mandiPlaceholders'] as const;
+const AGRONOMIC_LISTS = ['crops', 'variants', 'careTemplates', 'playbooks', 'riskCalendar', 'schemes', 'commodities', 'msp', 'costs'] as const;
+const AGRONOMIC_OBJECTS = ['thresholds', 'districtSoil', 'mandiPlaceholders', 'stateDefaultRegion', 'thresholds11'] as const;
 
 const marked = (rec: unknown): boolean => {
   const r = rec as Record<string, unknown> | null;
@@ -96,11 +102,11 @@ const marked = (rec: unknown): boolean => {
 export function unmarkedRecords(files: ContentFiles): string[] {
   const out: string[] = [];
   for (const key of AGRONOMIC_LISTS) {
-    files[key].forEach((rec, i) => {
+    (files[key] ?? []).forEach((rec, i) => {
       if (!marked(rec)) out.push(`${key}[${i}]${(rec as { id?: string }).id ? ` (${(rec as { id: string }).id})` : ''}`);
     });
   }
-  for (const key of AGRONOMIC_OBJECTS) if (!marked(files[key])) out.push(key);
+  for (const key of AGRONOMIC_OBJECTS) if (files[key] !== undefined && !marked(files[key])) out.push(key);
   return out;
 }
 
@@ -130,6 +136,11 @@ export async function buildBundle(files: ContentFiles, now: Date): Promise<{ bun
     thresholds: files.thresholds,
     districtSoil: files.districtSoil,
     mandis: files.mandiPlaceholders,
+    ...(files.commodities ? { commodities: files.commodities } : {}),
+    ...(files.msp ? { msp: files.msp } : {}),
+    ...(files.costs ? { costs: files.costs } : {}),
+    ...(files.stateDefaultRegion ? { stateDefaultRegion: (files.stateDefaultRegion as { byState: unknown }).byState } : {}),
+    ...(files.thresholds11 ? { thresholds11: files.thresholds11 } : {}),
   };
   const checked = fullBundle.safeParse({ version: 'pending', publishedAt: now.toISOString(), ...content });
   if (!checked.success) throw new ContentError(z.prettifyError(checked.error));

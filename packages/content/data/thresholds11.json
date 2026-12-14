@@ -1,0 +1,24 @@
+{
+  "yieldBand": {
+    "low": 0.8,
+    "high": 1.15
+  },
+  "districtYieldClamp": {
+    "min": 0.6,
+    "max": 1.4
+  },
+  "storageRsPerQtlMonth": 20,
+  "priceRisingPct": 8,
+  "priceRisingChance": 0.6,
+  "sellNowFallPct": 5,
+  "health": {
+    "perLateTask": 8,
+    "lateTaskCap": 40,
+    "riskSoon": 15,
+    "riskSevere": 25,
+    "pastDuration": 10,
+    "needsWater": 10,
+    "priceBelowCost": 5
+  },
+  "_placeholderNote": "PLACEHOLDER — founder to verify; same values as the code defaults in packages/server (projection.ts, suggest.ts)"
+}

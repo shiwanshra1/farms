@@ -1,0 +1,314 @@
+[
+  {
+    "agmarknet": "Wheat",
+    "id": "wheat",
+    "name": {
+      "hi": "गेहूँ",
+      "en": "Wheat"
+    },
+    "unit": "qtl",
+    "storable": true,
+    "maxStorageMonths": 6,
+    "forecast": true,
+    "cropId": "wheat",
+    "_placeholderNote": "PLACEHOLDER — founder to verify storable, maxStorageMonths and perishableDays"
+  },
+  {
+    "agmarknet": "Paddy(Common)",
+    "id": "paddy-common",
+    "name": {
+      "hi": "धान",
+      "en": "Paddy (Rice)"
+    },
+    "unit": "qtl",
+    "storable": true,
+    "maxStorageMonths": 6,
+    "forecast": true,
+    "cropId": "paddy",
+    "_placeholderNote": "PLACEHOLDER — founder to verify storable, maxStorageMonths and perishableDays"
+  },
+  {
+    "agmarknet": "Paddy(Dhan)(Common)",
+    "id": "paddy-dhan-common",
+    "name": {
+      "hi": "धान",
+      "en": "Paddy (Rice)"
+    },
+    "unit": "qtl",
+    "storable": true,
+    "maxStorageMonths": 6,
+    "forecast": true,
+    "cropId": "paddy",
+    "_placeholderNote": "PLACEHOLDER — founder to verify storable, maxStorageMonths and perishableDays"
+  },
+  {
+    "agmarknet": "Paddy(Dhan)(Basmati)",
+    "id": "paddy-basmati",
+    "name": {
+      "hi": "धान",
+      "en": "Paddy (Rice)"
+    },
+    "unit": "qtl",
+    "storable": true,
+    "maxStorageMonths": 6,
+    "forecast": true,
+    "cropId": "paddy",
+    "_placeholderNote": "PLACEHOLDER — founder to verify storable, maxStorageMonths and perishableDays"
+  },
+  {
+    "agmarknet": "Maize",
+    "id": "maize",
+    "name": {
+      "hi": "मक्का",
+      "en": "Maize"
+    },
+    "unit": "qtl",
+    "storable": true,
+    "maxStorageMonths": 4,
+    "forecast": true,
+    "cropId": "maize",
+    "_placeholderNote": "PLACEHOLDER — founder to verify storable, maxStorageMonths and perishableDays"
+  },
+  {
+    "agmarknet": "Mustard",
+    "id": "mustard",
+    "name": {
+      "hi": "सरसों",
+      "en": "Mustard"
+    },
+    "unit": "qtl",
+    "storable": true,
+    "maxStorageMonths": 6,
+    "forecast": true,
+    "cropId": "mustard",
+    "_placeholderNote": "PLACEHOLDER — founder to verify storable, maxStorageMonths and perishableDays"
+  },
+  {
+    "agmarknet": "Sugarcane",
+    "id": "sugarcane",
+    "name": {
+      "hi": "गन्ना",
+      "en": "Sugarcane"
+    },
+    "unit": "qtl",
+    "storable": false,
+    "maxStorageMonths": 0,
+    "forecast": true,
+    "cropId": "sugarcane",
+    "_placeholderNote": "PLACEHOLDER — founder to verify storable, maxStorageMonths and perishableDays",
+    "perishableDays": 3
+  },
+  {
+    "agmarknet": "Cotton",
+    "id": "cotton",
+    "name": {
+      "hi": "कपास",
+      "en": "Cotton"
+    },
+    "unit": "qtl",
+    "storable": true,
+    "maxStorageMonths": 4,
+    "forecast": true,
+    "cropId": "cotton",
+    "_placeholderNote": "PLACEHOLDER — founder to verify storable, maxStorageMonths and perishableDays"
+  },
+  {
+    "agmarknet": "Soyabean",
+    "id": "soybean",
+    "name": {
+      "hi": "सोयाबीन",
+      "en": "Soybean"
+    },
+    "unit": "qtl",
+    "storable": true,
+    "maxStorageMonths": 4,
+    "forecast": true,
+    "cropId": "soybean",
+    "_placeholderNote": "PLACEHOLDER — founder to verify storable, maxStorageMonths and perishableDays"
+  },
+  {
+    "agmarknet": "Bengal Gram(Gram)(Whole)",
+    "id": "chana",
+    "name": {
+      "hi": "चना",
+      "en": "Chickpea (Chana)"
+    },
+    "unit": "qtl",
+    "storable": true,
+    "maxStorageMonths": 6,
+    "forecast": true,
+    "cropId": "chana",
+    "_placeholderNote": "PLACEHOLDER — founder to verify storable, maxStorageMonths and perishableDays"
+  },
+  {
+    "agmarknet": "Arhar (Tur/Red Gram)(Whole)",
+    "id": "arhar",
+    "name": {
+      "hi": "अरहर (तूर)",
+      "en": "Pigeonpea (Arhar)"
+    },
+    "unit": "qtl",
+    "storable": true,
+    "maxStorageMonths": 6,
+    "forecast": true,
+    "cropId": "arhar",
+    "_placeholderNote": "PLACEHOLDER — founder to verify storable, maxStorageMonths and perishableDays"
+  },
+  {
+    "agmarknet": "Green Gram (Moong)(Whole)",
+    "id": "moong",
+    "name": {
+      "hi": "मूँग",
+      "en": "Green Gram (Moong)"
+    },
+    "unit": "qtl",
+    "storable": true,
+    "maxStorageMonths": 4,
+    "forecast": true,
+    "cropId": "moong",
+    "_placeholderNote": "PLACEHOLDER — founder to verify storable, maxStorageMonths and perishableDays"
+  },
+  {
+    "agmarknet": "Bajra(Pearl Millet/Cumbu)",
+    "id": "bajra",
+    "name": {
+      "hi": "बाजरा",
+      "en": "Pearl Millet (Bajra)"
+    },
+    "unit": "qtl",
+    "storable": true,
+    "maxStorageMonths": 4,
+    "forecast": true,
+    "cropId": "bajra",
+    "_placeholderNote": "PLACEHOLDER — founder to verify storable, maxStorageMonths and perishableDays"
+  },
+  {
+    "agmarknet": "Jowar(Sorghum)",
+    "id": "jowar",
+    "name": {
+      "hi": "ज्वार",
+      "en": "Sorghum (Jowar)"
+    },
+    "unit": "qtl",
+    "storable": true,
+    "maxStorageMonths": 4,
+    "forecast": true,
+    "cropId": "jowar",
+    "_placeholderNote": "PLACEHOLDER — founder to verify storable, maxStorageMonths and perishableDays"
+  },
+  {
+    "agmarknet": "Groundnut",
+    "id": "groundnut",
+    "name": {
+      "hi": "मूँगफली",
+      "en": "Groundnut"
+    },
+    "unit": "qtl",
+    "storable": true,
+    "maxStorageMonths": 4,
+    "forecast": true,
+    "cropId": "groundnut",
+    "_placeholderNote": "PLACEHOLDER — founder to verify storable, maxStorageMonths and perishableDays"
+  },
+  {
+    "agmarknet": "Potato",
+    "id": "potato",
+    "name": {
+      "hi": "आलू",
+      "en": "Potato"
+    },
+    "unit": "qtl",
+    "storable": true,
+    "maxStorageMonths": 3,
+    "forecast": true,
+    "cropId": "potato",
+    "_placeholderNote": "PLACEHOLDER — founder to verify storable, maxStorageMonths and perishableDays"
+  },
+  {
+    "agmarknet": "Onion",
+    "id": "onion",
+    "name": {
+      "hi": "प्याज़",
+      "en": "Onion"
+    },
+    "unit": "qtl",
+    "storable": true,
+    "maxStorageMonths": 3,
+    "forecast": true,
+    "cropId": "onion",
+    "_placeholderNote": "PLACEHOLDER — founder to verify storable, maxStorageMonths and perishableDays"
+  },
+  {
+    "agmarknet": "Tomato",
+    "id": "tomato",
+    "name": {
+      "hi": "टमाटर",
+      "en": "Tomato"
+    },
+    "unit": "qtl",
+    "storable": false,
+    "maxStorageMonths": 0,
+    "forecast": true,
+    "cropId": "tomato",
+    "_placeholderNote": "PLACEHOLDER — founder to verify storable, maxStorageMonths and perishableDays",
+    "perishableDays": 5
+  },
+  {
+    "agmarknet": "Ginger(Green)",
+    "id": "ginger-green",
+    "name": {
+      "hi": "अदरक",
+      "en": "Ginger"
+    },
+    "unit": "qtl",
+    "storable": true,
+    "maxStorageMonths": 2,
+    "forecast": true,
+    "cropId": "ginger",
+    "_placeholderNote": "PLACEHOLDER — founder to verify storable, maxStorageMonths and perishableDays"
+  },
+  {
+    "agmarknet": "Ginger(Dry)",
+    "id": "ginger-dry",
+    "name": {
+      "hi": "अदरक",
+      "en": "Ginger"
+    },
+    "unit": "qtl",
+    "storable": true,
+    "maxStorageMonths": 2,
+    "forecast": true,
+    "cropId": "ginger",
+    "_placeholderNote": "PLACEHOLDER — founder to verify storable, maxStorageMonths and perishableDays"
+  },
+  {
+    "agmarknet": "Pineapple",
+    "id": "pineapple",
+    "name": {
+      "hi": "अनानास",
+      "en": "Pineapple"
+    },
+    "unit": "qtl",
+    "storable": false,
+    "maxStorageMonths": 0,
+    "forecast": true,
+    "cropId": "pineapple",
+    "_placeholderNote": "PLACEHOLDER — founder to verify storable, maxStorageMonths and perishableDays",
+    "perishableDays": 7
+  },
+  {
+    "agmarknet": "Orange",
+    "id": "orange",
+    "name": {
+      "hi": "संतरा",
+      "en": "Orange"
+    },
+    "unit": "qtl",
+    "storable": false,
+    "maxStorageMonths": 0,
+    "forecast": true,
+    "cropId": "orange",
+    "_placeholderNote": "PLACEHOLDER — founder to verify storable, maxStorageMonths and perishableDays",
+    "perishableDays": 10
+  }
+]

@@ -43,7 +43,7 @@ const variantWithMeta = cropRegionVariant.extend({
 
 const districtWithMeta = district.extend({
   localLandUnit: localUnit,
-  lgdCode: z.string().includes('PLACEHOLDER'),
+  lgdCode: z.string().regex(/^\d{1,6}$/), // official LGD district code (C10)
 });
 
 const thresholdsSchema = z.object({

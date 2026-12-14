@@ -53,7 +53,7 @@ describe('C3 console role guard', () => {
 
 describe('C3 navigation & Coming soon coverage (PRD §4A)', () => {
   it('lists Phase 1 pages and every later-phase page with unique slugs', () => {
-    expect(PHASE1_NAV_ITEMS.map((i) => i.href)).toEqual(['/dashboard', '/approvals', '/farmers']);
+    expect(PHASE1_NAV_ITEMS.map((i) => i.href)).toEqual(['/dashboard', '/approvals', '/farmers', '/content']);
 
     const slugs = LATER_NAV_ITEMS.map((i) => i.slug);
     expect(new Set(slugs).size).toBe(slugs.length);
@@ -85,13 +85,16 @@ describe('C3 navigation & Coming soon coverage (PRD §4A)', () => {
   });
 
   it('keeps en and hi console translation packs in full parity', () => {
-    for (const [group, entries] of Object.entries(consoleEn)) {
-      const hiGroup = consoleHi[group as keyof typeof consoleHi] as Record<string, string>;
-      expect(hiGroup).toBeDefined();
-      for (const key of Object.keys(entries)) {
-        expect(typeof hiGroup[key]).toBe('string');
-        expect(hiGroup[key]!.trim().length).toBeGreaterThan(0);
+    // Every English leaf has a non-empty Hindi string at the same path, at any depth.
+    const walk = (en: Record<string, unknown>, hi: Record<string, unknown> | undefined, path: string) => {
+      expect(hi, path).toBeDefined();
+      for (const [key, value] of Object.entries(en)) {
+        if (typeof value === 'string') {
+          expect(typeof hi![key], `${path}.${key}`).toBe('string');
+          expect((hi![key] as string).trim().length).toBeGreaterThan(0);
+        } else walk(value as Record<string, unknown>, hi![key] as Record<string, unknown>, `${path}.${key}`);
       }
-    }
+    };
+    walk(consoleEn, consoleHi as unknown as Record<string, unknown>, 'console');
   });
 });

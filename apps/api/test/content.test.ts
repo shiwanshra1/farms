@@ -25,6 +25,11 @@ const files = (): ContentFiles =>
     thresholds: data.thresholds,
     districtSoil: data.districtSoil,
     mandiPlaceholders: data.mandiPlaceholders,
+    commodities: data.commodities,
+    msp: data.msp,
+    costs: data.costs,
+    stateDefaultRegion: data.stateDefaultRegion,
+    thresholds11: data.thresholds11,
   }) as ContentFiles;
 const now = new Date('2026-12-12T10:00:00Z');
 
@@ -35,6 +40,27 @@ describe('content bundle (B3)', () => {
     expect(bundle.thresholds.heavyRainMm).toBeGreaterThan(0);
     // The app validates the shared part with the shared schema.
     expect(contentBundle.safeParse(JSON.parse(json)).success).toBe(true);
+  });
+
+  it('C10: 1.1 content is in the bundle (commodities, MSP, costs, state regions, thresholds)', async () => {
+    const { bundle } = await buildBundle(files(), now);
+    expect(bundle.commodities?.find((c) => c.agmarknet === 'Bengal Gram(Gram)(Whole)')?.cropId).toBe('chana');
+    expect(new Set(bundle.commodities?.map((c) => c.id)).size).toBe(bundle.commodities?.length);
+    expect(bundle.msp?.every((m) => m.rsPerQtl > 0 && /^\d{4}-\d{2}$/.test(m.year))).toBe(true);
+    expect(bundle.costs).toEqual([]);
+    expect(bundle.stateDefaultRegion?.UP).toBe('middle-gangetic-up');
+    expect(bundle.thresholds11?.yieldBand.low).toBeLessThan(bundle.thresholds11!.yieldBand.high);
+    // Every crop with Agmarknet names has a commodity row; every MSP row names a real crop.
+    const cropIds = new Set(bundle.crops.map((c) => c.id));
+    expect(bundle.msp?.every((m) => cropIds.has(m.cropId))).toBe(true);
+    expect(bundle.commodities?.every((c) => !c.cropId || cropIds.has(c.cropId))).toBe(true);
+  });
+
+  it('C10: an MSP row or the 1.1 thresholds without a PLACEHOLDER mark are refused', () => {
+    const f = files();
+    delete (f.msp![0] as Record<string, unknown>)._placeholderNote;
+    delete (f.thresholds11 as Record<string, unknown>)._placeholderNote;
+    expect(unmarkedRecords(f)).toEqual(['msp[0]', 'thresholds11']);
   });
 
   it('every agronomic record in the data is marked PLACEHOLDER', () => {
