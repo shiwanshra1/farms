@@ -15,6 +15,7 @@ import {
 import { cachedForecast } from '../mandi/forecastData';
 import { AGMARK_DISTRICTS } from '../mandi/districtMap';
 import { latestMsp, readBundle } from '../content/bundle';
+import { topUpDistrict } from '../mandi/live';
 import type { MonthEntry } from '../mandi/series';
 import type { AppEnv } from '../env';
 import { ApiError } from '../lib/errors';
@@ -103,6 +104,7 @@ async function marketsOf(db: D1Database, district: string) {
  */
 async function latestAtMarket(c: Context<AppEnv>) {
   const q = parseQuery(mandiLatestQuery, c.req.query());
+  await topUpDistrict(c.env, q.district);
   const market = q.market ?? (await marketsOf(c.env.DB, q.district))[0]?.market;
   if (!market) return c.json({ districtLgd: q.district, prices: [] } satisfies MandiLatestRes);
   const rows = (
@@ -139,6 +141,7 @@ async function latestAtMarket(c: Context<AppEnv>) {
 /** UX 1.1 §5.4: the district's mandi chips. D1: 1 query. 0 Firestore reads. */
 mandi.get('/markets', requireAuth, async (c) => {
   const q = parseQuery(mandiMarketsQuery, c.req.query());
+  await topUpDistrict(c.env, q.district);
   return c.json(mandiMarketsRes.parse({ districtLgd: q.district, markets: await marketsOf(c.env.DB, q.district) }) satisfies MandiMarketsRes);
 });
 
@@ -289,6 +292,7 @@ function latestPerMarket(rows: LatestRow[], commodityId: string): (MandiCompareR
  */
 mandi.get('/compare', requireAuth, async (c) => {
   const q = parseQuery(mandiCompareQuery, c.req.query());
+  await topUpDistrict(c.env, q.district);
   const commodities = commodityNames(q.commodity);
   const since = addDaysIso(istToday(), -7);
   const cols = 'SELECT market, district_lgd, commodity, date, min, max, modal FROM mandi_prices';
