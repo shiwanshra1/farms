@@ -375,6 +375,8 @@ export const en = {
     allWeather: '10-day weather',
   },
   today: {
+    viewPlan: 'View plan',
+    mandiPrice: 'Mandi price',
     healthTitle: 'Farm health',
     healthGood: 'Good',
     healthWatch: 'Needs a look',

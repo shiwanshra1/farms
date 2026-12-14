@@ -6,7 +6,7 @@ import { fallbackChain } from '@anvaddya/i18n';
 import { formatINR, type ContentBundle } from '@anvaddya/shared';
 import { color } from '@/theme';
 import { useT } from '@/i18n/context';
-import { AppText, Badge, BigButton, Card, CurvedHeader, Icon, OfflineBanner, PressScale, PullRefresh, useToast } from '@/components';
+import { AppText, BigButton, Card, CurvedHeader, Icon, OfflineBanner, PressScale, PullRefresh, SpeakerButton, useToast } from '@/components';
 import type { IconName } from '@/components/Icon';
 import { useUnreadCount } from '@/features/alerts/unread';
 import { useSession } from '@/features/auth/session';
@@ -40,9 +40,9 @@ import { devToolsOn } from '@/lib/devTools';
 /** The 4 shortcuts under Today's work (icon + word, 2 or 4 across by screen width). */
 const QUICK: { id: string; icon: IconName; word: string; href: string }[] = [
   { id: 'today-farm', icon: 'sprout', word: 'nav.farms', href: '/farm' },
-  { id: 'today-schemes', icon: 'file-document-multiple-outline', word: 'today.schemes', href: '/schemes' },
+  { id: 'today-mandi', icon: 'chart-bar', word: 'today.mandiPrice', href: '/mandi' },
   { id: 'today-insurance', icon: 'shield-check-outline', word: 'today.insurance', href: '/insurance' },
-  { id: 'today-requests', icon: 'clipboard-list-outline', word: 'today.myRequests', href: '/requests' },
+  { id: 'today-schemes', icon: 'file-document-multiple-outline', word: 'today.schemes', href: '/schemes' },
 ];
 
 /**
@@ -226,9 +226,19 @@ export default function TodayScreen() {
                 </AppText>
               ) : null}
 
-              <AppText variant="title" weight="bold" accessibilityRole="header">
-                {t('today.tasksTitle')}
-              </AppText>
+              <View className="flex-row items-center justify-between">
+                <AppText variant="title" weight="bold" accessibilityRole="header">
+                  {t('today.tasksTitle')}
+                </AppText>
+                {home.crops[0] ? (
+                  <PressScale testID="today-view-plan" onPress={() => router.push({ pathname: '/crop/[planId]', params: { planId: home.crops[0]!.planId } })} accessibilityRole="button" accessibilityLabel={t('today.viewPlan')} className="min-h-11 flex-row items-center gap-1 px-1">
+                    <AppText weight="bold" tone="primary">
+                      {t('today.viewPlan')}
+                    </AppText>
+                    <Icon name="chevron-right" size={18} color={color.primary} />
+                  </PressScale>
+                ) : null}
+              </View>
               {tasks.length ? (
                 tasks.map((x) => (
                   <View key={`${x.planId}-${x.task.id}`} className="gap-1">
@@ -247,9 +257,9 @@ export default function TodayScreen() {
                   </View>
                 ))
               ) : (
-                <View testID="today-no-tasks" className="flex-row items-center gap-3 rounded-card bg-success-soft p-4" style={{ borderCurve: 'continuous' }}>
-                  <Icon name="check-circle" size={24} color={color.success} />
-                  <AppText tone="success" weight="medium" className="flex-1">
+                <View testID="today-no-tasks" className="min-h-12 flex-row items-center gap-3 rounded-tile bg-primary-soft px-4 py-2" style={{ borderCurve: 'continuous' }}>
+                  <Icon name="check" size={20} color={color.ink} />
+                  <AppText weight="medium" className="flex-1">
                     {t('today.noTasks')}
                   </AppText>
                 </View>
@@ -266,17 +276,31 @@ export default function TodayScreen() {
                     });
                     const pct = Math.abs(p.changePct);
                     const move = p.changePct > 0 ? t('today.priceUp', { pct }) : p.changePct < 0 ? t('today.priceDown', { pct }) : t('today.priceSame');
+                    const up = p.changePct > 0;
+                    const down = p.changePct < 0;
                     return (
-                      <Card testID="today-price" title={t('today.priceTitle')} speak={`${line}. ${move}`}>
-                        <AppText tabular>{line}</AppText>
-                        <Badge
-                          testID="today-price-move"
-                          tone={p.changePct > 0 ? 'success' : p.changePct < 0 ? 'danger' : 'weather'}
-                          icon={p.changePct > 0 ? 'arrow-up-bold' : p.changePct < 0 ? 'arrow-down-bold' : 'equal'}
-                          label={move}
-                        />
-                        <BigButton testID="today-price-open" label={t('today.mandi')} icon="store" variant="secondary" onPress={() => router.push({ pathname: '/mandi', params: { crop: p.cropId } })} />
-                      </Card>
+                      <View testID="today-price" className="flex-row items-center gap-3 rounded-tile border border-border bg-surface px-3 py-3" style={{ borderCurve: 'continuous' }}>
+                        <View className="rounded-tile bg-primary-soft">
+                          <SpeakerButton testID="today-price-speak" text={`${line}. ${move}`} icon="store" className="h-14 w-14 items-center justify-center rounded-tile" />
+                        </View>
+                        <View className="flex-1 gap-1">
+                          <AppText weight="bold" numberOfLines={2} tabular>
+                            {line}
+                          </AppText>
+                          <View testID="today-price-move" className="flex-row items-center gap-1">
+                            <Icon name={up ? 'arrow-up-bold' : down ? 'arrow-down-bold' : 'equal'} size={14} color={up ? color.success : down ? color.danger : color.inkMuted} />
+                            <AppText variant="caption" weight="bold" style={{ color: up ? color.success : down ? color.danger : color.inkMuted }}>
+                              {move}
+                            </AppText>
+                          </View>
+                        </View>
+                        <PressScale testID="today-price-open" onPress={() => router.push({ pathname: '/mandi', params: { crop: p.cropId } })} accessibilityRole="button" accessibilityLabel={t('today.mandi')} className="min-h-11 flex-row items-center gap-1 rounded-chip border border-primary px-3">
+                          <AppText variant="caption" weight="bold" tone="primary">
+                            {t('today.mandi')}
+                          </AppText>
+                          <Icon name="chevron-right" size={16} color={color.primary} />
+                        </PressScale>
+                      </View>
                     );
                   })()
                 : null}
@@ -291,12 +315,10 @@ export default function TodayScreen() {
                 onPress={() => router.push(q.href as never)}
                 accessibilityRole="button"
                 accessibilityLabel={t(q.word)}
-                className="min-h-24 items-center justify-center gap-2 rounded-tile border border-border bg-surface px-1 py-3"
+                className="min-h-20 items-center justify-center gap-1 rounded-tile border border-border bg-surface px-1 py-2"
                 style={{ width: quickWide ? '23.5%' : '48.5%', borderCurve: 'continuous' }}
               >
-                <View className="h-11 w-11 items-center justify-center rounded-chip bg-primary-soft">
-                  <Icon name={q.icon} size={24} color={color.primary} />
-                </View>
+                <Icon name={q.icon} size={28} color={color.primary} />
                 <AppText variant="caption" weight="bold" className="text-center" numberOfLines={2}>
                   {t(q.word)}
                 </AppText>
@@ -306,13 +328,14 @@ export default function TodayScreen() {
 
           {/* UX 1.1 §5.1: the top 3 suggestions, built daily with the home doc (no extra read). */}
           {home && bundle && home.suggestions?.length ? (
-            <View className="gap-3" testID="today-suggestions">
+            <View className="gap-2" testID="today-suggestions">
               <AppText variant="title" weight="bold" accessibilityRole="header">
                 {t('suggest.title')}
               </AppText>
-              {home.suggestions.slice(0, 3).map((x) => (
+              {home.suggestions.slice(0, 3).map((x, i) => (
                 <SuggestionCard
                   key={x.id}
+                  lead={i === 0}
                   s={x}
                   testID={`today-suggestion-${x.kind}`}
                   names={{

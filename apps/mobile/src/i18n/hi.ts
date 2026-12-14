@@ -377,6 +377,8 @@ export const hi: Messages = {
     allWeather: '10 दिन का मौसम',
   },
   today: {
+    viewPlan: 'योजना देखें',
+    mandiPrice: 'मंडी भाव',
     healthTitle: 'खेत की सेहत',
     healthGood: 'अच्छी',
     healthWatch: 'ध्यान दें',

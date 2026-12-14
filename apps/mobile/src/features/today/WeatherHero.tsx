@@ -19,7 +19,7 @@ export function WeatherHero({ days, today, speak }: { days: Day[]; today: string
   const now = days[0];
   return (
     <Gradient kind="hero" radius={20} style={{ borderCurve: 'continuous' }}>
-      <View testID="today-weather" className="gap-4 p-4">
+      <View testID="today-weather" className="gap-3 p-4">
         <View className="flex-row items-start gap-3">
           <PressScale testID="today-weather-more" disabled={!days.length} onPress={() => router.push('/weather')} accessibilityRole="button" accessibilityLabel={`${t('today.weatherTitle')}. ${t('today.allWeather')}`} className="flex-1 gap-1" scale={0.98}>
             <AppText tone="inverse" weight="bold" style={{ opacity: 0.85 }}>
@@ -27,9 +27,9 @@ export function WeatherHero({ days, today, speak }: { days: Day[]; today: string
             </AppText>
             {now ? (
               <View className="flex-row items-center gap-3">
-                <Icon name={weatherIcon(now.symbol)} size={big ? 52 : 44} color={color.onHeader} />
+                <Icon name={weatherIcon(now.symbol)} size={big ? 44 : 38} color={color.onHeader} />
                 <View>
-                  <AppText tone="inverse" weight="bold" tabular style={{ fontSize: big ? 44 : 38, lineHeight: big ? 50 : 44 }}>
+                  <AppText tone="inverse" weight="bold" tabular style={{ fontSize: big ? 36 : 32, lineHeight: big ? 42 : 38 }}>
                     {`${Math.round(now.tMaxC)}°`}
                   </AppText>
                   <AppText tone="inverse" style={{ opacity: 0.9 }}>
@@ -48,23 +48,16 @@ export function WeatherHero({ days, today, speak }: { days: Day[]; today: string
         {days.length ? (
           <View className="flex-row gap-2">
             {days.slice(0, STRIP_DAYS).map((d) => (
-              <View key={d.date} testID={`today-day-${d.date}`} className="flex-1 items-center gap-1 rounded-tile py-2" style={{ backgroundColor: 'rgba(255,255,255,0.14)', borderCurve: 'continuous' }}>
+              <View key={d.date} testID={`today-day-${d.date}`} className="flex-1 items-center rounded-tile py-1" style={{ backgroundColor: 'rgba(255,255,255,0.14)', borderCurve: 'continuous' }}>
                 <AppText variant="caption" weight="bold" tone="inverse">
                   {d.date === today ? t('today.todayShort') : d.date.slice(8)}
                 </AppText>
-                <Icon name={weatherIcon(d.symbol)} size={26} color={color.onHeader} />
+                <Icon name={weatherIcon(d.symbol)} size={22} color={color.onHeader} />
                 <AppText variant="caption" tone="inverse" tabular>{`${Math.round(d.tMaxC)}°/${Math.round(d.tMinC)}°`}</AppText>
-                <AppText variant="caption" tone="inverse" tabular style={{ opacity: 0.85 }}>{`${Math.round(d.rainMm)} mm`}</AppText>
               </View>
             ))}
           </View>
         ) : null}
-        <View className="flex-row items-center justify-end gap-1">
-          <AppText variant="caption" weight="bold" tone="inverse">
-            {t('today.allWeather')}
-          </AppText>
-          <Icon name="chevron-right" size={18} color={color.onHeader} />
-        </View>
       </View>
     </Gradient>
   );
