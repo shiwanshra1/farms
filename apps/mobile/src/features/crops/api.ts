@@ -28,6 +28,11 @@ export function saveTaskDone(farmerId: string, log: TaskDoneLog): { id: string; 
   return { id: ref.id, written: setDoc(ref, { ...log, ...stamps() }) };
 }
 
+/** Undo of "I did it": one write, a soft delete the rules allow (readers skip `deletedAt`). */
+export function undoTaskDone(farmerId: string, logId: string): Promise<void> {
+  return updateDoc(doc(firestore(), path.logs(farmerId), logId), { deletedAt: serverTimestamp(), updatedAt: serverTimestamp() });
+}
+
 /** F18: one write. */
 export function saveRunningCrop(farmerId: string, plan: PlanDoc): { id: string; written: Promise<void> } {
   const ref = doc(collection(firestore(), path.cropPlans(farmerId)));

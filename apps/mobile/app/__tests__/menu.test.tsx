@@ -44,11 +44,19 @@ describe('U3 menu and More', () => {
     expect(signOut).toHaveBeenCalled();
   });
 
-  it('More tab: menu list plus Coming soon entries', async () => {
+  it('More tab: profile, the grouped list and every Coming soon feature behind one row', async () => {
     await render(wrap(<MoreScreen />));
-    expect(screen.getByTestId('menu-privacy')).toBeTruthy();
-    expect(screen.getByTestId('soon-row-today')).toBeTruthy();
-    expect(screen.getByTestId('soon-row-me')).toBeTruthy();
+    expect(await screen.findByText('Ramesh')).toBeTruthy();
+    for (const g of ['farm', 'services', 'account', 'about']) expect(screen.getByTestId(`menu-group-${g}`)).toBeTruthy();
+    expect(screen.getByTestId('menu-group-account')).toHaveTextContent(/privacy/);
+    expect(screen.getByTestId('soon-row-all')).toHaveTextContent(/21 features on the way/);
+    expect(screen.queryByTestId('soon-tile-crop_doctor')).toBeNull();
+    await fireEvent.press(screen.getByTestId('soon-row-all'));
+    expect(screen.getByTestId('soon-tile-crop_doctor')).toBeTruthy();
+    expect(screen.getByTestId('soon-tile-abroad')).toBeTruthy();
+    expect(screen.getByText('MARKETPLACE')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('soon-tile-sell_produce'));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/soon/[key]', params: { key: 'sell_produce' } });
     expect(screen.queryByText(/developer/i)).toBeNull();
   });
 

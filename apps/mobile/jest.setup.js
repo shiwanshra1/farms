@@ -65,3 +65,9 @@ jest.mock('react-native-reanimated', () => {
   };
 });
 jest.requireActual('react-native-gesture-handler/jestSetup');
+// Screens are rendered without the app root in tests; a detector just renders its child there.
+jest.mock('react-native-gesture-handler', () => {
+  const actual = jest.requireActual('react-native-gesture-handler');
+  const Passthrough = ({ children }) => children;
+  return new Proxy(actual, { get: (target, key) => (key === 'GestureDetector' ? Passthrough : target[key]) });
+});

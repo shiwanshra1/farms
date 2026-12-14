@@ -78,7 +78,10 @@ describe('F36 Profile', () => {
     await wrap(<ProfileScreen />);
     expect(await screen.findByText('Village: Rampur')).toBeTruthy();
     expect(screen.getByTestId('profile-channels')).toHaveTextContent('Alerts on: App');
-    for (const k of ['add_policy', 'nominate', 'more_languages', 'certification', 'agent_mode', 'partner_app', 'abroad']) {
+    // Coming soon sits behind one row each; tapping it opens the grouped sheet.
+    expect(screen.getByTestId('soon-row-me')).toHaveTextContent(/6 features on the way/);
+    await fireEvent.press(screen.getByTestId('soon-row-me'));
+    for (const k of ['add_policy', 'nominate', 'more_languages', 'certification', 'agent_mode', 'partner_app']) {
       expect(screen.getByTestId(`soon-tile-${k}`)).toBeTruthy();
     }
     await fireEvent.press(screen.getByTestId('soon-tile-nominate'));

@@ -5,17 +5,21 @@ import type { IconName } from '@/components/Icon';
  * U3: one list for the hamburger menu and the More tab (UX 1.1 §4). Release-safe: never a dev or
  * Firestore entry (U1). Each label is `nav.<key>` in i18n.
  */
-export const MENU: readonly { key: string; icon: IconName; href: Href }[] = [
-  { key: 'farms', icon: 'map-outline', href: '/farm' },
-  { key: 'crops', icon: 'sprout-outline', href: '/farm' },
-  { key: 'requests', icon: 'clipboard-list-outline', href: '/requests' },
-  { key: 'schemes', icon: 'file-document-multiple-outline', href: '/schemes' },
-  { key: 'insurance', icon: 'shield-check-outline', href: '/insurance' },
-  { key: 'language', icon: 'translate', href: '/profile-edit' },
-  { key: 'notifications', icon: 'bell-cog-outline', href: '/profile' },
-  { key: 'privacy', icon: 'shield-account-outline', href: '/privacy' },
-  { key: 'help', icon: 'message-text-outline', href: { pathname: '/message', params: { type: 'contact' } } },
-  { key: 'about', icon: 'information-outline', href: '/profile' },
+/** Headings of the grouped list on More, in order (`nav.group_<id>` in i18n). */
+export const MENU_GROUPS = ['farm', 'services', 'account', 'about'] as const;
+export type MenuGroup = (typeof MENU_GROUPS)[number];
+
+export const MENU: readonly { key: string; icon: IconName; group: MenuGroup; href: Href }[] = [
+  { key: 'farms', icon: 'map-outline', group: 'farm', href: '/farm' },
+  { key: 'crops', icon: 'sprout-outline', group: 'farm', href: '/farm' },
+  { key: 'requests', icon: 'clipboard-list-outline', group: 'farm', href: '/requests' },
+  { key: 'schemes', icon: 'file-document-multiple-outline', group: 'services', href: '/schemes' },
+  { key: 'insurance', icon: 'shield-check-outline', group: 'services', href: '/insurance' },
+  { key: 'language', icon: 'translate', group: 'account', href: '/profile-edit' },
+  { key: 'notifications', icon: 'bell-cog-outline', group: 'account', href: '/profile' },
+  { key: 'privacy', icon: 'shield-account-outline', group: 'account', href: '/privacy' },
+  { key: 'help', icon: 'message-text-outline', group: 'about', href: { pathname: '/message', params: { type: 'contact' } } },
+  { key: 'about', icon: 'information-outline', group: 'about', href: '/profile' },
 ];
 
 /** The five bottom-bar destinations; the centre button opens Crop Doctor (Coming soon). */
