@@ -180,7 +180,7 @@ export default function MandiScreen() {
             )}
           </>
         )}
-        <SoonRow place="mandi" title={t('mandi.soonTitle')} />
+        <SoonRow place="mandi" title={t('mandi.soonSellers')} look="chip" />
       </ScrollView>
     </SafeAreaView>
   );

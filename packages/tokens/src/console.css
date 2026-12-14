@@ -1,52 +1,52 @@
 /**
- * Anvaddya Farms — Tailwind CSS v4 theme for the admin console (apps/console), UX 1.1 pastel (C9).
+ * Anvaddya Farms — Tailwind CSS v4 theme for the admin console (apps/console), brand palette (15 Dec 2026).
  * Brand tokens mirror packages/tokens/src/{colors,typography,layout}.ts with
  * dense console typography and shadcn/ui semantic CSS variables.
  */
 
 :root {
-  --background: #f3faf6;
-  --foreground: #0f172a;
+  --background: #f2f7fc;
+  --foreground: #101828;
 
   --card: #ffffff;
-  --card-foreground: #0f172a;
+  --card-foreground: #101828;
 
   --popover: #ffffff;
-  --popover-foreground: #0f172a;
+  --popover-foreground: #101828;
 
-  --primary: #1565c0;
+  --primary: #0755a6;
   --primary-foreground: #ffffff;
 
-  --secondary: #f4f8fd;
-  --secondary-foreground: #0f172a;
+  --secondary: #e8f1fa;
+  --secondary-foreground: #101828;
 
-  --muted: #f4f8fd;
-  --muted-foreground: #56657a;
+  --muted: #e8f1fa;
+  --muted-foreground: #526174;
 
-  --accent: #e8f1fc;
-  --accent-foreground: #0f4c92;
+  --accent: #dcebfa;
+  --accent-foreground: #06366d;
 
   --destructive: #b42f2f;
   --destructive-foreground: #ffffff;
 
-  --border: #d6e4f5;
-  --input: #d6e4f5;
-  --ring: #1565c0;
+  --border: #c9d9ea;
+  --input: #c9d9ea;
+  --ring: #0755a6;
   --radius: 12px;
 
   --sidebar: #ffffff;
-  --sidebar-foreground: #0f172a;
-  --sidebar-primary: #1565c0;
+  --sidebar-foreground: #101828;
+  --sidebar-primary: #0755a6;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #e8f1fc;
-  --sidebar-accent-foreground: #0f4c92;
-  --sidebar-border: #d6e4f5;
-  --sidebar-ring: #1565c0;
+  --sidebar-accent: #dcebfa;
+  --sidebar-accent-foreground: #06366d;
+  --sidebar-border: #c9d9ea;
+  --sidebar-ring: #0755a6;
 
-  --chart-1: #1565c0;
-  --chart-2: #1a6b43;
-  --chart-3: #c2410c;
-  --chart-4: #2b3a67;
+  --chart-1: #0755a6;
+  --chart-2: #198754;
+  --chart-3: #e69a24;
+  --chart-4: #06366d;
   --chart-5: #7c3aed;
 }
 
@@ -113,33 +113,33 @@
 
   /* Semantic roles matching packages/tokens/src/colors.ts */
   --color-surface: #ffffff;
-  --color-surface-muted: #f4f8fd;
-  --color-surface-sunken: #e8f1fc;
-  --color-border-strong: #d6e4f5;
+  --color-surface-muted: #e8f1fa;
+  --color-surface-sunken: #dcebfa;
+  --color-border-strong: #c9d9ea;
 
-  --color-ink: #0f172a;
-  --color-ink-muted: #56657a;
-  --color-ink-subtle: #94a3b8;
+  --color-ink: #101828;
+  --color-ink-muted: #526174;
+  --color-ink-subtle: #8996a7;
   --color-ink-inverse: #ffffff;
 
-  --color-primary-pressed: #0f4c92;
-  --color-primary-soft: #e8f1fc;
+  --color-primary-pressed: #06366d;
+  --color-primary-soft: #dcebfa;
   --color-primary-fg: #ffffff;
 
-  --color-todo: #ffe4cc;
-  --color-todo-soft: #fff3c4;
-  --color-todo-fg: #0f172a;
+  --color-todo: #fdefd9;
+  --color-todo-soft: #fdefd9;
+  --color-todo-fg: #101828;
 
-  --color-weather: #1565c0;
+  --color-weather: #0755a6;
   --color-weather-soft: #dcebfa;
   --color-weather-fg: #ffffff;
 
   --color-danger: #b42f2f;
-  --color-danger-soft: #fde2e2;
+  --color-danger-soft: #fbe3e3;
   --color-danger-fg: #ffffff;
 
-  --color-success: #1a6b43;
-  --color-success-soft: #d5f0e0;
+  --color-success: #157347;
+  --color-success-soft: #ddf3e6;
   --color-success-fg: #ffffff;
 
   /* Typography — Noto Sans + dense console scale */

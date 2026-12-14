@@ -60,3 +60,38 @@ export const motion = {
   plantGrow: 900,
   easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
 } as const;
+
+/**
+ * Physical motion (Apple-style): springs, not fixed curves, so every animation can be interrupted
+ * mid-way and settles naturally. Values are Reanimated `withSpring` configs.
+ */
+export const springs = {
+  /** Button press: sinks to `pressScale`, springs back. */
+  press: { damping: 18, stiffness: 420, mass: 0.6 },
+  /** Switch thumbs, tab squish, heart pop: a small overshoot. */
+  bounce: { damping: 11, stiffness: 260, mass: 0.7 },
+  /** Sheets and slide-to-confirm thumbs. */
+  sheet: { damping: 22, stiffness: 240, mass: 0.9 },
+  /** Rolling digits. */
+  digit: { damping: 16, stiffness: 180, mass: 0.8 },
+} as const;
+
+export const feel = {
+  /** Pressed buttons and tiles scale to this. */
+  pressScale: 0.95,
+  /** Selected tab icon squish. */
+  tabSquish: 0.86,
+  /** Pull to refresh: the list follows the finger at this ratio. */
+  pullResistance: 0.35,
+  /** Pull distance (dp of list travel) that triggers a refresh. */
+  pullTrigger: 64,
+  /** Hold to confirm duration (ms). */
+  holdMs: 1500,
+  /** "Copied" label duration (ms). */
+  copiedMs: 1000,
+  /** Undo toast duration (ms). */
+  toastMs: 4000,
+  /** Sheet closes when dragged past this share of its height or flicked faster than `flickVelocity`. */
+  sheetDismiss: 0.3,
+  flickVelocity: 900,
+} as const;

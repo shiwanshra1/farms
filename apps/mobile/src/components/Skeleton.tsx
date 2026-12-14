@@ -1,22 +1,38 @@
-import { useEffect, useRef } from 'react';
-import { Animated, View, type DimensionValue } from 'react-native';
+import { useEffect, type ReactNode } from 'react';
+import { View, type DimensionValue } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { motion } from '@/theme';
 import { useT } from '@/i18n/context';
+import { useReduceMotion } from './useReduceMotion';
 
-/** One pulsing placeholder block. Cheap: a single native-driver opacity loop. */
-export function SkeletonBlock({ width = '100%', height = 16, rounded = 'rounded-md' }: { width?: DimensionValue; height?: number; rounded?: string }) {
-  const opacity = useRef(new Animated.Value(0.5)).current;
+/** One shared clock so every block on a screen breathes in step (one wave, not a flicker). */
+function usePulse() {
+  const reduce = useReduceMotion();
+  const p = useSharedValue(0.55);
   useEffect(() => {
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(opacity, { toValue: 1, duration: motion.slow * 2, useNativeDriver: true }),
-        Animated.timing(opacity, { toValue: 0.5, duration: motion.slow * 2, useNativeDriver: true }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [opacity]);
-  return <Animated.View className={`bg-surface-sunken ${rounded}`} style={{ width, height, opacity }} />;
+    if (reduce) return;
+    p.value = withRepeat(withTiming(1, { duration: motion.slow * 3, easing: Easing.inOut(Easing.quad) }), -1, true);
+  }, [p, reduce]);
+  return useAnimatedStyle(() => ({ opacity: p.value }));
+}
+
+/**
+ * One placeholder block. Shapes match what replaces them: `circle` for icon discs, `rounded-tile`
+ * for tiles, text lines at the text's height.
+ */
+export function SkeletonBlock({ width = '100%', height = 16, rounded = 'rounded-md', circle }: { width?: DimensionValue; height?: number; rounded?: string; circle?: boolean }) {
+  const pulse = usePulse();
+  return <Animated.View className={`bg-surface-sunken ${circle ? 'rounded-chip' : rounded}`} style={[{ width: circle ? height : width, height, borderCurve: 'continuous' }, pulse]} />;
+}
+
+/** Wraps a screen-shaped skeleton: announced once as "Loading", children are hidden from readers. */
+export function SkeletonScreen({ children, testID }: { children: ReactNode; testID?: string }) {
+  const { t } = useT();
+  return (
+    <View testID={testID} accessible accessibilityRole="progressbar" accessibilityLabel={t('ui.loading')} className="gap-4">
+      {children}
+    </View>
+  );
 }
 
 /** Card-shaped loading placeholder. */

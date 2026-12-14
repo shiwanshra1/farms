@@ -1,15 +1,12 @@
-import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { color } from '@/theme';
 import { useT } from '@/i18n/context';
-import { AppText, BigButton, Icon, IconTile, tap } from '@/components';
-import { useSession } from '@/features/auth/session';
-import { currentFarmerId, signOut } from '@/features/auth/api';
-import { loadDetails, type MyDetails } from '@/features/me/api';
+import { AppText, BigButton, Icon, tap } from '@/components';
+import { signOut } from '@/features/auth/api';
 import { MenuList } from '@/features/nav/MenuList';
-import { farmerCode } from '@/features/nav/menu';
+import { ProfileCard, useMe } from '@/features/nav/ProfileCard';
 
 /**
  * U3 hamburger menu (modal): profile card + the shared menu list + sign out (UX 1.1 §4).
@@ -17,23 +14,7 @@ import { farmerCode } from '@/features/nav/menu';
  */
 export default function MenuScreen() {
   const { t } = useT();
-  const session = useSession();
-  const user = session.status === 'signedIn' ? session.user : null;
-  const [me, setMe] = useState<(MyDetails & { farmerId: string }) | null>(null);
-
-  useEffect(() => {
-    if (!user) return;
-    let live = true;
-    void (async () => {
-      const farmerId = await currentFarmerId(user);
-      if (!farmerId) return;
-      const d = await loadDetails(farmerId, { cacheFirst: true }).catch(() => null);
-      if (live && d) setMe({ ...d, farmerId });
-    })();
-    return () => {
-      live = false;
-    };
-  }, [user]);
+  const me = useMe();
 
   const close = () => (router.canGoBack() ? router.back() : router.replace('/today'));
 
@@ -48,22 +29,7 @@ export default function MenuScreen() {
         </Pressable>
       </View>
       <ScrollView testID="menu" contentContainerClassName="gap-4 p-4 pb-12">
-        <View testID="menu-profile" className="gap-1 rounded-card border border-border bg-surface p-4">
-          <AppText variant="title" weight="bold">
-            {me?.name || t('nav.you')}
-          </AppText>
-          {me?.villageName ? (
-            <AppText tone="muted" testID="menu-place">
-              {me.villageName}
-            </AppText>
-          ) : null}
-          {me ? (
-            <AppText variant="caption" tone="muted" testID="menu-code">
-              {t('nav.farmerCode', { code: farmerCode(me.farmerId) })}
-            </AppText>
-          ) : null}
-          <IconTile icon="account-edit-outline" label={t('nav.editProfile')} testID="menu-edit" onPress={() => router.push('/profile-edit')} />
-        </View>
+        <ProfileCard me={me} />
         <MenuList />
         <BigButton testID="menu-signout" label={t('nav.signOut')} icon="logout" variant="secondary" onPress={() => void signOut().then(() => router.replace('/'))} />
       </ScrollView>

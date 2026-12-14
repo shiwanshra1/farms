@@ -1,22 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ScrollView, View } from 'react-native';
-import { Link, router, useFocusEffect } from 'expo-router';
+import { View, useWindowDimensions } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { fallbackChain } from '@anvaddya/i18n';
 import { formatINR, type ContentBundle } from '@anvaddya/shared';
 import { color } from '@/theme';
 import { useT } from '@/i18n/context';
-import {
-  AppText,
-  Badge,
-  BigButton,
-  Card,
-  CurvedHeader,
-  Icon,
-  IconWord,
-  OfflineBanner,
-  Skeleton,
-} from '@/components';
+import { AppText, Badge, BigButton, Card, CurvedHeader, Icon, OfflineBanner, PressScale, PullRefresh, useToast } from '@/components';
+import type { IconName } from '@/components/Icon';
 import { useUnreadCount } from '@/features/alerts/unread';
 import { useSession } from '@/features/auth/session';
 import { currentFarmerId } from '@/features/auth/api';
@@ -26,7 +17,7 @@ import { istToday } from '@/features/plan/plan';
 import { loadReminderCrops } from '@/features/alerts/api';
 import { inboxTasks, type InboxTask } from '@/features/alerts/reminders';
 import { requestReminderSync } from '@/features/alerts/RemindersSync';
-import { saveTaskDone } from '@/features/crops/api';
+import { saveTaskDone, undoTaskDone } from '@/features/crops/api';
 import { taskDoneLog } from '@/features/crops/crop';
 import { TaskCard } from '@/features/crops/TaskCard';
 import { CropCarousel } from '@/features/today/CropCarousel';
@@ -38,12 +29,21 @@ import {
   remindTomorrow,
   useHome,
 } from '@/features/today/api';
-import { istDayOf, skyWeatherOf, STRIP_DAYS, weatherIcon } from '@/features/today/today';
+import { istDayOf, skyWeatherOf, STRIP_DAYS } from '@/features/today/today';
+import { FarmHealthChip, WeatherHero } from '@/features/today/WeatherHero';
+import { HomeSkeleton } from '@/features/today/HomeSkeleton';
 import { SoonRow } from '@/features/me/components/SoonRow';
 import { SuggestionCard } from '@/features/suggest/SuggestionCard';
 import { devToolsOn } from '@/lib/devTools';
 
-const SAVE_WAIT_MS = 2500;
+
+/** The 4 shortcuts under Today's work (icon + word, 2 or 4 across by screen width). */
+const QUICK: { id: string; icon: IconName; word: string; href: string }[] = [
+  { id: 'today-farm', icon: 'sprout', word: 'nav.farms', href: '/farm' },
+  { id: 'today-schemes', icon: 'file-document-multiple-outline', word: 'today.schemes', href: '/schemes' },
+  { id: 'today-insurance', icon: 'shield-check-outline', word: 'today.insurance', href: '/insurance' },
+  { id: 'today-requests', icon: 'clipboard-list-outline', word: 'today.myRequests', href: '/requests' },
+];
 
 /**
  * F10 Today / U4 Home. Firestore: the farmer's `home` doc only (1 read, live while open); tasks and the
@@ -61,7 +61,6 @@ export default function TodayScreen() {
   const [tasks, setTasks] = useState<InboxTask[]>([]);
   const [acted, setActed] = useState<Set<string>>(new Set());
   const [note, setNote] = useState<{ text: string; bad?: boolean } | null>(null);
-  const [saving, setSaving] = useState<string | null>(null);
   const { home, loading } = useHome(farmerId);
   const today = istToday();
 
@@ -96,25 +95,28 @@ export default function TodayScreen() {
   );
   const help = (type: string) => router.push({ pathname: '/request', params: { type } });
 
-  const didTask = async (x: InboxTask) => {
+  // Optimistic: the task leaves the list at once and the write runs in the background (the local cache
+  // has it immediately). The toast offers Undo for 4 s, which soft-deletes the log (one more write).
+  const toast = useToast();
+  const didTask = (x: InboxTask) => {
     if (!farmerId || !home) return;
     const crop = home.crops.find((c) => c.planId === x.planId);
     if (!crop) return;
     const key = `${x.planId}:${x.task.id}`;
-    setSaving(key);
     try {
-      const { written } = saveTaskDone(
-        farmerId,
-        taskDoneLog({ id: x.planId, plotId: crop.plotId }, x.task.id, today),
-      );
-      written.catch(() => undefined);
-      await Promise.race([written, new Promise((r) => setTimeout(r, SAVE_WAIT_MS))]);
+      const { id, written } = saveTaskDone(farmerId, taskDoneLog({ id: x.planId, plotId: crop.plotId }, x.task.id, today));
+      written.then(requestReminderSync, () => setNote({ text: t('today.savedFailed'), bad: true }));
       setTasks((list) => list.filter((y) => `${y.planId}:${y.task.id}` !== key));
-      requestReminderSync();
+      toast({
+        message: t('today.markedDone'),
+        icon: 'check-circle',
+        onUndo: () => {
+          setTasks((list) => [...list, x].sort((p, q) => p.due.localeCompare(q.due)));
+          undoTaskDone(farmerId, id).then(requestReminderSync, () => undefined);
+        },
+      });
     } catch {
       setNote({ text: t('today.savedFailed'), bad: true });
-    } finally {
-      setSaving(null);
     }
   };
 
@@ -144,6 +146,24 @@ export default function TodayScreen() {
   const unread = useUnreadCount(home?.topAlert?.alertId);
   const builtDay = home ? istDayOf(home.builtAt) : today;
 
+  const { width } = useWindowDimensions();
+  const quickWide = width >= 360;
+  const weatherSpeak = [
+    t('today.weatherTitle'),
+    home?.weather.risk ? t('today.riskBadge') : '',
+    ...days.slice(0, STRIP_DAYS).map(
+      (d) =>
+        `${d.date === today ? t('today.todayShort') : d.date}: ${t(`weather.sky.${skyWeatherOf(d.symbol)}`)}, ${t('today.tempRange', { min: Math.round(d.tMinC), max: Math.round(d.tMaxC) })}, ${t('today.rainMm', { mm: Math.round(d.rainMm) })}`,
+    ),
+  ]
+    .filter(Boolean)
+    .join('. ');
+  const refresh = async () => {
+    loadTasks();
+    requestReminderSync();
+    await new Promise((r) => setTimeout(r, 600));
+  };
+
   return (
     <SafeAreaView edges={['top', 'left', 'right']} className="flex-1 bg-background">
       <CurvedHeader
@@ -154,268 +174,164 @@ export default function TodayScreen() {
         onBell={() => router.push('/inbox')}
         onVoice={() => router.push('/voice')}
       />
-      <ScrollView testID="today" contentContainerClassName="gap-5 p-4 pb-12">
-        <OfflineBanner testID="today-offline" />
-        {home && builtDay < today ? (
-          <AppText tone="muted" testID="today-stale">
-            {t('today.stale', { date: builtDay })}
-          </AppText>
-        ) : null}
-
-        {loading || !bundle ? (
-          <Skeleton />
-        ) : !home ? (
-          <Card testID="today-not-ready" title={t('today.title')} speak={t('today.notReady')}>
-            <AppText>{t('today.notReady')}</AppText>
-          </Card>
-        ) : (
-          <>
-            <View className="-mx-4">
-              <CropCarousel home={home} bundle={bundle} today={today} />
-            </View>
-            {/* UX 1.1 §5.1: the top 3 suggestions, built daily with the home doc (no extra read). */}
-            {home.suggestions?.length ? (
-              <View className="gap-3" testID="today-suggestions">
-                <AppText variant="title">{t('suggest.title')}</AppText>
-                {home.suggestions.slice(0, 3).map((x) => (
-                  <SuggestionCard
-                    key={x.id}
-                    s={x}
-                    testID={`today-suggestion-${x.kind}`}
-                    names={{
-                      crop: (id) => {
-                        const c = bundle.crops.find((b) => b.id === id);
-                        return c ? localName(c.name, chain) : id;
-                      },
-                      scheme: (id) => {
-                        const sc = bundle.schemes.find((b) => b.id === id);
-                        return sc ? localName(sc.name, chain) : id;
-                      },
-                    }}
-                  />
-                ))}
-              </View>
-            ) : null}
-            <Card
-              testID="today-weather"
-              title={t('today.weatherTitle')}
-              speak={[
-                t('today.weatherTitle'),
-                home.weather.risk ? t('today.riskBadge') : '',
-                ...days
-                  .slice(0, STRIP_DAYS)
-                  .map(
-                    (d) =>
-                      `${d.date === today ? t('today.todayShort') : d.date}: ${t(`weather.sky.${skyWeatherOf(d.symbol)}`)}, ${t('today.tempRange', { min: Math.round(d.tMinC), max: Math.round(d.tMaxC) })}, ${t('today.rainMm', { mm: Math.round(d.rainMm) })}`,
-                  ),
-              ]
-                .filter(Boolean)
-                .join('. ')}
-            >
-              {home.weather.risk ? (
-                <Badge
-                  testID="today-risk"
-                  tone="danger"
-                  icon="alert"
-                  label={t('today.riskBadge')}
-                />
-              ) : null}
-              {days.length ? (
-                <View className="flex-row justify-between gap-2">
-                  {days.slice(0, STRIP_DAYS).map((d) => (
-                    <View
-                      key={d.date}
-                      testID={`today-day-${d.date}`}
-                      className="flex-1 items-center gap-1 rounded-lg bg-background p-2"
-                    >
-                      <AppText variant="caption" weight="medium">
-                        {d.date === today ? t('today.todayShort') : d.date.slice(8)}
-                      </AppText>
-                      <Icon name={weatherIcon(d.symbol)} size={30} color={color.primary} />
-                      <AppText variant="caption">{`${Math.round(d.tMaxC)}°/${Math.round(d.tMinC)}°`}</AppText>
-                      <AppText
-                        variant="caption"
-                        tone="muted"
-                      >{`${Math.round(d.rainMm)} mm`}</AppText>
-                    </View>
-                  ))}
-                </View>
-              ) : (
-                <AppText tone="muted">{t('today.noWeather')}</AppText>
-              )}
-              {days.length ? (
-                <BigButton
-                  testID="today-weather-more"
-                  label={t('today.allWeather')}
-                  icon="calendar-range"
-                  variant="secondary"
-                  onPress={() => router.push('/weather')}
-                />
-              ) : null}
-            </Card>
-
-            {top ? (
-              <Card
-                testID="today-alert"
-                title={localName(top.title, chain)}
-                speak={`${localName(top.title, chain)}. ${localName(top.body, chain)}`}
-              >
-                <AppText>{localName(top.body, chain)}</AppText>
-                <View className="flex-row flex-wrap gap-3">
-                  <View className="min-w-[45%] flex-1">
-                    <BigButton
-                      testID="today-alert-done"
-                      label={t('today.done')}
-                      icon="check"
-                      onPress={() => void alertDone()}
-                    />
-                  </View>
-                  <View className="min-w-[45%] flex-1">
-                    <BigButton
-                      testID="today-alert-help"
-                      label={t('today.bookHelp')}
-                      icon="account-hard-hat"
-                      variant="secondary"
-                      onPress={() => help('expert_visit')}
-                    />
-                  </View>
-                  <View className="min-w-[45%] flex-1">
-                    <BigButton
-                      testID="today-alert-remind"
-                      label={t('today.remind')}
-                      icon="alarm"
-                      variant="secondary"
-                      onPress={() => void alertTomorrow()}
-                    />
-                  </View>
-                  <View className="min-w-[45%] flex-1">
-                    <BigButton
-                      testID="today-alert-open"
-                      label={t('today.details')}
-                      icon="information-outline"
-                      variant="secondary"
-                      onPress={() =>
-                        router.push({ pathname: '/alert/[id]', params: { id: top.alertId } })
-                      }
-                    />
-                  </View>
-                </View>
-              </Card>
-            ) : null}
-            {note ? (
-              <AppText testID="today-note" tone={note.bad ? 'danger' : 'success'}>
-                {note.text}
-              </AppText>
-            ) : null}
-
-            <AppText variant="title">{t('today.tasksTitle')}</AppText>
-            {tasks.length ? (
-              tasks.map((x) => (
-                <View key={`${x.planId}-${x.task.id}`} className="gap-1">
-                  <AppText variant="caption" tone="muted">
-                    {x.cropName}
-                  </AppText>
-                  <TaskCard
-                    idPrefix={`today-task-${x.planId}`}
-                    item={{ task: x.task, due: x.due, done: false, shiftedForRain: false }}
-                    today={today}
-                    saving={saving === `${x.planId}:${x.task.id}`}
-                    failed={false}
-                    onDone={() => void didTask(x)}
-                    onHelp={() => help('labour')}
-                  />
-                </View>
-              ))
-            ) : (
-              <AppText tone="muted" testID="today-no-tasks">
-                {t('today.noTasks')}
-              </AppText>
-            )}
-
-            {home.priceNudge
-              ? (() => {
-                  const p = home.priceNudge;
-                  const crop = bundle.crops.find((x) => x.id === p.cropId);
-                  const line = t('today.priceLine', {
-                    crop: crop ? localName(crop.name, chain) : p.cropId,
-                    mandi: p.mandi,
-                    price: formatINR(p.priceRsPerQtl).replace('₹', ''),
-                  });
-                  const pct = Math.abs(p.changePct);
-                  const move =
-                    p.changePct > 0
-                      ? t('today.priceUp', { pct })
-                      : p.changePct < 0
-                        ? t('today.priceDown', { pct })
-                        : t('today.priceSame');
-                  return (
-                    <Card
-                      testID="today-price"
-                      title={t('today.priceTitle')}
-                      speak={`${line}. ${move}`}
-                    >
-                      <AppText>{line}</AppText>
-                      <Badge
-                        testID="today-price-move"
-                        tone={p.changePct > 0 ? 'success' : p.changePct < 0 ? 'danger' : 'weather'}
-                        icon={
-                          p.changePct > 0
-                            ? 'arrow-up-bold'
-                            : p.changePct < 0
-                              ? 'arrow-down-bold'
-                              : 'equal'
-                        }
-                        label={move}
-                      />
-                      <BigButton
-                        testID="today-price-open"
-                        label={t('today.mandi')}
-                        icon="store"
-                        variant="secondary"
-                        onPress={() =>
-                          router.push({ pathname: '/mandi', params: { crop: p.cropId } })
-                        }
-                      />
-                    </Card>
-                  );
-                })()
-              : null}
-          </>
-        )}
-
-        <View className="flex-row flex-wrap gap-3">
-          <Link href="/farm" asChild>
-            <IconWord testID="today-farm" icon="sprout" word={t('nav.farms')} />
-          </Link>
-          <Link href="/schemes" asChild>
-            <IconWord
-              testID="today-schemes"
-              icon="file-document-multiple-outline"
-              word={t('today.schemes')}
-            />
-          </Link>
-          <Link href="/insurance" asChild>
-            <IconWord
-              testID="today-insurance"
-              icon="shield-check-outline"
-              word={t('today.insurance')}
-            />
-          </Link>
-          <Link href="/requests" asChild>
-            <IconWord
-              testID="today-requests"
-              icon="clipboard-list-outline"
-              word={t('today.myRequests')}
-            />
-          </Link>
-          {devToolsOn() ? (
-            <Link href="/dev/home" asChild>
-              <IconWord testID="today-dev" icon="tools" word={t('today.developer')} />
-            </Link>
+      <PullRefresh testID="today" onRefresh={refresh} contentContainerStyle={{ gap: 20, padding: 16, paddingBottom: 128 }}>
+        <View className="gap-5">
+          <OfflineBanner testID="today-offline" />
+          {home && builtDay < today ? (
+            <AppText tone="muted" testID="today-stale">
+              {t('today.stale', { date: builtDay })}
+            </AppText>
           ) : null}
+
+          {loading || !bundle ? (
+            <HomeSkeleton />
+          ) : !home ? (
+            <Card testID="today-not-ready" title={t('today.title')} speak={t('today.notReady')}>
+              <AppText>{t('today.notReady')}</AppText>
+            </Card>
+          ) : (
+            <>
+              <WeatherHero days={days} today={today} speak={weatherSpeak} />
+              <FarmHealthChip risk={!!home.weather.risk} alert={!!top} />
+              <View className="-mx-4">
+                <CropCarousel home={home} bundle={bundle} today={today} />
+              </View>
+
+              {top ? (
+                <Card testID="today-alert" title={localName(top.title, chain)} speak={`${localName(top.title, chain)}. ${localName(top.body, chain)}`}>
+                  <AppText>{localName(top.body, chain)}</AppText>
+                  <BigButton testID="today-alert-done" label={t('today.done')} icon="check" onPress={() => void alertDone()} />
+                  {/* The other three answers sit in one quiet row of icon + word buttons. */}
+                  <View className="flex-row gap-2">
+                    {(
+                      [
+                        { id: 'today-alert-help', icon: 'account-hard-hat', label: t('today.bookHelp'), go: () => help('expert_visit') },
+                        { id: 'today-alert-remind', icon: 'alarm', label: t('today.remind'), go: () => void alertTomorrow() },
+                        { id: 'today-alert-open', icon: 'information-outline', label: t('today.details'), go: () => router.push({ pathname: '/alert/[id]', params: { id: top.alertId } }) },
+                      ] as const
+                    ).map((b) => (
+                      <PressScale key={b.id} testID={b.id} onPress={b.go} accessibilityRole="button" accessibilityLabel={b.label} className="min-h-16 flex-1 items-center justify-center gap-1 rounded-tile bg-surface-muted px-1 py-2" style={{ borderCurve: 'continuous' }}>
+                        <Icon name={b.icon} size={22} color={color.primary} />
+                        <AppText variant="caption" weight="bold" tone="primary" className="text-center" numberOfLines={2}>
+                          {b.label}
+                        </AppText>
+                      </PressScale>
+                    ))}
+                  </View>
+                </Card>
+              ) : null}
+              {note ? (
+                <AppText testID="today-note" tone={note.bad ? 'danger' : 'success'}>
+                  {note.text}
+                </AppText>
+              ) : null}
+
+              <AppText variant="title" weight="bold" accessibilityRole="header">
+                {t('today.tasksTitle')}
+              </AppText>
+              {tasks.length ? (
+                tasks.map((x) => (
+                  <View key={`${x.planId}-${x.task.id}`} className="gap-1">
+                    <AppText variant="caption" tone="muted">
+                      {x.cropName}
+                    </AppText>
+                    <TaskCard
+                      idPrefix={`today-task-${x.planId}`}
+                      item={{ task: x.task, due: x.due, done: false, shiftedForRain: false }}
+                      today={today}
+                      saving={false}
+                      failed={false}
+                      onDone={() => didTask(x)}
+                      onHelp={() => help('labour')}
+                    />
+                  </View>
+                ))
+              ) : (
+                <View testID="today-no-tasks" className="flex-row items-center gap-3 rounded-card bg-success-soft p-4" style={{ borderCurve: 'continuous' }}>
+                  <Icon name="check-circle" size={24} color={color.success} />
+                  <AppText tone="success" weight="medium" className="flex-1">
+                    {t('today.noTasks')}
+                  </AppText>
+                </View>
+              )}
+
+              {home.priceNudge
+                ? (() => {
+                    const p = home.priceNudge;
+                    const crop = bundle.crops.find((x) => x.id === p.cropId);
+                    const line = t('today.priceLine', {
+                      crop: crop ? localName(crop.name, chain) : p.cropId,
+                      mandi: p.mandi,
+                      price: formatINR(p.priceRsPerQtl).replace('₹', ''),
+                    });
+                    const pct = Math.abs(p.changePct);
+                    const move = p.changePct > 0 ? t('today.priceUp', { pct }) : p.changePct < 0 ? t('today.priceDown', { pct }) : t('today.priceSame');
+                    return (
+                      <Card testID="today-price" title={t('today.priceTitle')} speak={`${line}. ${move}`}>
+                        <AppText tabular>{line}</AppText>
+                        <Badge
+                          testID="today-price-move"
+                          tone={p.changePct > 0 ? 'success' : p.changePct < 0 ? 'danger' : 'weather'}
+                          icon={p.changePct > 0 ? 'arrow-up-bold' : p.changePct < 0 ? 'arrow-down-bold' : 'equal'}
+                          label={move}
+                        />
+                        <BigButton testID="today-price-open" label={t('today.mandi')} icon="store" variant="secondary" onPress={() => router.push({ pathname: '/mandi', params: { crop: p.cropId } })} />
+                      </Card>
+                    );
+                  })()
+                : null}
+            </>
+          )}
+
+          <View className="flex-row flex-wrap justify-between gap-y-3">
+            {[...QUICK, ...(devToolsOn() ? [{ id: 'today-dev', icon: 'tools' as IconName, word: 'today.developer', href: '/dev/home' }] : [])].map((q) => (
+              <PressScale
+                key={q.id}
+                testID={q.id}
+                onPress={() => router.push(q.href as never)}
+                accessibilityRole="button"
+                accessibilityLabel={t(q.word)}
+                className="min-h-24 items-center justify-center gap-2 rounded-tile border border-border bg-surface px-1 py-3"
+                style={{ width: quickWide ? '23.5%' : '48.5%', borderCurve: 'continuous' }}
+              >
+                <View className="h-11 w-11 items-center justify-center rounded-chip bg-primary-soft">
+                  <Icon name={q.icon} size={24} color={color.primary} />
+                </View>
+                <AppText variant="caption" weight="bold" className="text-center" numberOfLines={2}>
+                  {t(q.word)}
+                </AppText>
+              </PressScale>
+            ))}
+          </View>
+
+          {/* UX 1.1 §5.1: the top 3 suggestions, built daily with the home doc (no extra read). */}
+          {home && bundle && home.suggestions?.length ? (
+            <View className="gap-3" testID="today-suggestions">
+              <AppText variant="title" weight="bold" accessibilityRole="header">
+                {t('suggest.title')}
+              </AppText>
+              {home.suggestions.slice(0, 3).map((x) => (
+                <SuggestionCard
+                  key={x.id}
+                  s={x}
+                  testID={`today-suggestion-${x.kind}`}
+                  names={{
+                    crop: (id) => {
+                      const c = bundle.crops.find((b) => b.id === id);
+                      return c ? localName(c.name, chain) : id;
+                    },
+                    scheme: (id) => {
+                      const sc = bundle.schemes.find((b) => b.id === id);
+                      return sc ? localName(sc.name, chain) : id;
+                    },
+                  }}
+                />
+              ))}
+            </View>
+          ) : null}
+          <SoonRow place="today" look="chip" />
         </View>
-        <SoonRow place="today" />
-      </ScrollView>
+      </PullRefresh>
     </SafeAreaView>
   );
 }

@@ -36,9 +36,11 @@ describe('U2 pastel colours', () => {
   ])('%s is at least 4.5:1', (_name, fg, bg) => {
     expect(contrast(fg, bg)).toBeGreaterThanOrEqual(4.5);
   });
-  it('uses the spec background and card colours', () => {
-    expect(color.background).toBe('#F3FAF6');
+  it('uses the brand background, card and text colours (15 Dec 2026)', () => {
+    expect(color.background).toBe('#F2F7FC');
     expect(color.surface).toBe('#FFFFFF');
-    expect(color.ink).toBe('#0F172A');
+    expect(color.ink).toBe('#101828');
+    expect(color.primary).toBe('#0755A6');
+    expect(color.header).toBe('#06366D');
   });
 });

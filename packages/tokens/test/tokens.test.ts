@@ -2,9 +2,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   color,
-  pastel,
-  radius11,
-  skyColors,
+  brand,
+  gradients,
   textPairs,
   consoleChart,
   consoleFontFamily,
@@ -42,15 +41,20 @@ function contrastRatio(fg: string, bg: string): number {
 }
 
 describe('brand tokens (PRD §12)', () => {
-  it('maps the UX 1.1 pastel palette to semantic roles (C9)', () => {
-    expect(color.background).toBe(pastel.bg);
-    expect(color.primary).toBe(pastel.blueText);
-    expect(color.accent).toBe(pastel.blue);
-    expect(color.success).toBe(pastel.leafText);
-    expect(color.todo).toBe(pastel.peach);
-    expect(color.danger).toBe(pastel.danger);
-    expect(skyColors.sunny).toEqual([pastel.sun, pastel.bg]);
-    expect(radius11.card).toBe(20);
+  it('maps the brand palette to semantic roles (15 Dec 2026)', () => {
+    expect(color.background).toBe(brand.cloud);
+    expect(color.surface).toBe(brand.white);
+    expect(color.primary).toBe(brand.royal);
+    expect(color.primaryPressed).toBe(brand.navy);
+    expect(color.header).toBe(brand.navy);
+    expect(color.accent).toBe(brand.action);
+    expect(color.growth).toBe(brand.green);
+    expect(color.success).toBe(brand.greenText);
+    expect(color.danger).toBe(brand.redText);
+    expect(color.warning).toBe(brand.amberText);
+    expect(color.warningFill).toBe(brand.amber);
+    expect(color.border).toBe(brand.borderBlue);
+    expect(gradients.hero.colors).toEqual([brand.navy, brand.royal, brand.action]);
   });
 
   it.each(textPairs)('%s on %s meets WCAG AA (>= 4.5:1)', (fg, bg) => {

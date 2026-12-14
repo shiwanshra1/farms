@@ -16,27 +16,33 @@ exports[`H03 shows the API numbers as ranges, with the estimate chip, MSP, best 
     >
       <Text
         className="text-caption text-ink-muted "
+        lineBreakStrategyIOS="standard"
         style={
           [
             {
               "fontFamily": "NotoSans",
             },
+            null,
             undefined,
           ]
         }
+        textBreakStrategy="highQuality"
       >
         Investment
       </Text>
       <Text
         className="text-title text-ink "
+        lineBreakStrategyIOS="standard"
         style={
           [
             {
               "fontFamily": "NotoSans-Bold",
             },
+            null,
             undefined,
           ]
         }
+        textBreakStrategy="balanced"
       >
         ₹28,000
       </Text>
@@ -53,27 +59,33 @@ exports[`H03 shows the API numbers as ranges, with the estimate chip, MSP, best 
     >
       <Text
         className="text-caption text-ink-muted "
+        lineBreakStrategyIOS="standard"
         style={
           [
             {
               "fontFamily": "NotoSans",
             },
+            null,
             undefined,
           ]
         }
+        textBreakStrategy="highQuality"
       >
         Expected output
       </Text>
       <Text
         className="text-title text-ink "
+        lineBreakStrategyIOS="standard"
         style={
           [
             {
               "fontFamily": "NotoSans-Bold",
             },
+            null,
             undefined,
           ]
         }
+        textBreakStrategy="balanced"
       >
         28.8–41.4 quintal
       </Text>
@@ -90,27 +102,33 @@ exports[`H03 shows the API numbers as ranges, with the estimate chip, MSP, best 
     >
       <Text
         className="text-caption text-ink-muted "
+        lineBreakStrategyIOS="standard"
         style={
           [
             {
               "fontFamily": "NotoSans",
             },
+            null,
             undefined,
           ]
         }
+        textBreakStrategy="highQuality"
       >
         Expected income
       </Text>
       <Text
         className="text-title text-ink "
+        lineBreakStrategyIOS="standard"
         style={
           [
             {
               "fontFamily": "NotoSans-Bold",
             },
+            null,
             undefined,
           ]
         }
+        textBreakStrategy="balanced"
       >
         ₹60,480 – ₹1,03,500
       </Text>
@@ -127,27 +145,33 @@ exports[`H03 shows the API numbers as ranges, with the estimate chip, MSP, best 
     >
       <Text
         className="text-caption text-ink-muted "
+        lineBreakStrategyIOS="standard"
         style={
           [
             {
               "fontFamily": "NotoSans",
             },
+            null,
             undefined,
           ]
         }
+        textBreakStrategy="highQuality"
       >
         Expected profit
       </Text>
       <Text
         className="text-title text-ink "
+        lineBreakStrategyIOS="standard"
         style={
           [
             {
               "fontFamily": "NotoSans-Bold",
             },
+            null,
             undefined,
           ]
         }
+        textBreakStrategy="balanced"
       >
         ₹32,480 – ₹75,500
       </Text>
@@ -164,27 +188,33 @@ exports[`H03 shows the API numbers as ranges, with the estimate chip, MSP, best 
     >
       <Text
         className="text-caption text-ink-muted "
+        lineBreakStrategyIOS="standard"
         style={
           [
             {
               "fontFamily": "NotoSans",
             },
+            null,
             undefined,
           ]
         }
+        textBreakStrategy="highQuality"
       >
         Break-even price
       </Text>
       <Text
         className="text-title text-ink "
+        lineBreakStrategyIOS="standard"
         style={
           [
             {
               "fontFamily": "NotoSans-Bold",
             },
+            null,
             undefined,
           ]
         }
+        textBreakStrategy="balanced"
       >
         ₹778 per quintal
       </Text>
@@ -201,27 +231,33 @@ exports[`H03 shows the API numbers as ranges, with the estimate chip, MSP, best 
     >
       <Text
         className="text-caption text-ink-muted "
+        lineBreakStrategyIOS="standard"
         style={
           [
             {
               "fontFamily": "NotoSans",
             },
+            null,
             undefined,
           ]
         }
+        textBreakStrategy="highQuality"
       >
         MSP
       </Text>
       <Text
         className="text-title text-ink "
+        lineBreakStrategyIOS="standard"
         style={
           [
             {
               "fontFamily": "NotoSans-Bold",
             },
+            null,
             undefined,
           ]
         }
+        textBreakStrategy="balanced"
       >
         ₹2,425 per quintal
       </Text>
