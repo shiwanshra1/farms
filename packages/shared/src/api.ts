@@ -149,3 +149,29 @@ export type MandiCompareRes = z.infer<typeof mandiCompareRes>;
 /** GET /v1/plans/:planId/projection */
 export const projectionRes = z.object({ projection: cropProjection });
 export type ProjectionRes = z.infer<typeof projectionRes>;
+
+/** GET /v1/admin/health (C11 "Data health"): staff only; no personal data. */
+export const adminHealthRes = z.object({
+  mandiImport: z
+    .object({
+      startedAt: z.string(),
+      finishedAt: z.string().nullable(),
+      ok: z.boolean(),
+      rows: z.number().int().nonnegative(),
+      matchedPct: z.number(),
+      districts: z.number().int().nonnegative(),
+      unmatched: z.array(z.object({ pair: z.string(), rows: z.number().int() })).max(10),
+      failures: z.array(z.string()),
+    })
+    .nullable(),
+  /** An import still running (cron slices), if any. */
+  mandiRunning: z.object({ date: z.string(), phase: z.string(), page: z.number().int() }).nullable(),
+  mandiMarkets30d: z.number().int().nonnegative(),
+  latestPriceDate: z.string().nullable(),
+  placesVersion: z.string().nullable(),
+  gpsDataLoaded: z.boolean(),
+  forecastWritesToday: z.number().int().nonnegative(),
+  forecastWriteCap: z.number().int().positive(),
+  contentVersion: z.string().nullable(),
+});
+export type AdminHealthRes = z.infer<typeof adminHealthRes>;
