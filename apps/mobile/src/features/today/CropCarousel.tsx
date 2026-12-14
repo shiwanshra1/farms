@@ -5,7 +5,7 @@ import { router } from 'expo-router';
 import { fallbackChain } from '@anvaddya/i18n';
 import { formatINR, type ContentBundle, type HomeDoc } from '@anvaddya/shared';
 import { useT } from '@/i18n/context';
-import { AppText, Badge, BigButton, Card, Countdown, Counter, ExploreLink, Icon, PagerDots, PressScale, SkyScene, SpeakerButton } from '@/components';
+import { AppText, Badge, BigButton, Card, Countdown, Counter, ExploreLink, Icon, PagerDots, PressScale, RollingNumber, SkyScene, SpeakerButton } from '@/components';
 import type { IconName } from '@/components/Icon';
 import { color } from '@/theme';
 import { localName } from '@/features/farm/farm';
@@ -150,9 +150,8 @@ export function CropCarousel({ home, bundle, today, now = new Date() }: { home: 
                       <View className="flex-row items-center">
                         {/* The temperature is as tall as both lines of the stats beside it. */}
                         <View className="flex-row items-center gap-2" style={{ flex: 1.7 }}>
-                          <AppText weight="bold" tabular testID={`home-card-${c.planId}-temp`} style={{ color: ink, fontSize: narrow ? 42 : 52, lineHeight: narrow ? 46 : 56, letterSpacing: -1 }}>
-                            {`${Math.round(w.tempC)}°`}
-                          </AppText>
+                          {/* Digits roll into place when the temperature changes. */}
+                          <RollingNumber value={`${Math.round(w.tempC)}°`} lineHeight={narrow ? 46 : 56} weight="bold" testID={`home-card-${c.planId}-temp`} style={{ color: ink, fontSize: narrow ? 42 : 52, letterSpacing: -1 }} />
                           <View className="flex-1 items-start">
                             <Icon name={NOW_ICON[w.sky]} size={narrow ? 22 : 26} color={ink} />
                             <AppText variant="caption" numberOfLines={1} style={{ color: ink, opacity: 0.85 }}>

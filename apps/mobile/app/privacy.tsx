@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { Purpose } from '@anvaddya/shared';
 import { useT } from '@/i18n/context';
-import { AppText, BigButton, Card, Skeleton, SwitchRow, type IconName } from '@/components';
+import { AppText, BigButton, Card, HoldToConfirm, Skeleton, SwitchRow, type IconName } from '@/components';
 import { useSession } from '@/features/auth/session';
 import { currentFarmerId } from '@/features/auth/api';
 import { currentPurposes, loadDetails, setPurposes } from '@/features/me/api';
@@ -106,7 +106,8 @@ export default function PrivacyScreen() {
         </Card>
         <AppText tone="muted">{t('privacy.requestsHint')}</AppText>
         <BigButton testID="privacy-download" label={t('privacy.download')} icon="download" variant="secondary" onPress={() => ask('privacy_access')} />
-        <BigButton testID="privacy-delete" label={t('privacy.delete')} icon="account-remove-outline" variant="danger" onPress={() => ask('privacy_erasure')} />
+        {/* Asking to delete everything is held for 1.5 s, so it never happens by a stray tap. */}
+        <HoldToConfirm testID="privacy-delete" label={t('privacy.delete')} holdLabel={t('privacy.deleteHold')} icon="account-remove-outline" onConfirm={() => ask('privacy_erasure')} />
         <BigButton testID="privacy-complaint" label={t('privacy.complaint')} icon="alert-octagon-outline" variant="secondary" onPress={() => ask('privacy_grievance')} />
       </ScrollView>
     </SafeAreaView>

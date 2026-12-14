@@ -18,5 +18,6 @@ printf 'sdk.dir=C\\:\\\\dev\\\\android-sdk\ncmake.dir=C\\:\\\\dev\\\\android-sdk
 (cd android && ./gradlew.bat assembleRelease -PreactNativeArchitectures=arm64-v8a,x86_64 \
   -Pkotlin.incremental=false -Pkotlin.compiler.execution.strategy=in-process --console=plain)
 mkdir -p dist
-cp android/app/build/outputs/apk/release/app-release.apk "dist/anvaddya-farms-0.1.0.apk"
-echo "APK: apps/mobile/dist/anvaddya-farms-0.1.0.apk"
+VERSION=$(sed -n "s/^  version: '\(.*\)',/\1/p" app.config.ts)
+cp android/app/build/outputs/apk/release/app-release.apk "dist/anvaddya-farms-$VERSION.apk"
+echo "APK: apps/mobile/dist/anvaddya-farms-$VERSION.apk"

@@ -132,7 +132,8 @@ describe('F37 My data and privacy', () => {
 
   it('Download / Delete / Complaint open the privacy request form', async () => {
     await wrap(<PrivacyScreen />);
-    await fireEvent.press(await screen.findByTestId('privacy-delete'));
+    // Hold to confirm; screen readers get a plain double-tap.
+    await fireEvent(await screen.findByTestId('privacy-delete'), 'accessibilityTap');
     expect(router.push).toHaveBeenCalledWith({ pathname: '/message', params: { type: 'privacy_erasure' } });
     await fireEvent.press(screen.getByTestId('privacy-download'));
     expect(router.push).toHaveBeenCalledWith({ pathname: '/message', params: { type: 'privacy_access' } });

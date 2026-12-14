@@ -6,7 +6,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { fallbackChain } from '@anvaddya/i18n';
 import { serviceRequestType, type ServiceRequestType } from '@anvaddya/shared';
 import { useT } from '@/i18n/context';
-import { AppText, BigButton, Card, ChoiceRow, SwitchRow, TextField } from '@/components';
+import { AppText, BigButton, Card, ChoiceRow, SlideToConfirm, SwitchRow, TextField, useShake } from '@/components';
+import Animated from 'react-native-reanimated';
 import { useSession } from '@/features/auth/session';
 import { currentFarmerId } from '@/features/auth/api';
 import { loadContent } from '@/features/content/api';
@@ -141,6 +142,7 @@ export default function RequestScreen() {
     if (kind === 'acres' && !acres) setAcres(String(p.areaAcres));
   };
 
+  const { style: shakeStyle, shake } = useShake();
   const send = async () => {
     if (!farmerId) return;
     const built = buildRequest(
@@ -164,7 +166,10 @@ export default function RequestScreen() {
         stateId: profile?.stateId,
       },
     );
-    if (!built.ok) return setError(built.error);
+    if (!built.ok) {
+      shake();
+      return setError(built.error);
+    }
     setError(null);
     setSending(true);
     try {
@@ -502,14 +507,22 @@ export default function RequestScreen() {
             {errText}
           </AppText>
         ) : null}
-        <BigButton
-          testID="request-send"
-          label={sending ? t('request.sending') : t('request.send')}
-          icon="send"
-          loading={sending}
-          disabled={!farmerId || error === 'limit'}
-          onPress={() => void send()}
-        />
+        {/* Slide to send (no accidental requests); while sending or blocked it is a plain button that
+            says why. A form error shakes the slider. */}
+        {sending || !farmerId || error === 'limit' ? (
+          <BigButton
+            testID={sending ? 'request-send' : 'request-send-blocked'}
+            label={sending ? t('request.sending') : t('request.send')}
+            icon="send"
+            loading={sending}
+            disabled={!sending}
+            disabledReason={error === 'limit' ? t('request.errLimitShort') : undefined}
+          />
+        ) : (
+          <Animated.View style={shakeStyle}>
+            <SlideToConfirm testID="request-send" label={t('request.slideSend')} onConfirm={() => void send()} />
+          </Animated.View>
+        )}
         <BigButton
           testID="request-cancel"
           label={t('request.cancel')}

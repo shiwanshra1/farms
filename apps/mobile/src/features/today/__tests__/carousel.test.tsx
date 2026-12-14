@@ -101,7 +101,7 @@ describe('U4 crop carousel', () => {
     expect(screen.getByTestId('home-card-cp1-due-irrigation')).toHaveTextContent(/Irrigation in 7 days/);
     expect(screen.queryByTestId('home-card-cp2-due-fertiliser')).toBeNull();
     expect(screen.getByText('Khet 1 · 2.5 acres')).toBeTruthy();
-    expect(screen.getByTestId('home-card-cp1-temp')).toHaveTextContent(/22°/);
+    expect(screen.getByTestId('home-card-cp1-temp').props.accessibilityLabel).toBe('22°');
     expect(screen.getByTestId('home-dots-0-on', { includeHiddenElements: true })).toBeTruthy();
     // Health and earnings stay hidden until D6 fills them.
     expect(screen.queryByTestId('home-card-cp1-health')).toBeNull();

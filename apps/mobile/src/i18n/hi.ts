@@ -470,6 +470,8 @@ export const hi: Messages = {
     none: 'अभी पूर्वानुमान नहीं है।',
   },
   request: {
+    slideSend: 'भेजने के लिए खिसकाएँ',
+    errLimitShort: 'दिन में 5 अनुरोध भेज सकते हैं। कल फिर कोशिश करें।',
     title: 'सेवा का अनुरोध',
     service: 'सेवा',
     types: {
@@ -929,6 +931,7 @@ export const hi: Messages = {
     errFailed: 'भेज नहीं सके। इंटरनेट जाँचें और फिर कोशिश करें।',
   },
   privacy: {
+    deleteHold: 'दबाए रखें…',
     title: 'मेरा डेटा और गोपनीयता',
     holdTitle: 'हम आपके बारे में क्या रखते हैं',
     hold: {
