@@ -132,29 +132,16 @@ export function CropCarousel({ home, bundle, today, now = new Date() }: { home: 
               ]}
               onAccessibilityAction={(e) => go(e.nativeEvent.actionName === 'increment' ? i + 1 : i - 1)}
             >
-              <SkyScene sky={sky} height={w ? 280 : 240} testID={`home-card-${c.planId}-sky`}>
+              <SkyScene sky={sky} height={w ? 340 : 260} moonY={w ? 0.6 : 0.45} testID={`home-card-${c.planId}-sky`}>
                 <Pressable testID={`home-card-${c.planId}-weather`} onPress={() => setForecast((f) => !f)} accessibilityRole="button" accessibilityState={{ expanded: forecast }} accessibilityLabel={`${t('today.weatherTitle')}. ${forecast ? t('home.hideForecast') : t('home.showForecast')}`} style={{ position: 'absolute', inset: 0 }}>
                   <View className="gap-3 p-4">
-                    <View className="flex-row items-start justify-between gap-2">
+                    <View className="flex-row items-center justify-between gap-2">
                       <View className="flex-1">
-                        <AppText variant="caption" weight="medium" style={{ color: ink, opacity: 0.85 }}>
+                        <AppText variant="caption" weight="medium" numberOfLines={1} style={{ color: ink, opacity: 0.85 }}>
                           {t('home.corner', { crop: cropName, day: m.daysSinceSowing })}
                         </AppText>
-                        <AppText variant="headline" weight="bold" testID={`home-card-${c.planId}-name`} numberOfLines={1} style={{ color: ink }}>
-                          {cropName}
-                        </AppText>
-                        {cropEn ? (
-                          <AppText variant="caption" style={{ color: ink, opacity: 0.8 }}>
-                            {cropEn}
-                          </AppText>
-                        ) : null}
-                        {c.plotName || area ? (
-                          <AppText variant="caption" numberOfLines={1} style={{ color: ink, opacity: 0.9 }}>
-                            {[c.plotName, area].filter(Boolean).join(' · ')}
-                          </AppText>
-                        ) : null}
                       </View>
-                      <View className="items-end gap-2">
+                      <View className="flex-row items-center gap-2">
                         {c.health ? <Badge testID={`home-card-${c.planId}-health`} tone={c.health.band === 'good' ? 'success' : c.health.band === 'watch' ? 'weather' : 'danger'} icon="heart-pulse" label={t('home.health', { score: c.health.score, band: t(`home.band.${c.health.band}`) })} /> : null}
                         <Counter index={i} count={crops.length} label={t('home.counter', { index: i + 1, count: crops.length })} testID={`home-card-${c.planId}-counter`} />
                       </View>
@@ -194,12 +181,29 @@ export function CropCarousel({ home, bundle, today, now = new Date() }: { home: 
                         ))}
                       </View>
                     ) : null}
+                    {/* The crop's name sits under the temperature, on the left of the sky. */}
+                    <View style={{ maxWidth: '60%' }}>
+                          <AppText variant="headline" weight="bold" testID={`home-card-${c.planId}-name`} numberOfLines={1} style={{ color: ink }}>
+                            {cropName}
+                          </AppText>
+                          {cropEn ? (
+                            <AppText variant="caption" style={{ color: ink, opacity: 0.8 }}>
+                              {cropEn}
+                            </AppText>
+                          ) : null}
+                          {c.plotName || area ? (
+                            <AppText variant="caption" numberOfLines={1} style={{ color: ink, opacity: 0.9 }}>
+                              {[c.plotName, area].filter(Boolean).join(' · ')}
+                            </AppText>
+                          ) : null}
+                    </View>
                   </View>
-                  {/* Soil edge to edge, 48 dp tall; the 130-wide plant (156 tall, soil line 26 from its
-                      bottom) stands on its top edge: bottom offset 48 - 26 = 22. */}
+                  {/* Soil edge to edge, 48 dp tall; the 110-wide plant (132 tall, soil line 22 from its
+                      bottom) stands on its top edge: bottom offset 48 - 22 = 26. Its top stays below
+                      the crop name; the moon sits right of it. */}
                   <GroundStrip height={48} now={now} progress={m.grownPct / 100} stageArt={stage?.art} />
-                  <View className="absolute left-0 right-0 items-center" style={{ bottom: 22 }} pointerEvents="none">
-                    <View style={{ width: 130 }}>
+                  <View className="absolute left-0 right-0 items-center" style={{ bottom: 26 }} pointerEvents="none">
+                    <View style={{ width: 110 }}>
                       <PlantView noSky noGround testID={`home-card-${c.planId}-plant`} progress={m.grownPct / 100} stageArt={stage?.art} label={`${cropName}, ${stageName}`} />
                     </View>
                   </View>
