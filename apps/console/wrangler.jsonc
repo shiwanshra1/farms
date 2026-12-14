@@ -1,0 +1,14 @@
+// Admin console: the Next.js static export served as Worker static assets (Cloudflare Free).
+// The URL https://anvaddya-console.anvaddya-api.workers.dev is the one the API allows (CORS) and
+// links to from request emails. Build first (`pnpm --filter @anvaddya/console build`, with
+// apps/console/.env.production.local holding the public Firebase web config), then
+// `pnpm --filter @anvaddya/console deploy`.
+{
+  "name": "anvaddya-console",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./out",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  }
+}
