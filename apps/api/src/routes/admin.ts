@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { setCustomClaims } from '@anvaddya/server';
-import { SCHEMA_VERSION, path, setRoleReq, type User } from '@anvaddya/shared';
+import { SCHEMA_VERSION, adminHealthRes, path, setRoleReq, type AdminHealthRes, type User } from '@anvaddya/shared';
 import type { AppEnv } from '../env';
 import { ApiError } from '../lib/errors';
 import { firebaseConfig, firestore } from '../lib/firebase';
@@ -10,6 +10,11 @@ import { audit } from '../lib/audit';
 import { requireAdmin, requireAuth, requireStaff } from '../middleware/auth';
 import { z } from 'zod';
 import { eraseFarmer, exportFarmer } from '../privacy/farmerData';
+import { CONTENT_VERSION_KEY } from '../content/bundle';
+import { istToday, MANDI_CURSOR_KEY, type MandiCursor } from '../jobs/mandiImport';
+import { FORECAST_CACHE } from '../mandi/forecastData';
+import { PLACES_META_KEY, PLACES_POLY_INDEX_KEY } from '../places/store';
+import { addDaysIso } from '@anvaddya/server';
 
 /**
  * POST /v1/admin/staff/:uid/role (TRD §6.4): sets role + zones claims and mirrors them in
@@ -107,3 +112,57 @@ admin.post('/privacy/:farmerId/erase', requireAuth, requireAdmin, validateJson(z
   await audit(c.env, c.get('user').uid, 'privacy_erase', farmerId.data, counts);
   return c.json({ farmerId: farmerId.data, deleted: counts });
 });
+
+/**
+ * GET /v1/admin/health (C11 "Data health"): the last mandi import, an import still running, mandis
+ * seen in 30 days, the places and content versions, forecast cache writes today. Public data only.
+ * Cost: 2 D1 queries, 5 KV reads, 0 Firestore reads.
+ */
+admin.get('/health', requireAuth, requireStaff, async (c) => {
+  const today = istToday();
+  const [run, markets, cursorRaw, metaRaw, polyIndex, writes, contentVersion] = await Promise.all([
+    c.env.DB.prepare("SELECT started_at, finished_at, ok, notes FROM job_runs WHERE job = 'mandiImport' ORDER BY started_at DESC LIMIT 1").first<{
+      started_at: string;
+      finished_at: string | null;
+      ok: number;
+      notes: string | null;
+    }>(),
+    c.env.DB.prepare('SELECT COUNT(*) AS n, MAX(last_seen) AS latest FROM mandi_markets WHERE last_seen >= ?')
+      .bind(addDaysIso(today, -30))
+      .first<{ n: number; latest: string | null }>(),
+    c.env.KV.get(MANDI_CURSOR_KEY),
+    c.env.KV.get(PLACES_META_KEY),
+    c.env.KV.get(PLACES_POLY_INDEX_KEY),
+    c.env.KV.get(`${FORECAST_CACHE.prefix}writes:${today}`),
+    c.env.KV.get(CONTENT_VERSION_KEY),
+  ]);
+  const notes = run?.notes ? (JSON.parse(run.notes) as Partial<MandiCursor> & { matchedPct?: number; districts?: number }) : {};
+  const cursor = cursorRaw ? (JSON.parse(cursorRaw) as MandiCursor) : null;
+  const res: AdminHealthRes = {
+    mandiImport: run
+      ? {
+          startedAt: run.started_at,
+          finishedAt: run.finished_at,
+          ok: run.ok === 1,
+          rows: notes.rows ?? 0,
+          matchedPct: notes.matchedPct ?? 0,
+          districts: typeof notes.districts === 'number' ? notes.districts : 0,
+          unmatched: Object.entries(notes.unmatched ?? {})
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 10)
+            .map(([pair, rows]) => ({ pair, rows })),
+          failures: notes.failures ?? [],
+        }
+      : null,
+    mandiRunning: cursor && cursor.phase !== 'done' ? { date: cursor.date, phase: cursor.phase, page: cursor.page } : null,
+    mandiMarkets30d: markets?.n ?? 0,
+    latestPriceDate: markets?.latest ?? null,
+    placesVersion: metaRaw ? ((JSON.parse(metaRaw) as { version?: string }).version ?? null) : null,
+    gpsDataLoaded: !!polyIndex,
+    forecastWritesToday: Number(writes ?? 0),
+    forecastWriteCap: FORECAST_CACHE.dailyWriteCap,
+    contentVersion,
+  };
+  return c.json(adminHealthRes.parse(res));
+});
+
