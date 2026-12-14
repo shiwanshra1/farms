@@ -1,9 +1,11 @@
 'use client';
 
 import {
+  Activity,
   CheckSquare,
   Clock,
   FileText,
+  Inbox,
   Languages,
   LayoutDashboard,
   LogOut,
@@ -27,7 +29,9 @@ const PHASE1_ICONS = {
   dashboard: LayoutDashboard,
   approvals: CheckSquare,
   farmers: Users,
+  requests: Inbox,
   content: FileText,
+  health: Activity,
 } as const;
 
 export function ConsoleShell({ children }: { children: React.ReactNode }) {

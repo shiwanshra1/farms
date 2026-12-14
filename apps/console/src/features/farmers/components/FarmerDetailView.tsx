@@ -10,7 +10,9 @@ import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { useConsole } from '@/components/providers/ConsoleProviders';
 import { getFarmer360, updateServiceRequestStatus } from '../api';
+import { PrivacyCard } from './PrivacyCard';
 import { toMillis } from '../demoStore';
 
 function formatDateTime(val: unknown): string {
@@ -20,6 +22,8 @@ function formatDateTime(val: unknown): string {
 
 export function FarmerDetailView({ farmerId }: { farmerId: string }) {
   const { t, i18n } = useTranslation();
+  const { access } = useConsole();
+  const isAdmin = access.status === 'authorized' && access.role === 'admin';
   const lang = i18n.language === 'hi' ? 'hi' : 'en';
 
   const [bundle, setBundle] = React.useState<Farmer360Bundle | null>(null);
@@ -261,7 +265,7 @@ export function FarmerDetailView({ farmerId }: { farmerId: string }) {
                 <div key={sr.id} className="rounded-md border border-border p-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="font-medium text-ink">
-                      {sr.type} · {sr.date ?? 'Flexible'}
+                      {t(`requestTypes.${sr.type}`)} · {sr.date ?? t('requests.flexible')}
                     </div>
                     <div className="flex items-center gap-2">
                       <a
@@ -284,7 +288,7 @@ export function FarmerDetailView({ farmerId }: { farmerId: string }) {
                       >
                         {SERVICE_REQUEST_STATUSES.map((st) => (
                           <option key={st} value={st}>
-                            {st}
+                            {t(`requestStatus.${st}`)}
                           </option>
                         ))}
                       </select>
@@ -296,6 +300,7 @@ export function FarmerDetailView({ farmerId }: { farmerId: string }) {
             )}
           </CardContent>
         </Card>
+        {isAdmin && !isDemo && <PrivacyCard farmerId={bundle.farmer.id} />}
       </div>
     </div>
   );

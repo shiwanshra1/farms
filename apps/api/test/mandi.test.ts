@@ -2,7 +2,7 @@ import { SignJWT, exportJWK, generateKeyPair, type JWK } from 'jose';
 import { beforeAll, describe, expect, it } from 'vitest';
 import * as data from '@anvaddya/content';
 import { AGMARKNET_CURRENT, JWKS_CACHE_KEY, monthMinus } from '@anvaddya/server';
-import type { MandiCompareRes, MandiForecastRes, MandiLatestRes, MandiMarketsRes, Role } from '@anvaddya/shared';
+import { adminHealthRes, type MandiCompareRes, type MandiForecastRes, type MandiLatestRes, type MandiMarketsRes, type Role } from '@anvaddya/shared';
 import { FORECAST_CACHE } from '../src/mandi/forecastData';
 import { createApp } from '../src/app';
 import type { Env } from '../src/env';
@@ -354,5 +354,45 @@ describe('GET /v1/mandi/markets and the 1.1 GET /v1/mandi (UX 1.1 §5.4)', () =>
     const env = await seeded();
     const res = await get(env, `/v1/mandi/compare?district=126&commodity=${encodeURIComponent('Onion')}`);
     expect(((await res.json()) as MandiCompareRes).district.map((p) => p.modal)).toEqual([1500]);
+  });
+});
+
+describe('C11 GET /v1/admin/health (Data health)', () => {
+  it('reports the last import, mandis in 30 days, places/GPS/content versions and forecast writes; staff only', async () => {
+    const env = await makeEnv();
+    const raw = (env.DB as unknown as { raw: { prepare(s: string): { run(...a: unknown[]): unknown } } }).raw;
+    raw.prepare('INSERT INTO job_runs (job, started_at, finished_at, ok, notes) VALUES (?, ?, ?, ?, ?)').run(
+      'mandiImport',
+      '2026-12-14T13:00:00Z',
+      '2026-12-14T13:30:00Z',
+      1,
+      JSON.stringify({ rows: 9000, matchedPct: 97.5, districts: 512, unmatched: { 'Assam|Hojai': 12, 'Bihar|X': 40 }, failures: [] }),
+    );
+    raw.prepare('INSERT INTO mandi_markets (market, district_lgd, state_lgd, last_seen) VALUES (?, ?, ?, ?)').run('Ballia', '126', '9', daysAgo(1));
+    raw.prepare('INSERT INTO mandi_markets (market, district_lgd, state_lgd, last_seen) VALUES (?, ?, ?, ?)').run('Old', '126', '9', daysAgo(60));
+    const kv = env.KV as unknown as { store: Map<string, string> };
+    kv.store.set('places:v1:meta', JSON.stringify({ version: 'lgd-2026-12-08' }));
+    kv.store.set('places:v1:distpoly:index', '[]');
+    kv.store.set(`${FORECAST_CACHE.prefix}writes:${TODAY}`, '7');
+    kv.store.set('content:version', 'abc123');
+    kv.store.set('mandi:cursor', JSON.stringify({ date: TODAY, phase: 'rollup', page: 10 }));
+
+    const res = await createApp().request('/v1/admin/health', { headers: { authorization: `Bearer ${await token('admin')}` } }, env);
+    expect(res.status).toBe(200);
+    const body = adminHealthRes.parse(await res.json());
+    expect(body.mandiImport).toMatchObject({ ok: true, rows: 9000, matchedPct: 97.5, districts: 512 });
+    expect(body.mandiImport!.unmatched[0]).toEqual({ pair: 'Bihar|X', rows: 40 });
+    expect(body.mandiRunning).toEqual({ date: TODAY, phase: 'rollup', page: 10 });
+    expect([body.mandiMarkets30d, body.latestPriceDate]).toEqual([1, daysAgo(1)]);
+    expect([body.placesVersion, body.gpsDataLoaded, body.forecastWritesToday, body.contentVersion]).toEqual(['lgd-2026-12-08', true, 7, 'abc123']);
+
+    const farmer = await createApp().request('/v1/admin/health', { headers: { authorization: `Bearer ${await token()}` } }, env);
+    expect(farmer.status).toBe(403);
+  });
+
+  it('works on an empty system (nothing imported yet)', async () => {
+    const env = await makeEnv();
+    const body = adminHealthRes.parse(await (await createApp().request('/v1/admin/health', { headers: { authorization: `Bearer ${await token('zone_manager')}` } }, env)).json());
+    expect(body).toMatchObject({ mandiImport: null, mandiRunning: null, mandiMarkets30d: 0, placesVersion: null, gpsDataLoaded: false });
   });
 });
