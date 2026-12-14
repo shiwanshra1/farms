@@ -2,7 +2,7 @@
   "name": "@anvaddya/mobile",
   "version": "0.0.0",
   "private": true,
-  "main": "expo-router/entry",
+  "main": "index.js",
   "scripts": {
     "dev": "expo start --dev-client --port 8081",
     "android": "node scripts/run-android.mjs",
@@ -47,6 +47,7 @@
     "react": "19.3.0",
     "react-i18next": "^18.0.3",
     "react-native": "0.88.2",
+    "react-native-android-widget": "0.26.1",
     "react-native-gesture-handler": "~3.3.0",
     "react-native-reanimated": "4.7.1",
     "react-native-safe-area-context": "~5.11.1",

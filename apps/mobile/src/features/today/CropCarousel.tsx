@@ -149,24 +149,24 @@ export function CropCarousel({ home, bundle, today, now = new Date() }: { home: 
                     {w ? (
                       <View className="flex-row items-center">
                         {/* The temperature is as tall as both lines of the stats beside it. */}
-                        <View className="flex-row items-center gap-2" style={{ flex: 1.7 }}>
+                        <View className="flex-row items-center gap-1" style={{ flex: 2.2 }}>
                           {/* Digits roll into place when the temperature changes. */}
                           <RollingNumber value={`${Math.round(w.tempC)}°`} lineHeight={narrow ? 46 : 56} weight="bold" testID={`home-card-${c.planId}-temp`} style={{ color: ink, fontSize: narrow ? 42 : 52, letterSpacing: -1 }} />
                           <View className="flex-1 items-start">
                             <Icon name={NOW_ICON[w.sky]} size={narrow ? 22 : 26} color={ink} />
-                            <AppText variant="caption" numberOfLines={1} style={{ color: ink, opacity: 0.85 }}>
+                            <AppText variant="caption" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: ink, opacity: 0.85 }}>
                               {t(`weather.sky.${NOW_WORD[w.sky]}`)}
                             </AppText>
                           </View>
                         </View>
                         {(
                           [
-                            { icon: 'weather-windy', value: `${Math.round(w.windKph)} km/h`, label: t('home.wind') },
-                            { icon: 'water-percent', value: `${Math.round(w.humidityPct)}%`, label: t('home.humidity') },
-                            { icon: 'weather-rainy', value: `${Math.round(w.rainChancePct)}%`, label: t('home.rainChance') },
+                            { icon: 'weather-windy', value: `${Math.round(w.windKph)} km/h`, label: t('home.wind'), spoken: t('home.wind') },
+                            { icon: 'water-percent', value: `${Math.round(w.humidityPct)}%`, label: t('home.humidity'), spoken: t('home.humidity') },
+                            { icon: 'weather-rainy', value: `${Math.round(w.rainChancePct)}%`, label: t('home.rainShort'), spoken: t('home.rainChance') },
                           ] as const
                         ).map((x) => (
-                          <View key={x.label} accessible accessibilityLabel={`${x.label} ${x.value}`} className="flex-1 items-center border-l px-1" style={{ borderColor: line }}>
+                          <View key={x.label} accessible accessibilityLabel={`${x.spoken} ${x.value}`} className="flex-1 items-center border-l px-1" style={{ borderColor: line }}>
                             <View className="flex-row items-center gap-1">
                               <Icon name={x.icon} size={16} color={ink} />
                               <AppText variant="caption" weight="bold" tabular numberOfLines={1} style={{ color: ink }}>

@@ -13,6 +13,8 @@ import { addDoc, collection, doc, getDoc, getDocs, limit, orderBy, query, server
 import { bootstrapRes, consentRecord, needsConsent, path, type BootstrapRes, type LanguageCode } from '@anvaddya/shared';
 import { auth, firestore, usingEmulators } from '@/lib/firebase';
 import { consentDoc, NOTICE_VERSION, type PendingConsent } from '@/features/onboarding/consent';
+import { en } from '@/i18n/en';
+import { resetWidget } from '@/features/widget/publish';
 import { settle } from '@/lib/offline';
 
 const API = process.env.EXPO_PUBLIC_API_BASE_URL ?? 'http://10.0.2.2:8787';
@@ -167,6 +169,8 @@ export async function linkedLogins(user: User): Promise<{ google: boolean; whats
 }
 
 export async function signOut(): Promise<void> {
+  // The home-screen widget's on-phone snapshot (crop names, health) goes with the session.
+  await resetWidget(en.widget.empty);
   if (!usesDevGoogleAccount) await GoogleSignin.signOut().catch(() => null);
   await fbSignOut(auth());
 }
