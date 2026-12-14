@@ -9,7 +9,7 @@
     "agroRegionId": "middle-gangetic-up",
     "defaultLanguage": "hi",
     "localLandUnit": "bigha",
-    "lgdCode": "PLACEHOLDER — founder to verify"
+    "lgdCode": "126"
   },
   {
     "id": "hr-karnal",
@@ -21,7 +21,7 @@
     "agroRegionId": "trans-gangetic-hr",
     "defaultLanguage": "hi",
     "localLandUnit": "killa",
-    "lgdCode": "PLACEHOLDER — founder to verify"
+    "lgdCode": "67"
   },
   {
     "id": "mh-nagpur",
@@ -33,6 +33,6 @@
     "agroRegionId": "vidarbha-mh",
     "defaultLanguage": "mr",
     "localLandUnit": "guntha",
-    "lgdCode": "PLACEHOLDER — founder to verify"
+    "lgdCode": "484"
   }
 ]

@@ -1,0 +1,86 @@
+[
+  {
+    "cropId": "paddy",
+    "year": "2025-26",
+    "season": "kharif",
+    "rsPerQtl": 2369,
+    "_placeholderNote": "PLACEHOLDER — founder to verify against the PIB/CACP release for this season"
+  },
+  {
+    "cropId": "maize",
+    "year": "2025-26",
+    "season": "kharif",
+    "rsPerQtl": 2400,
+    "_placeholderNote": "PLACEHOLDER — founder to verify against the PIB/CACP release for this season"
+  },
+  {
+    "cropId": "jowar",
+    "year": "2025-26",
+    "season": "kharif",
+    "rsPerQtl": 3699,
+    "_placeholderNote": "PLACEHOLDER — founder to verify against the PIB/CACP release for this season"
+  },
+  {
+    "cropId": "bajra",
+    "year": "2025-26",
+    "season": "kharif",
+    "rsPerQtl": 2775,
+    "_placeholderNote": "PLACEHOLDER — founder to verify against the PIB/CACP release for this season"
+  },
+  {
+    "cropId": "arhar",
+    "year": "2025-26",
+    "season": "kharif",
+    "rsPerQtl": 8000,
+    "_placeholderNote": "PLACEHOLDER — founder to verify against the PIB/CACP release for this season"
+  },
+  {
+    "cropId": "moong",
+    "year": "2025-26",
+    "season": "kharif",
+    "rsPerQtl": 8768,
+    "_placeholderNote": "PLACEHOLDER — founder to verify against the PIB/CACP release for this season"
+  },
+  {
+    "cropId": "groundnut",
+    "year": "2025-26",
+    "season": "kharif",
+    "rsPerQtl": 7263,
+    "_placeholderNote": "PLACEHOLDER — founder to verify against the PIB/CACP release for this season"
+  },
+  {
+    "cropId": "soybean",
+    "year": "2025-26",
+    "season": "kharif",
+    "rsPerQtl": 5328,
+    "_placeholderNote": "PLACEHOLDER — founder to verify against the PIB/CACP release for this season"
+  },
+  {
+    "cropId": "cotton",
+    "year": "2025-26",
+    "season": "kharif",
+    "rsPerQtl": 7710,
+    "_placeholderNote": "PLACEHOLDER — founder to verify against the PIB/CACP release for this season"
+  },
+  {
+    "cropId": "wheat",
+    "year": "2026-27",
+    "season": "rabi",
+    "rsPerQtl": 2585,
+    "_placeholderNote": "PLACEHOLDER — founder to verify against the PIB/CACP release for this season"
+  },
+  {
+    "cropId": "mustard",
+    "year": "2026-27",
+    "season": "rabi",
+    "rsPerQtl": 6200,
+    "_placeholderNote": "PLACEHOLDER — founder to verify against the PIB/CACP release for this season"
+  },
+  {
+    "cropId": "chana",
+    "year": "2026-27",
+    "season": "rabi",
+    "rsPerQtl": 5875,
+    "_placeholderNote": "PLACEHOLDER — founder to verify against the PIB/CACP release for this season"
+  }
+]

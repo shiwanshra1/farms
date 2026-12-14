@@ -3,6 +3,7 @@
 import {
   CheckSquare,
   Clock,
+  FileText,
   Languages,
   LayoutDashboard,
   LogOut,
@@ -26,6 +27,7 @@ const PHASE1_ICONS = {
   dashboard: LayoutDashboard,
   approvals: CheckSquare,
   farmers: Users,
+  content: FileText,
 } as const;
 
 export function ConsoleShell({ children }: { children: React.ReactNode }) {
