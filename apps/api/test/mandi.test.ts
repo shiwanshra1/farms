@@ -7,7 +7,7 @@ import { FORECAST_CACHE } from '../src/mandi/forecastData';
 import { createApp } from '../src/app';
 import type { Env } from '../src/env';
 import { buildBundle, CONTENT_BUNDLE_KEY, type ContentFiles } from '../src/content/bundle';
-import { istToday, MANDI_HISTORY_READY_KEY, runMandiImport } from '../src/jobs/mandiImport';
+import { istToday, MANDI_HISTORY_READY_KEY, MANDI_IMPORT, runMandiImport } from '../src/jobs/mandiImport';
 import type { AgmarkDistrictMap } from '../src/mandi/districtMap';
 import { mergeMonths, SERIES_UPSERT } from '../src/mandi/series';
 
@@ -354,6 +354,60 @@ describe('GET /v1/mandi/markets and the 1.1 GET /v1/mandi (UX 1.1 §5.4)', () =>
     const env = await seeded();
     const res = await get(env, `/v1/mandi/compare?district=126&commodity=${encodeURIComponent('Onion')}`);
     expect(((await res.json()) as MandiCompareRes).district.map((p) => p.modal)).toEqual([1500]);
+  });
+});
+
+describe('mandiImport outages (data.gov.in 521, 14 Dec 2026)', () => {
+  /** Fails the first `down` calls with HTTP 521, then serves the fake dataset. */
+  const flaky = (down: number) => {
+    const dg = fakeDataGov();
+    let n = 0;
+    const impl = (async (input: RequestInfo | URL) => (n++ < down ? new Response('down', { status: 521 }) : dg.impl(input))) as typeof fetch;
+    return { impl, dg };
+  };
+
+  it('keeps retrying through a long outage and still finishes ok', async () => {
+    const env = await makeEnv();
+    const { impl, dg } = flaky(10);
+    let r = await runMandiImport(env, { start: true, fetchImpl: impl, map: MAP, pagesPerRun: 5 });
+    for (let i = 0; i < 40 && r && r.phase !== 'done'; i++) r = await runMandiImport(env, { fetchImpl: impl, map: MAP, pagesPerRun: 5 });
+    expect(r!.phase).toBe('done');
+    expect(r!.rows).toBe(dg.total);
+    expect(r!.failures).toHaveLength(10);
+  });
+
+  it('after maxFailures the import keeps the pages it got and rolls them up', async () => {
+    const env = await makeEnv();
+    const dg = fakeDataGov();
+    let calls = 0;
+    // Page 0 works, then data.gov.in stays down.
+    const impl = (async (input: RequestInfo | URL) => (calls++ === 0 ? dg.impl(input) : new Response('down', { status: 521 }))) as typeof fetch;
+    let r = await runMandiImport(env, { start: true, fetchImpl: impl, map: MAP, pagesPerRun: 1 });
+    for (let i = 0; i < 40 && r && r.phase !== 'done'; i++) r = await runMandiImport(env, { fetchImpl: impl, map: MAP, pagesPerRun: 1 });
+    expect([r!.phase, r!.page, r!.rows, r!.failures.length]).toEqual(['done', 1, 1000, MANDI_IMPORT.maxFailures]);
+    expect(r!.rolled).toBe(r!.districts.length);
+    const series = raw(env).prepare('SELECT COUNT(*) AS n FROM mandi_series').get() as { n: number };
+    expect(series.n).toBeGreaterThan(0);
+  });
+
+  it("a continue tick resumes today's run once if it gave up while importing", async () => {
+    const env = await makeEnv();
+    const dg = fakeDataGov();
+    const kv = env.KV as unknown as { store: Map<string, string> };
+    kv.store.set(
+      'mandi:cursor',
+      JSON.stringify({ date: TODAY, phase: 'done', page: 1, rows: 1000, matched: 1000, districts: [], months: [], rolled: 0, pruned: 0, unmatched: {}, failures: ['import@1: data.gov.in 521', 'import@1: data.gov.in 521', 'import@1: data.gov.in 521'], startedAt: '2026-12-14T13:00:00Z' }),
+    );
+    let r = await runMandiImport(env, { fetchImpl: dg.impl, map: MAP, pagesPerRun: 5 });
+    expect([r!.resumed, r!.failures]).toEqual([true, []]);
+    expect(dg.calls[0]!.searchParams.get('offset')).toBe('1000');
+    for (let i = 0; i < 20 && r && r.phase !== 'done'; i++) r = await runMandiImport(env, { fetchImpl: dg.impl, map: MAP, pagesPerRun: 5 });
+    expect(r!.phase).toBe('done');
+    // Done with no import failures (or already resumed): nothing more to do.
+    expect(await runMandiImport(env, { fetchImpl: dg.impl, map: MAP })).toBeNull();
+    // A run from another day is not resumed.
+    kv.store.set('mandi:cursor', JSON.stringify({ ...JSON.parse(kv.store.get('mandi:cursor')!), date: '2026-01-01', resumed: false, failures: ['import@1: x'] }));
+    expect(await runMandiImport(env, { fetchImpl: dg.impl, map: MAP })).toBeNull();
   });
 });
 

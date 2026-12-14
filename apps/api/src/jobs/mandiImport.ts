@@ -24,6 +24,11 @@ export const MANDI_IMPORT = {
   rollupDistrictsPerRun: 30,
   keepDays: 120,
   pruneChunk: 5000,
+  /**
+   * Failed ticks before a phase gives up: 24 × 10 min ≈ 4 h. data.gov.in outages (HTTP 521) often
+   * last an hour, and 3 tries in 20 minutes lost the whole day on 14 Dec 2026.
+   */
+  maxFailures: 24,
 } as const;
 
 export interface MandiCursor {
@@ -41,6 +46,8 @@ export interface MandiCursor {
   unmatched: Record<string, number>;
   failures: string[];
   startedAt: string;
+  /** Set when a continue tick re-opened today's run after the import gave up (once a day). */
+  resumed?: boolean;
 }
 
 export interface MandiImportResult extends MandiCursor {
@@ -155,6 +162,11 @@ export async function runMandiImport(
   if (opts.start) {
     cur = { date: today, phase: 'import', page: 0, rows: 0, matched: 0, districts: [], months: [], rolled: 0, pruned: 0, unmatched: {}, failures: [], startedAt: new Date().toISOString() };
   }
+  // Today's run gave up while importing (an old cursor from before maxFailures): resume it once
+  // from the page it reached instead of losing the day.
+  if (!opts.start && cur?.phase === 'done' && cur.date === today && !cur.resumed && cur.failures.some((f) => f.startsWith('import@'))) {
+    cur = { ...cur, phase: 'import', failures: [], resumed: true };
+  }
   if (!cur || cur.phase === 'done') return null;
 
   try {
@@ -162,9 +174,10 @@ export async function runMandiImport(
     else if (cur.phase === 'rollup') await rollupSlice(env, cur, cur.date);
     else if (cur.phase === 'prune') await pruneSlice(env, cur, cur.date);
   } catch (e) {
-    // Keep the cursor where it is; the next tick retries. Three failures end the run.
+    // Keep the cursor where it is; the next tick retries. After maxFailures an import keeps the
+    // pages it has and moves on to the rollup, so those prices still reach the app; other phases end.
     cur.failures.push(`${cur.phase}@${cur.page}: ${e instanceof Error ? e.message : 'error'}`.slice(0, 200));
-    if (cur.failures.length >= 3) cur.phase = 'done';
+    if (cur.failures.length >= MANDI_IMPORT.maxFailures) cur.phase = cur.phase === 'import' ? 'rollup' : 'done';
   }
   await env.KV.put(MANDI_CURSOR_KEY, JSON.stringify(cur), { expirationTtl: 3 * 86_400 });
   if (cur.phase === 'done') {
