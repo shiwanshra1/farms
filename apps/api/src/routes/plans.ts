@@ -37,6 +37,8 @@ import { AGMARK_DISTRICTS } from '../mandi/districtMap';
 import { cachedForecast, monthlySeries, sameMonthMedian } from '../mandi/forecastData';
 import { latestMsp } from '../content/bundle';
 import { mlInputs } from '../ml/features';
+import { activeModels } from '../ml/models';
+import { recordMlRuns } from '../ml/runs';
 
 /**
  * Plan routes (B5, TRD §9). PROPOSED for packages/shared/src/api.ts (founder-gated): the request
@@ -103,7 +105,8 @@ function mayActFor(user: VerifiedUser, farmerId: string, zoneId: string | undefi
 
 /**
  * Runs the engine for a recommendation's plot: 1 plot read, 1 history query, 1 KV read (bundle),
- * up to 3 D1 reads (cell features, district yields, outlook; B15).
+ * up to 3 D1 reads (cell features, district yields, outlook; B15), KV for active models (cached
+ * per isolate; M6). The caller adds ≤ 5 `ml_runs` row writes.
  */
 async function runEngine(
   env: Env,
@@ -131,6 +134,12 @@ async function runEngine(
     districtLgd,
     today: istToday(),
   });
+  // Active trained models (KV, cached per isolate). A listed but broken model is passed as an
+  // invalid file so the engine falls back and counts baselineUsed.
+  const trained = await activeModels(env);
+  const models = Object.fromEntries(
+    Object.entries(trained).map(([id, m]) => [id, m ?? { invalid: true }]),
+  );
   return recommend({
     plot: {
       ...plot.data,
@@ -140,6 +149,7 @@ async function runEngine(
     history,
     ...ml,
     ...(named ? { named } : {}),
+    models,
     content: {
       crops: bundle.crops,
       variants: bundle.variants,
@@ -172,6 +182,7 @@ export const plans = new Hono<AppEnv>()
 
     const targetSowDate = body.targetSowDate ?? istToday();
     const out = await runEngine(c.env, farmerId, body.plotId, targetSowDate, body.named);
+    await recordMlRuns(c.env, out.usage);
     const now = new Date().toISOString();
     const doc: Omit<Recommendation, 'createdAt' | 'updatedAt'> & Record<string, unknown> = {
       farmerId,
@@ -283,6 +294,7 @@ export const plans = new Hono<AppEnv>()
       );
     }
     const out = await runEngine(c.env, rec.farmerId, rec.plotId, rec.targetSowDate, rec.named);
+    await recordMlRuns(c.env, out.usage);
     await fs.set(
       path.recommendation(id),
       {
