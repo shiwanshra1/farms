@@ -38,7 +38,8 @@ export default function StartScreen() {
     plotId,
     rec: recId,
     v,
-  } = useLocalSearchParams<{ plotId: string; rec: string; v: string }>();
+    s: shareParam,
+  } = useLocalSearchParams<{ plotId: string; rec: string; v: string; s?: string }>();
   const { data, reload } = usePlan(plotId);
   const [sowDate, setSowDate] = useState(istToday());
   const [areas, setAreas] = useState<number[] | null>(null);
@@ -61,12 +62,16 @@ export default function StartScreen() {
   // First split: the suggested mix's shares for these crops, else their scores.
   useEffect(() => {
     if (!data?.rec || areas || !picks.length) return;
-    const shares = picks.map(
-      (p) =>
-        data.rec!.mix.find((m) => m.variantId === p.variantId)?.share ?? Math.max(1, p.score) / 100,
+    // A22: a combo passes its own split (`s`, same order as `v`).
+    const given = (shareParam ?? '').split(',').map(Number);
+    const shares = picks.map((p, i) =>
+      given.length === picks.length && given[i]! > 0
+        ? given[i]!
+        : (data.rec!.mix.find((m) => m.variantId === p.variantId)?.share ??
+          Math.max(1, p.score) / 100),
     );
     setAreas(splitArea(total, shares));
-  }, [data, areas, picks, total]);
+  }, [data, areas, picks, total, shareParam]);
 
   const mine = useMemo(() => ownCosts(costs), [costs]);
   const out = useMemo(

@@ -1,4 +1,4 @@
-import { cropPlan, recommendation, type RankedCrop } from '@anvaddya/shared';
+import { cropPlan, recommendation, type Combo, type RankedCrop } from '@anvaddya/shared';
 import type { z } from 'zod';
 
 const recFields = recommendation.omit({ createdAt: true, updatedAt: true });
@@ -27,12 +27,21 @@ export function newest(recs: Rec[]): Rec | null {
 /** Cards in the order the engine ranked them; the suggested mix first. */
 export function cards(rec: Rec): RankedCrop[] {
   const inMix = new Set(rec.mix.map((m) => m.variantId));
-  return [...rec.ranked].sort((a, b) => Number(inMix.has(b.variantId)) - Number(inMix.has(a.variantId)));
+  return [...rec.ranked].sort(
+    (a, b) => Number(inMix.has(b.variantId)) - Number(inMix.has(a.variantId)),
+  );
 }
 
 /** The reasons as i18n keys, most telling first: risks and water before soil and margin. */
 export function reasonKeys(reasons: string[]): string[] {
-  const rank = (r: string) => (r.startsWith('risk_') && r !== 'risk_low' ? 0 : r.startsWith('water') ? 1 : r === 'failed_before' || r === 'rotation' ? 2 : 3);
+  const rank = (r: string) =>
+    r.startsWith('risk_') && r !== 'risk_low'
+      ? 0
+      : r.startsWith('water')
+        ? 1
+        : r === 'failed_before' || r === 'rotation'
+          ? 2
+          : 3;
   return [...reasons].sort((a, b) => rank(a) - rank(b)).map((r) => `plan.reason_${r}`);
 }
 
@@ -55,7 +64,10 @@ export const MIN_AREA = 0.1;
 export function adjustArea(areas: number[], i: number, delta: number, total: number): number[] {
   if (areas.length < 2) return [r2(total)];
   const others = areas.map((_, j) => j).filter((j) => j !== i);
-  const room = delta > 0 ? others.reduce((n, j) => n + Math.max(0, areas[j]! - MIN_AREA), 0) : areas[i]! - MIN_AREA;
+  const room =
+    delta > 0
+      ? others.reduce((n, j) => n + Math.max(0, areas[j]! - MIN_AREA), 0)
+      : areas[i]! - MIN_AREA;
   const d = Math.sign(delta) * Math.min(Math.abs(delta), Math.max(0, room));
   if (d === 0) return areas;
   const out = [...areas];
@@ -109,3 +121,35 @@ export function addDays(iso: string, days: number): string {
 }
 
 export const istToday = () => new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
+
+// ---------------------------------------------------------------- A22 plan tabs (§7.1–7.4)
+
+export const PLAN_TABS = ['best', 'better', 'quick', 'combos'] as const;
+export type PlanTab = (typeof PLAN_TABS)[number];
+
+/**
+ * "Better than your choice": the stored alternatives with how much more they earn per acre after
+ * risk than the farmer's own crop. A crop that does not earn more is never shown (§7.2).
+ */
+export function betterRows(rec: Rec): { crop: RankedCrop; gainPerAcre: number }[] {
+  if (!rec.named) return [];
+  const own = rec.ranked
+    .filter((r) => r.cropId === rec.named && r.riskAdjustedProfit !== undefined)
+    .map((r) => r.riskAdjustedProfit!);
+  if (!own.length) return [];
+  const base = Math.max(...own);
+  return (rec.alternatives ?? [])
+    .filter((a) => a.riskAdjustedProfit !== undefined && a.riskAdjustedProfit > base)
+    .map((a) => ({ crop: a, gainPerAcre: a.riskAdjustedProfit! - base }));
+}
+
+/** Harvest month (YYYY-MM) from the sowing date and the variant's duration. */
+export function harvestMonth(sowDate: string, durationDays: number | undefined): string | null {
+  if (!durationDays) return null;
+  return addDays(sowDate, durationDays).slice(0, 7);
+}
+
+/** Variant ids and shares of a combo, for Start season (`v`, `s` params). */
+export function comboParams(c: Combo): { v: string; s: string } {
+  return { v: c.items.map((i) => i.variantId).join(','), s: c.items.map((i) => i.share).join(',') };
+}

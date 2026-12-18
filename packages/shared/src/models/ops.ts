@@ -155,6 +155,8 @@ export const rankedCrop = z.object({
   verdict: z.enum(VERDICTS),
   /** Keys of template sentences in the bundle. */
   reasons: z.array(z.string()),
+  /** Phase 2: profit per acre after risk (₹), for "Better than your choice" differences. */
+  riskAdjustedProfit: z.number().int().optional(),
 });
 export type RankedCrop = z.infer<typeof rankedCrop>;
 

@@ -158,6 +158,9 @@ async function runEngine(
       crops: bundle.crops,
       variants: bundle.variants,
       riskCalendar: bundle.riskCalendar,
+      ...(bundle.compatibility ? { compatibility: bundle.compatibility } : {}),
+      ...(bundle.combos ? { combos: bundle.combos } : {}),
+      ...(bundle.livestock ? { livestock: bundle.livestock } : {}),
       medianRsPerQtl: Object.fromEntries(
         Object.entries(bundle.mandis.medianRsPerQtlByCrop).filter(
           (e): e is [string, number] => typeof e[1] === 'number',
@@ -211,6 +214,7 @@ export const plans = new Hono<AppEnv>()
       predicted: out.predicted,
       ...(body.named ? { named: body.named, alternatives: out.alternatives } : {}),
       quick: out.quick,
+      combos: out.combos,
       schemaVersion: SCHEMA_VERSION,
     };
     const id = await fs.add(col.recommendations, { ...doc, createdAt: now, updatedAt: now });
@@ -322,6 +326,7 @@ export const plans = new Hono<AppEnv>()
         predicted: out.predicted,
         ...(rec.named ? { alternatives: out.alternatives } : {}),
         quick: out.quick,
+      combos: out.combos,
         updatedAt: new Date().toISOString(),
       },
       { merge: true },
