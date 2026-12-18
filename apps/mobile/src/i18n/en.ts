@@ -182,6 +182,13 @@ export const en = {
     back: 'Back to My Farm',
   },
   plan: {
+    madeOn: 'Plan made on {{date}}. Changes you make here are worked out on your phone, also without internet.',
+    myCost: 'My cost per acre (₹)',
+    myCostHint: 'Empty: {{amount}}',
+    totals: 'For this split',
+    totalInvestment: 'Investment: {{amount}}',
+    totalProfit: 'Profit: {{low}} to {{high}} (likely {{likely}})',
+    totalRisk: 'Risk: {{pct}}%',
     title: 'Plan this season',
     noneHint: 'Ask for a plan and our team will suggest the best crops for this field.',
     ask: 'Ask for a plan',

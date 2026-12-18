@@ -25,7 +25,7 @@ import {
   nodeCount,
 } from '../src/ml/models';
 
-export async function buildFromPackage(now = new Date()) {
+export async function buildFromPackage(now = new Date(), models: unknown[] = []) {
   return buildBundle(
     {
       crops: data.crops,
@@ -45,6 +45,7 @@ export async function buildFromPackage(now = new Date()) {
       stateDefaultRegion: data.stateDefaultRegion,
       thresholds11: data.thresholds11,
       pilotRegions: data.pilotRegions,
+      models,
     },
     now,
   );
@@ -102,16 +103,6 @@ function wrangler(args: string[]): void {
 
 async function main() {
   const [cmd = 'build', ...flags] = process.argv.slice(2);
-  let built;
-  try {
-    built = await buildFromPackage();
-  } catch (e) {
-    process.stderr.write(
-      `Content is not valid:\n${e instanceof ContentError ? e.message : String(e)}\n`,
-    );
-    process.exit(1);
-  }
-  const { bundle, json } = built;
   let ml: ReturnType<typeof readMlFiles>;
   try {
     ml = readMlFiles();
@@ -121,6 +112,18 @@ async function main() {
     );
     process.exit(1);
   }
+  // M7: every model not marked serverOnly rides in the bundle for the phone.
+  const phoneModels = ml.files.filter((f) => !f.model.serverOnly).map((f) => f.model);
+  let built;
+  try {
+    built = await buildFromPackage(new Date(), phoneModels);
+  } catch (e) {
+    process.stderr.write(
+      `Content is not valid:\n${e instanceof ContentError ? e.message : String(e)}\n`,
+    );
+    process.exit(1);
+  }
+  const { bundle, json } = built;
   const dir = fileURLToPath(new URL('../dist/', import.meta.url));
   mkdirSync(dir, { recursive: true });
   const file = `${dir}content-bundle.json`;
@@ -130,7 +133,7 @@ async function main() {
       `${bundle.schemes.length} schemes, ${bundle.commodities?.length ?? 0} commodities, ${bundle.msp?.length ?? 0} MSP rows, ${bundle.costs?.length ?? 0} cost rows, ${(json.length / 1024).toFixed(1)} KiB → ${file}\n`,
   );
   process.stdout.write(
-    `Models: ${ml.files.length} file(s), active ${JSON.stringify(ml.active)}.\n`,
+    `Models: ${ml.files.length} file(s), ${phoneModels.length} for the phone, active ${JSON.stringify(ml.active)}.\n`,
   );
   if (cmd !== 'publish') return;
   if (!flags.includes('--remote')) {

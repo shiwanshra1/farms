@@ -23,6 +23,8 @@ import {
   type Farmer,
   type Recommendation,
   type User,
+  engineSnapshotOf,
+  type EngineInput,
 } from '@anvaddya/shared';
 import { rebuildHome } from '../jobs/homeBuilder';
 import type { AppEnv, Env } from '../env';
@@ -140,7 +142,7 @@ async function runEngine(
   const models = Object.fromEntries(
     Object.entries(trained).map(([id, m]) => [id, m ?? { invalid: true }]),
   );
-  return recommend({
+  const input: EngineInput = {
     plot: {
       ...plot.data,
       ...(extra.success && extra.data.areaAcres ? { areaAcres: extra.data.areaAcres } : {}),
@@ -160,7 +162,10 @@ async function runEngine(
         ),
       ),
     },
-  });
+  };
+  const out = recommend(input);
+  // M7: what the plan was made from, so the phone re-scores it offline with the same engine.
+  return { ...out, engineInputs: engineSnapshotOf(input, out) };
 }
 
 export const plans = new Hono<AppEnv>()
@@ -194,6 +199,7 @@ export const plans = new Hono<AppEnv>()
       status: 'draft',
       engineVersion: out.engineVersion,
       modelVersions: out.modelVersions,
+      engineInputs: out.engineInputs,
       ...(body.named ? { named: body.named, alternatives: out.alternatives } : {}),
       quick: out.quick,
       schemaVersion: SCHEMA_VERSION,
@@ -303,6 +309,7 @@ export const plans = new Hono<AppEnv>()
         status: 'draft',
         engineVersion: out.engineVersion,
         modelVersions: out.modelVersions,
+        engineInputs: out.engineInputs,
         ...(rec.named ? { alternatives: out.alternatives } : {}),
         quick: out.quick,
         updatedAt: new Date().toISOString(),
