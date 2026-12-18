@@ -4,7 +4,7 @@ import MandiScreen from '../(tabs)/mandi';
 import TrendScreen from '../mandi/trend';
 import { I18nProvider } from '@/i18n/context';
 import { Share } from 'react-native';
-import { loadLatest, loadMarkets, loadTrend } from '@/features/mandi/api';
+import { farmerDistrict, loadLatest, loadMarkets, loadTrend } from '@/features/mandi/api';
 
 jest.mock('expo-router', () => ({
   router: { push: jest.fn() },
@@ -81,6 +81,14 @@ it('M01 says when no mandi in the district has reported', async () => {
   (loadMarkets as jest.Mock).mockResolvedValue({ districtLgd: '126', markets: [] });
   await wrap(<MandiScreen />);
   expect(await screen.findByTestId('mandi-no-mandis')).toBeTruthy();
+});
+
+it('M01 outside the pilot districts says the area is coming soon (D14)', async () => {
+  (farmerDistrict as jest.Mock).mockResolvedValueOnce('566'); // Thrissur: wave 4, not loading data yet
+  (loadMarkets as jest.Mock).mockResolvedValue({ districtLgd: '566', markets: [] });
+  await wrap(<MandiScreen />);
+  expect(await screen.findByTestId('mandi-area-soon')).toHaveTextContent(/Coming soon in your area/);
+  expect(screen.queryByTestId('mandi-no-mandis')).toBeNull();
 });
 
 it('F32 shows the chart, the expected range, the direction and the note', async () => {

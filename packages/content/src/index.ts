@@ -7,6 +7,7 @@ import districts from '../data/districts.json';
 import districtSoil from '../data/districtSoil.json';
 import mandiPlaceholders from '../data/mandiPlaceholders.json';
 import msp from '../data/msp.json';
+import pilotRegions from '../data/pilotRegions.json';
 import playbooks from '../data/playbooks.json';
 import privacyNotice from '../data/privacyNotice.json';
 import riskCalendar from '../data/riskCalendar.json';
@@ -39,6 +40,8 @@ export const contentData = {
   costs,
   stateDefaultRegion,
   thresholds11,
+  // Phase 2 (D14)
+  pilotRegions,
 } as const;
 
 export {
@@ -51,6 +54,7 @@ export {
   districtSoil,
   mandiPlaceholders,
   msp,
+  pilotRegions,
   playbooks,
   privacyNotice,
   riskCalendar,

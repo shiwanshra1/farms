@@ -3,9 +3,12 @@ import type { Env } from '../env';
 import { ApiError } from '../lib/errors';
 import { contentIdForLgd, lgdForAgmark, type AgmarkDistrictMap, AGMARK_DISTRICTS } from '../mandi/districtMap';
 import { rollUp, SERIES_UPSERT } from '../mandi/series';
+import { d1Remaining, recordD1Writes, rowsWritten } from '../lib/d1Budget';
+import { isPilotDataDistrict, PILOT_DATA_DISTRICTS } from '../pilot';
 
 /**
- * `mandiImport` (UX 1.1 §8.1, §18): all-India daily prices (dataset 1, ~9k rows) into D1, then the
+ * `mandiImport` (UX 1.1 §8.1, §18): all-India daily prices (dataset 1, ~9k rows) fetched, but only
+ * rows of pilot districts (D14, `src/pilot.ts`) saved into D1, then the
  * monthly roll-up into `mandi_series`, then pruning daily rows older than 120 days. Workers Free
  * allows 50 subrequests and ~10 ms CPU per invocation, so the work is cut into slices: the daily cron
  * starts it, and the `*\/10` cron continues it while the KV cursor says it is not done.
@@ -48,6 +51,12 @@ export interface MandiCursor {
   startedAt: string;
   /** Set when a continue tick re-opened today's run after the import gave up (once a day). */
   resumed?: boolean;
+  /** Rows not saved because their district is not a pilot data district (D14). */
+  skipped?: number;
+  /** Rows D1 reported as written by this run. */
+  written?: number;
+  /** Set when the run stopped because today's D1 write budget was used up. */
+  budgetStop?: boolean;
 }
 
 export interface MandiImportResult extends MandiCursor {
@@ -75,7 +84,17 @@ export const istToday = () => new Date(Date.now() + 5.5 * 3600_000).toISOString(
 
 const result = (c: MandiCursor): MandiImportResult => ({ ...c, matchedPct: c.rows ? Math.round((c.matched / c.rows) * 1000) / 10 : 0 });
 
-export async function save(env: Env, rows: MandiRow[], cur: MandiCursor, map: AgmarkDistrictMap): Promise<void> {
+/**
+ * Saves the rows of pilot data districts (others are counted in `skipped`, unmatched ones in
+ * `unmatched`) and records the rows D1 wrote against today's budget. Returns rows written.
+ */
+export async function save(
+  env: Env,
+  rows: MandiRow[],
+  cur: MandiCursor,
+  map: AgmarkDistrictMap,
+  allow: ReadonlySet<string> = PILOT_DATA_DISTRICTS,
+): Promise<number> {
   const stmts: D1PreparedStatement[] = [];
   const price = env.DB.prepare(
     'INSERT OR REPLACE INTO mandi_prices (date, state, district, market, commodity, variety, min, max, modal, state_lgd, district_lgd) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
@@ -85,7 +104,6 @@ export async function save(env: Env, rows: MandiRow[], cur: MandiCursor, map: Ag
   const months = new Set(cur.months);
   for (const r of rows) {
     const lgd = lgdForAgmark(r.state, r.district, map);
-    stmts.push(price.bind(r.date, r.state, r.district, r.market, r.commodity, r.variety, r.min, r.max, r.modal, lgd?.[0] ?? null, lgd?.[1] ?? null));
     cur.rows++;
     if (!lgd) {
       const k = `${r.state}|${r.district}`;
@@ -93,6 +111,11 @@ export async function save(env: Env, rows: MandiRow[], cur: MandiCursor, map: Ag
       continue;
     }
     cur.matched++;
+    if (!isPilotDataDistrict(lgd[1], allow)) {
+      cur.skipped = (cur.skipped ?? 0) + 1;
+      continue;
+    }
+    stmts.push(price.bind(r.date, r.state, r.district, r.market, r.commodity, r.variety, r.min, r.max, r.modal, lgd[0], lgd[1]));
     districts.add(lgd[1]);
     months.add(r.date.slice(0, 7));
     const m = markets.get(r.market);
@@ -110,17 +133,29 @@ export async function save(env: Env, rows: MandiRow[], cur: MandiCursor, map: Ag
     const contentId = contentIdForLgd(m.d, map);
     if (contentId) stmts.push(legacy.bind(market, contentId));
   }
-  for (let i = 0; i < stmts.length; i += 50) await env.DB.batch(stmts.slice(i, i + 50));
+  let written = 0;
+  for (let i = 0; i < stmts.length; i += 50) written += rowsWritten(await env.DB.batch(stmts.slice(i, i + 50)));
+  await recordD1Writes(env, written);
+  cur.written = (cur.written ?? 0) + written;
   cur.districts = [...districts].sort();
   cur.months = [...months].sort();
   // Keep the cursor small: only the 50 biggest unmatched pairs.
   cur.unmatched = Object.fromEntries(Object.entries(cur.unmatched).sort((a, b) => b[1] - a[1]).slice(0, 50));
+  return written;
 }
 
-async function importSlice(env: Env, cur: MandiCursor, key: string, fetchImpl: typeof fetch | undefined, pages: number, map: AgmarkDistrictMap) {
+async function importSlice(
+  env: Env,
+  cur: MandiCursor,
+  key: string,
+  fetchImpl: typeof fetch | undefined,
+  pages: number,
+  map: AgmarkDistrictMap,
+  allow: ReadonlySet<string>,
+) {
   for (let n = 0; n < pages && cur.phase === 'import'; n++) {
     const { rows, count } = await fetchAgmarknet(key, { resource: AGMARKNET_CURRENT, filters: {}, limit: MANDI_IMPORT.pageSize, offset: cur.page * MANDI_IMPORT.pageSize }, fetchImpl);
-    await save(env, rows, cur, map);
+    await save(env, rows, cur, map, allow);
     cur.page++;
     if (count < MANDI_IMPORT.pageSize || cur.page >= MANDI_IMPORT.maxPages) cur.phase = 'rollup';
   }
@@ -141,7 +176,10 @@ async function rollupSlice(env: Env, cur: MandiCursor, today: string) {
     const ups = rollUp(obs, new Set(cur.months));
     const stmt = env.DB.prepare(SERIES_UPSERT);
     const stmts = ups.map((u) => stmt.bind(u.district, u.market, u.commodity, JSON.stringify(u.months), today));
-    for (let i = 0; i < stmts.length; i += 50) await env.DB.batch(stmts.slice(i, i + 50));
+    let written = 0;
+    for (let i = 0; i < stmts.length; i += 50) written += rowsWritten(await env.DB.batch(stmts.slice(i, i + 50)));
+    await recordD1Writes(env, written);
+    cur.written = (cur.written ?? 0) + written;
   }
   cur.rolled += chunk.length;
   if (cur.rolled >= cur.districts.length) cur.phase = 'prune';
@@ -157,6 +195,7 @@ async function pruneSlice(env: Env, cur: MandiCursor, today: string) {
     .bind(addDaysIso(today, -MANDI_IMPORT.keepDays), MANDI_IMPORT.pruneChunk)
     .run();
   const n = Number(r.meta?.changes ?? 0);
+  await recordD1Writes(env, rowsWritten(r));
   cur.pruned += n;
   if (n < MANDI_IMPORT.pruneChunk) cur.phase = 'done';
 }
@@ -168,7 +207,7 @@ async function pruneSlice(env: Env, cur: MandiCursor, today: string) {
  */
 export async function runMandiImport(
   env: Env,
-  opts: { start?: boolean; today?: string; fetchImpl?: typeof fetch; pagesPerRun?: number; map?: AgmarkDistrictMap } = {},
+  opts: { start?: boolean; today?: string; fetchImpl?: typeof fetch; pagesPerRun?: number; map?: AgmarkDistrictMap; allow?: ReadonlySet<string> } = {},
 ): Promise<MandiImportResult | null> {
   const key = env.DATA_GOV_IN_API_KEY;
   if (!key) throw new ApiError(503, 'mandi_key_missing', 'The data.gov.in API key is not set.');
@@ -186,7 +225,11 @@ export async function runMandiImport(
   if (!cur || cur.phase === 'done') return null;
 
   try {
-    if (cur.phase === 'import') await importSlice(env, cur, key, opts.fetchImpl, opts.pagesPerRun ?? MANDI_IMPORT.pagesPerRun, map);
+    if ((await d1Remaining(env)) === 0) {
+      // Today's D1 write budget is used up: stop here; tomorrow's run starts fresh.
+      cur.budgetStop = true;
+      cur.phase = 'done';
+    } else if (cur.phase === 'import') await importSlice(env, cur, key, opts.fetchImpl, opts.pagesPerRun ?? MANDI_IMPORT.pagesPerRun, map, opts.allow ?? PILOT_DATA_DISTRICTS);
     else if (cur.phase === 'rollup') await rollupSlice(env, cur, cur.date);
     else if (cur.phase === 'prune') await pruneSlice(env, cur, cur.date);
   } catch (e) {

@@ -1,0 +1,631 @@
+[
+ {
+  "districtLgd": "126",
+  "name": "Ballia",
+  "stateId": "UP",
+  "stateLgd": "9",
+  "wave": 1,
+  "languages": [
+   "hi"
+  ],
+  "status": "live",
+  "districtId": "up-ballia"
+ },
+ {
+  "districtLgd": "168",
+  "name": "Mau",
+  "stateId": "UP",
+  "stateLgd": "9",
+  "wave": 1,
+  "languages": [
+   "hi"
+  ],
+  "status": "live"
+ },
+ {
+  "districtLgd": "123",
+  "name": "Azamgarh",
+  "stateId": "UP",
+  "stateLgd": "9",
+  "wave": 1,
+  "languages": [
+   "hi"
+  ],
+  "status": "live"
+ },
+ {
+  "districtLgd": "187",
+  "name": "Varanasi",
+  "stateId": "UP",
+  "stateLgd": "9",
+  "wave": 1,
+  "languages": [
+   "hi"
+  ],
+  "status": "live"
+ },
+ {
+  "districtLgd": "146",
+  "name": "Ghazipur",
+  "stateId": "UP",
+  "stateLgd": "9",
+  "wave": 1,
+  "languages": [
+   "hi"
+  ],
+  "status": "live"
+ },
+ {
+  "districtLgd": "152",
+  "name": "Jaunpur",
+  "stateId": "UP",
+  "stateLgd": "9",
+  "wave": 1,
+  "languages": [
+   "hi"
+  ],
+  "status": "live"
+ },
+ {
+  "districtLgd": "148",
+  "name": "Gorakhpur",
+  "stateId": "UP",
+  "stateLgd": "9",
+  "wave": 1,
+  "languages": [
+   "hi"
+  ],
+  "status": "live"
+ },
+ {
+  "districtLgd": "137",
+  "name": "Deoria",
+  "stateId": "UP",
+  "stateLgd": "9",
+  "wave": 1,
+  "languages": [
+   "hi"
+  ],
+  "status": "live"
+ },
+ {
+  "districtLgd": "162",
+  "name": "Lucknow",
+  "stateId": "UP",
+  "stateLgd": "9",
+  "wave": 1,
+  "languages": [
+   "hi"
+  ],
+  "status": "live"
+ },
+ {
+  "districtLgd": "129",
+  "name": "Bara Banki",
+  "stateId": "UP",
+  "stateLgd": "9",
+  "wave": 1,
+  "languages": [
+   "hi"
+  ],
+  "status": "live"
+ },
+ {
+  "districtLgd": "186",
+  "name": "Unnao",
+  "stateId": "UP",
+  "stateLgd": "9",
+  "wave": 1,
+  "languages": [
+   "hi"
+  ],
+  "status": "live"
+ },
+ {
+  "districtLgd": "175",
+  "name": "Rae Bareli",
+  "stateId": "UP",
+  "stateLgd": "9",
+  "wave": 1,
+  "languages": [
+   "hi"
+  ],
+  "status": "live"
+ },
+ {
+  "districtLgd": "183",
+  "name": "Sitapur",
+  "stateId": "UP",
+  "stateLgd": "9",
+  "wave": 1,
+  "languages": [
+   "hi"
+  ],
+  "status": "live"
+ },
+ {
+  "districtLgd": "144",
+  "name": "Gautam Buddha Nagar",
+  "stateId": "UP",
+  "stateLgd": "9",
+  "wave": 1,
+  "languages": [
+   "hi"
+  ],
+  "status": "live"
+ },
+ {
+  "districtLgd": "145",
+  "name": "Ghaziabad",
+  "stateId": "UP",
+  "stateLgd": "9",
+  "wave": 1,
+  "languages": [
+   "hi"
+  ],
+  "status": "live"
+ },
+ {
+  "districtLgd": "169",
+  "name": "Meerut",
+  "stateId": "UP",
+  "stateLgd": "9",
+  "wave": 1,
+  "languages": [
+   "hi"
+  ],
+  "status": "live"
+ },
+ {
+  "districtLgd": "661",
+  "name": "Hapur",
+  "stateId": "UP",
+  "stateLgd": "9",
+  "wave": 1,
+  "languages": [
+   "hi"
+  ],
+  "status": "live"
+ },
+ {
+  "districtLgd": "134",
+  "name": "Bulandshahr",
+  "stateId": "UP",
+  "stateLgd": "9",
+  "wave": 1,
+  "languages": [
+   "hi"
+  ],
+  "status": "live"
+ },
+ {
+  "districtLgd": "124",
+  "name": "Baghpat",
+  "stateId": "UP",
+  "stateLgd": "9",
+  "wave": 1,
+  "languages": [
+   "hi"
+  ],
+  "status": "live"
+ },
+ {
+  "districtLgd": "194",
+  "name": "Buxar",
+  "stateId": "BR",
+  "stateLgd": "10",
+  "wave": 1,
+  "languages": [
+   "hi"
+  ],
+  "status": "live"
+ },
+ {
+  "districtLgd": "222",
+  "name": "Siwan",
+  "stateId": "BR",
+  "stateLgd": "10",
+  "wave": 1,
+  "languages": [
+   "hi"
+  ],
+  "status": "live"
+ },
+ {
+  "districtLgd": "218",
+  "name": "Saran",
+  "stateId": "BR",
+  "stateLgd": "10",
+  "wave": 1,
+  "languages": [
+   "hi"
+  ],
+  "status": "live"
+ },
+ {
+  "districtLgd": "193",
+  "name": "Bhojpur",
+  "stateId": "BR",
+  "stateLgd": "10",
+  "wave": 1,
+  "languages": [
+   "hi"
+  ],
+  "status": "live"
+ },
+ {
+  "districtLgd": "60",
+  "name": "Faridabad",
+  "stateId": "HR",
+  "stateLgd": "6",
+  "wave": 1,
+  "languages": [
+   "hi"
+  ],
+  "status": "live"
+ },
+ {
+  "districtLgd": "619",
+  "name": "Palwal",
+  "stateId": "HR",
+  "stateLgd": "6",
+  "wave": 1,
+  "languages": [
+   "hi"
+  ],
+  "status": "live"
+ },
+ {
+  "districtLgd": "62",
+  "name": "Gurugram",
+  "stateId": "HR",
+  "stateLgd": "6",
+  "wave": 1,
+  "languages": [
+   "hi"
+  ],
+  "status": "live"
+ },
+ {
+  "districtLgd": "67",
+  "name": "Karnal",
+  "stateId": "HR",
+  "stateLgd": "6",
+  "wave": 1,
+  "languages": [
+   "hi"
+  ],
+  "status": "live",
+  "districtId": "hr-karnal"
+ },
+ {
+  "districtLgd": "68",
+  "name": "Kurukshetra",
+  "stateId": "HR",
+  "stateLgd": "6",
+  "wave": 1,
+  "languages": [
+   "hi"
+  ],
+  "status": "live"
+ },
+ {
+  "districtLgd": "410",
+  "name": "Indore",
+  "stateId": "MP",
+  "stateLgd": "23",
+  "wave": 1,
+  "languages": [
+   "hi"
+  ],
+  "status": "live"
+ },
+ {
+  "districtLgd": "402",
+  "name": "Dewas",
+  "stateId": "MP",
+  "stateLgd": "23",
+  "wave": 1,
+  "languages": [
+   "hi"
+  ],
+  "status": "live"
+ },
+ {
+  "districtLgd": "435",
+  "name": "Ujjain",
+  "stateId": "MP",
+  "stateLgd": "23",
+  "wave": 1,
+  "languages": [
+   "hi"
+  ],
+  "status": "live"
+ },
+ {
+  "districtLgd": "409",
+  "name": "Narmadapuram",
+  "stateId": "MP",
+  "stateLgd": "23",
+  "wave": 1,
+  "languages": [
+   "hi"
+  ],
+  "status": "live"
+ },
+ {
+  "districtLgd": "109",
+  "name": "Kota",
+  "stateId": "RJ",
+  "stateLgd": "8",
+  "wave": 1,
+  "languages": [
+   "hi"
+  ],
+  "status": "live"
+ },
+ {
+  "districtLgd": "100",
+  "name": "Ganganagar",
+  "stateId": "RJ",
+  "stateLgd": "8",
+  "wave": 1,
+  "languages": [
+   "hi"
+  ],
+  "status": "live"
+ },
+ {
+  "districtLgd": "487",
+  "name": "Nashik",
+  "stateId": "MH",
+  "stateLgd": "27",
+  "wave": 2,
+  "languages": [
+   "mr",
+   "hi"
+  ],
+  "status": "next"
+ },
+ {
+  "districtLgd": "490",
+  "name": "Pune",
+  "stateId": "MH",
+  "stateLgd": "27",
+  "wave": 2,
+  "languages": [
+   "mr",
+   "hi"
+  ],
+  "status": "next"
+ },
+ {
+  "districtLgd": "478",
+  "name": "Jalgaon",
+  "stateId": "MH",
+  "stateLgd": "27",
+  "wave": 2,
+  "languages": [
+   "mr",
+   "hi"
+  ],
+  "status": "next"
+ },
+ {
+  "districtLgd": "480",
+  "name": "Kolhapur",
+  "stateId": "MH",
+  "stateLgd": "27",
+  "wave": 2,
+  "languages": [
+   "mr",
+   "hi"
+  ],
+  "status": "next"
+ },
+ {
+  "districtLgd": "493",
+  "name": "Sangli",
+  "stateId": "MH",
+  "stateLgd": "27",
+  "wave": 2,
+  "languages": [
+   "mr",
+   "hi"
+  ],
+  "status": "next"
+ },
+ {
+  "districtLgd": "484",
+  "name": "Nagpur",
+  "stateId": "MH",
+  "stateLgd": "27",
+  "wave": 2,
+  "languages": [
+   "mr",
+   "hi"
+  ],
+  "status": "next",
+  "districtId": "mh-nagpur"
+ },
+ {
+  "districtLgd": "36",
+  "name": "Ludhiana",
+  "stateId": "PB",
+  "stateLgd": "3",
+  "wave": 3,
+  "languages": [
+   "pa",
+   "hi"
+  ],
+  "status": "planned"
+ },
+ {
+  "districtLgd": "41",
+  "name": "Patiala",
+  "stateId": "PB",
+  "stateLgd": "3",
+  "wave": 3,
+  "languages": [
+   "pa",
+   "hi"
+  ],
+  "status": "planned"
+ },
+ {
+  "districtLgd": "457",
+  "name": "Rajkot",
+  "stateId": "GJ",
+  "stateLgd": "24",
+  "wave": 3,
+  "languages": [
+   "gu",
+   "hi"
+  ],
+  "status": "planned"
+ },
+ {
+  "districtLgd": "440",
+  "name": "Anand",
+  "stateId": "GJ",
+  "stateLgd": "24",
+  "wave": 3,
+  "languages": [
+   "gu",
+   "hi"
+  ],
+  "status": "planned"
+ },
+ {
+  "districtLgd": "506",
+  "name": "Guntur",
+  "stateId": "AP",
+  "stateLgd": "28",
+  "wave": 4,
+  "languages": [
+   "te",
+   "en"
+  ],
+  "status": "planned"
+ },
+ {
+  "districtLgd": "510",
+  "name": "Krishna",
+  "stateId": "AP",
+  "stateLgd": "28",
+  "wave": 4,
+  "languages": [
+   "te",
+   "en"
+  ],
+  "status": "planned"
+ },
+ {
+  "districtLgd": "749",
+  "name": "NTR",
+  "stateId": "AP",
+  "stateLgd": "28",
+  "wave": 4,
+  "languages": [
+   "te",
+   "en"
+  ],
+  "status": "planned"
+ },
+ {
+  "districtLgd": "527",
+  "name": "Belagavi",
+  "stateId": "KA",
+  "stateLgd": "29",
+  "wave": 4,
+  "languages": [
+   "kn",
+   "en"
+  ],
+  "status": "planned"
+ },
+ {
+  "districtLgd": "536",
+  "name": "Dharwad",
+  "stateId": "KA",
+  "stateLgd": "29",
+  "wave": 4,
+  "languages": [
+   "kn",
+   "en"
+  ],
+  "status": "planned"
+ },
+ {
+  "districtLgd": "566",
+  "name": "Thrissur",
+  "stateId": "KL",
+  "stateLgd": "32",
+  "wave": 4,
+  "languages": [
+   "ml",
+   "en"
+  ],
+  "status": "planned"
+ },
+ {
+  "districtLgd": "563",
+  "name": "Palakkad",
+  "stateId": "KL",
+  "stateLgd": "32",
+  "wave": 4,
+  "languages": [
+   "ml",
+   "en"
+  ],
+  "status": "planned"
+ },
+ {
+  "districtLgd": "555",
+  "name": "Ernakulam",
+  "stateId": "KL",
+  "stateLgd": "32",
+  "wave": 4,
+  "languages": [
+   "ml",
+   "en"
+  ],
+  "status": "planned"
+ },
+ {
+  "districtLgd": "291",
+  "name": "Kamrup",
+  "stateId": "AS",
+  "stateLgd": "18",
+  "wave": 4,
+  "languages": [
+   "as",
+   "en"
+  ],
+  "status": "planned"
+ },
+ {
+  "districtLgd": "297",
+  "name": "Nagaon",
+  "stateId": "AS",
+  "stateLgd": "18",
+  "wave": 4,
+  "languages": [
+   "as",
+   "en"
+  ],
+  "status": "planned"
+ },
+ {
+  "districtLgd": "290",
+  "name": "Jorhat",
+  "stateId": "AS",
+  "stateLgd": "18",
+  "wave": 4,
+  "languages": [
+   "as",
+   "en"
+  ],
+  "status": "planned"
+ }
+]

@@ -2,6 +2,7 @@ import { cellToLatLng } from 'h3-js';
 import { eventSeverity, fetchMetForecast, playbookSteps, stageSensitivity, threatWindows, type Firestore, type ThreatWindow } from '@anvaddya/server';
 import { SCHEMA_VERSION, cropDay, path, scanForecast, stageForDay, type CropPlan, type DaySummary, type Plot, type RiskEvent } from '@anvaddya/shared';
 import type { Env } from '../env';
+import { d1Remaining, recordD1Writes, rowsWritten } from '../lib/d1Budget';
 import { CONTENT_BUNDLE_KEY, fullBundle, type FullBundle } from '../content/bundle';
 import { firestore } from '../lib/firebase';
 import { THREAT_TITLE } from '../i18n/risk';
@@ -185,8 +186,11 @@ export async function runWeatherScan(env: Env, opts: { fetchImpl?: typeof fetch;
     }
     if (history.length) {
       // weather_history keeps one row per cell and day (no personal data): the latest forecast for today.
-      const stmt = env.DB.prepare('INSERT OR REPLACE INTO weather_history (h3_cell, date, json) VALUES (?, ?, ?)');
-      await env.DB.batch(history.map((h) => stmt.bind(...h)));
+      // Skipped once today's D1 write budget is used (D14); Firestore weather docs are unaffected.
+      if ((await d1Remaining(env)) > 0) {
+        const stmt = env.DB.prepare('INSERT OR REPLACE INTO weather_history (h3_cell, date, json) VALUES (?, ?, ?)');
+        await recordD1Writes(env, rowsWritten(await env.DB.batch(history.map((h) => stmt.bind(...h)))));
+      }
     }
     if (result.failed) ok = 0;
     return result;

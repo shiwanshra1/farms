@@ -82,6 +82,8 @@ export interface ContentFiles {
   costs?: unknown[];
   stateDefaultRegion?: unknown;
   thresholds11?: unknown;
+  /** Phase 2 (D14): pilot districts; not agronomy, so no PLACEHOLDER mark. */
+  pilotRegions?: unknown[];
 }
 
 /** Files whose records hold agronomic numbers, costs, dates or rules the founder must verify. */
@@ -141,6 +143,7 @@ export async function buildBundle(files: ContentFiles, now: Date): Promise<{ bun
     ...(files.costs ? { costs: files.costs } : {}),
     ...(files.stateDefaultRegion ? { stateDefaultRegion: (files.stateDefaultRegion as { byState: unknown }).byState } : {}),
     ...(files.thresholds11 ? { thresholds11: files.thresholds11 } : {}),
+    ...(files.pilotRegions ? { pilotRegions: files.pilotRegions } : {}),
   };
   const checked = fullBundle.safeParse({ version: 'pending', publishedAt: now.toISOString(), ...content });
   if (!checked.success) throw new ContentError(z.prettifyError(checked.error));

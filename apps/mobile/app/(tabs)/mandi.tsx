@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { fallbackChain } from '@anvaddya/i18n';
 import { groupIndian, type ContentBundle, type MandiLatestRes, type MandiMarketsRes, type MandiPrice } from '@anvaddya/shared';
 import { useT } from '@/i18n/context';
+import { hasDistrictData } from '@/features/pilot/pilot';
 import { AppText, Badge, BigButton, Card, ChoiceRow, EmptyState, ExploreLink, Skeleton, TextField } from '@/components';
 import { useSession } from '@/features/auth/session';
 import { currentFarmerId } from '@/features/auth/api';
@@ -135,7 +136,11 @@ export default function MandiScreen() {
         ) : markets.kind === 'error' ? (
           failed('mandi-failed', loadAll)
         ) : !markets.data.length ? (
-          <EmptyState testID="mandi-no-mandis" icon="store-off-outline" title={t('mandi.title')} body={t('mandi.noMandis')} />
+          hasDistrictData(district) ? (
+            <EmptyState testID="mandi-no-mandis" icon="store-off-outline" title={t('mandi.title')} body={t('mandi.noMandis')} />
+          ) : (
+            <EmptyState testID="mandi-area-soon" icon="map-clock-outline" title={t('pilot.soonTitle')} body={t('pilot.soonMandi')} />
+          )
         ) : (
           <>
             <AppText variant="title">{t('mandi.mandiLabel')}</AppText>

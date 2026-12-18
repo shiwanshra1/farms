@@ -173,5 +173,12 @@ export const adminHealthRes = z.object({
   forecastWritesToday: z.number().int().nonnegative(),
   forecastWriteCap: z.number().int().positive(),
   contentVersion: z.string().nullable(),
+  /** Phase 2 P0 (D14): rows our jobs wrote to D1 today, against the daily budget. */
+  d1WritesToday: z.number().int().nonnegative().optional(),
+  d1WriteBudget: z.number().int().positive().optional(),
+  /** Pilot districts whose data jobs run (status live or next). */
+  pilotDataDistricts: z.number().int().nonnegative().optional(),
+  /** Rows of the last import left out because their district is not a pilot data district. */
+  mandiSkipped: z.number().int().nonnegative().optional(),
 });
 export type AdminHealthRes = z.infer<typeof adminHealthRes>;

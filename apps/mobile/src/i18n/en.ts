@@ -583,6 +583,10 @@ export const en = {
     failed: 'Could not load your requests.',
     retry: 'Try again',
   },
+  pilot: {
+    soonTitle: 'Coming soon in your area',
+    soonMandi: 'Mandi prices for your district are not here yet. We are starting in a few districts first and will add yours soon.',
+  },
   mandi: {
     soonSellers: 'More for sellers',
     soonTitle: 'Coming soon',
