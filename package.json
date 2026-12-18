@@ -22,7 +22,8 @@
     "content:publish": "node -e \"console.log('content:publish: not set up yet, comes in step B3')\"",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check:lane": "node scripts/check-lane.mjs"
+    "check:lane": "node scripts/check-lane.mjs",
+    "ml:parity": "pnpm --filter @anvaddya/shared ml:parity"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

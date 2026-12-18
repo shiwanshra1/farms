@@ -62,3 +62,4 @@ Status meanings:
 - **Checks:** `pipelines/checks.py` fails loudly on duplicate keys, out-of-range values or any column that looks like personal data. Missing-value rates are printed.
 - **Windows note:** the H3 maths runs in Node (`pipelines/h3cells.mjs`, h3-js like the Worker), because Windows application control can block the compiled Python `h3` package.
 - **Loading into D1:** `wrangler d1 execute DB --local --file …` for testing. `--remote` only with the founder's OK, because every row counts against the 100,000 free row writes a day.
+- **Evaluator parity (M5):** `pnpm ml:parity` regenerates `packages/shared/test/fixtures/ml-parity.json` with `ml/export/parity.py` (seeded trees, 1,000 rows with missing values, pure-Python predictions) and checks `packages/shared/src/ml/evaluate.ts` matches within 1e-6. M3 adds the same check against LightGBM's own predictions.

@@ -131,6 +131,8 @@ export const modelFile = z.discriminatedUnion('kind', [
     kind: z.literal('trees'),
     ...modelMeta,
     baseScore: z.number().default(0),
+    /** Applied to the summed trees: `sigmoid` for logistic (risk) models, `exp` for log-target models. */
+    transform: z.enum(['identity', 'sigmoid', 'exp']).default('identity'),
     outputs: z.record(z.string(), z.array(z.array(treeNode).min(1)).min(1).max(2000)),
   }),
 ]);
