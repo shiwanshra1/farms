@@ -12,12 +12,15 @@ import { usePlots } from '@/features/plots/usePlots';
 import { loadHistory, saveSoilWater, type SavedHistory, type SoilWater } from '@/features/plots/api';
 import { SOILS, localName, toggle } from '@/features/farm/farm';
 import { SoonRow } from '@/features/me/components/SoonRow';
+import { useHome } from '@/features/today/api';
+import { FieldWeather } from '@/features/weather/FieldWeather';
 
 const SAVE_WAIT_MS = 2500;
 
 /**
  * F14 Plot detail: map, soil, water, past seasons, running crops; Edit soil/water.
  * Cost: the F13 reads (plots, running crops) + one read per history entry; 1 write per edit.
+ * A20 weather and risk: 0 reads when the plot shares the home cell, else 1 (loadPlotWeather).
  */
 export default function PlotDetailScreen() {
   const { t, lang } = useT();
@@ -37,6 +40,7 @@ export default function PlotDetailScreen() {
   );
   const plot = data?.plots.find((p) => p.id === plotId);
   const farmerId = data?.farmerId;
+  const { home, loading: homeLoading } = useHome(farmerId ?? null);
 
   useFocusEffect(
     useCallback(() => {
@@ -180,6 +184,15 @@ export default function PlotDetailScreen() {
             ))
           )}
         </Card>
+
+        <FieldWeather
+          mode="plot"
+          testID="plot-weather"
+          cell={plot.h3Cell}
+          home={home}
+          homeLoading={homeLoading}
+          crops={runningCrops.map((c) => ({ planId: c.planId, name: cropName(c.cropId), ...(c.sowDate ? { sowDate: c.sowDate } : {}), ...(c.variantId ? { variantId: c.variantId } : {}) }))}
+        />
 
         <Card title={t('plots.runningCrops')} speak={running.length ? running.join(', ') : t('plots.noCrop')}>
           <AppText tone={running.length ? 'ink' : 'muted'} testID="plot-crops">

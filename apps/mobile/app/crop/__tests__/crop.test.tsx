@@ -30,9 +30,16 @@ jest.mock('@/features/auth/session', () => {
   return { useSession: () => ({ status: 'signedIn', user }) };
 });
 jest.mock('@/features/auth/api', () => ({ currentFarmerId: jest.fn(async () => 'f1') }));
+const mockIst = (n: number) => new Date(Date.now() + 5.5 * 3600_000 + n * 86_400_000).toISOString().slice(0, 10);
+const mockWeather = {
+  cell: '873c10471ffffff',
+  risk: true,
+  days: [0, 1, 2, 3].map((n) => ({ date: mockIst(n), tMinC: 12, tMaxC: 24, rainMm: n === 2 ? 70 : 0, windKmh: 8, symbol: n === 2 ? 'heavyrain' : 'clearsky_day' })),
+};
+jest.mock('@/lib/firebase', () => ({ firestore: jest.fn(), auth: jest.fn() }));
 jest.mock('@/features/content/api', () => {
   const d = jest.requireActual('@anvaddya/content');
-  return { loadContent: jest.fn(async () => ({ bundle: { version: 'cv1', crops: d.crops, variants: d.variants, careTemplates: d.careTemplates }, from: 'cache', raw: '{}' })) };
+  return { loadContent: jest.fn(async () => ({ bundle: { version: 'cv1', crops: d.crops, variants: d.variants, careTemplates: d.careTemplates, playbooks: d.playbooks }, from: 'cache', raw: '{}' })) };
 });
 jest.mock('@/features/plots/api', () => ({
   loadPlots: jest.fn(async () => [{ id: 'p1', name: 'North field', areaAcres: 1.65, agroRegionId: 'middle-gangetic-up' }]),
@@ -41,6 +48,7 @@ jest.mock('@/features/plots/api', () => ({
     id: 'p1',
     name: 'North field',
     areaAcres: 1.6512,
+    h3Cell: '873c10471ffffff',
     boundary: [
       { lat: 25.7, lng: 84.1 },
       { lat: 25.701, lng: 84.1 },
@@ -65,7 +73,7 @@ jest.mock('@/features/today/api', () => {
       { id: 'task_due:cp9:t1', kind: 'task_due', priority: 80, planId: 'cp9', titleKey: 'suggest.task_due.title', bodyKey: 'suggest.task_due.body', params: { crop: 'mustard', task: 'spray', when: 'today' }, expiresOn: '2026-12-14' },
     ],
   };
-  return { useHome: () => ({ home, fromCache: false, loading: false }) };
+  return { useHome: () => ({ home: { ...home, weather: mockWeather }, fromCache: false, loading: false }) };
 });
 
 const wrap = (el: React.ReactElement) => render(<I18nProvider initial="en">{el}</I18nProvider>);
@@ -172,3 +180,18 @@ describe('F18 Add a running crop', () => {
     expect(await screen.findByTestId('add-message')).toHaveTextContent(/Saved. Opening the timeline/);
   });
 });
+
+describe('A20 Weather and risk for this crop', () => {
+  it('10 days from the home cell (0 reads), the rain day High at this stage, what to do and Book help', async () => {
+    mockParams = { planId: 'cp1' };
+    await wrap(<TimelineScreen />);
+    expect(await screen.findByTestId('crop-weather-days')).toBeTruthy();
+    expect(screen.getByTestId(`crop-weather-day-${mockIst(2)}-risk-high`)).toHaveTextContent(/High/);
+    expect(screen.getByTestId(`crop-weather-day-${mockIst(1)}`).props.accessibilityLabel).not.toMatch(/Risk/);
+    expect(screen.getByTestId('crop-weather-top')).toHaveTextContent(/Heavy rain on .*, crop is at .*Vegetative: High risk/);
+    expect(screen.getByTestId('crop-weather-steps')).toBeTruthy();
+    await press('crop-weather-book');
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/request', params: { type: 'expert_visit' } });
+  });
+});
+

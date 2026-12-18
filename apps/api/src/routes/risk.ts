@@ -9,7 +9,10 @@ import { requireAdmin, requireAuth, requireStaff } from '../middleware/auth';
 import { patchHomesWithRisk } from '../jobs/homeBuilder';
 import { defaultPush, runAlertSender, sendRiskEvent } from '../jobs/alertSender';
 import { audit, auditSafe } from '../lib/audit';
-import { refreshActiveCells, runWeatherScan } from '../jobs/weatherScan';
+import { isValidCell, getResolution } from 'h3-js';
+import { path, weatherCellRes, type DaySummary } from '@anvaddya/shared';
+import { fetchCellNow, refreshActiveCells, runWeatherScan } from '../jobs/weatherScan';
+import { istToday } from '../jobs/mandiImport';
 
 /**
  * B8 risk routes (TRD §9). PROPOSED for packages/shared/src/api.ts (founder-gated; C6 needs it):
@@ -64,4 +67,29 @@ weather.post('/scan', requireAuth, requireAdmin, async (c) => {
 weather.post('/cells/refresh', requireAuth, requireAdmin, async (c) => {
   await auditSafe(c.env, c.get('user').uid, 'refresh_cells', 'job');
   return c.json(await refreshActiveCells(c.env));
+});
+
+/** Per-farmer daily cap on on-demand fetches (one KV write per fetch). */
+export const WEATHER_FETCH_DAILY = 10;
+
+/**
+ * GET /v1/weather/:cell (A20, PHASE_2_SPEC §4.2): the stored cell when it exists (1 Firestore
+ * read), else one MET Norway fetch that writes the cell and adds it to the scan list. A cell is
+ * public weather for an H3 area, not a farmer's location; nothing is logged.
+ */
+weather.get('/:cell', requireAuth, async (c) => {
+  const cell = c.req.param('cell');
+  if (!isValidCell(cell) || getResolution(cell) !== 7) throw new ApiError(400, 'bad_cell', 'Not an H3 resolution-7 cell.');
+  const fs = firestore(c.env);
+  const stored = await fs.get<{ days: DaySummary[]; fetchedAt: unknown }>(path.weatherCell(cell));
+  if (stored?.data.days?.length) {
+    const at = stored.data.fetchedAt;
+    return c.json(weatherCellRes.parse({ cell, days: stored.data.days.filter((d) => d.date >= istToday()).slice(0, 10), fetchedAt: at instanceof Date ? at.toISOString() : String(at) }));
+  }
+  const key = `weather:fetch:${c.get('user').uid}:${istToday()}`;
+  const used = Number((await c.env.KV.get(key)) ?? 0);
+  if (used >= WEATHER_FETCH_DAILY) throw new ApiError(429, 'weather_limit', 'Too many weather requests today.');
+  await c.env.KV.put(key, String(used + 1), { expirationTtl: 2 * 86_400 });
+  const r = await fetchCellNow(c.env, cell);
+  return c.json(weatherCellRes.parse({ cell, days: r.days.slice(0, 10), fetchedAt: r.fetchedAt.toISOString() }));
 });

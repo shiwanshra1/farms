@@ -24,9 +24,17 @@ jest.mock('@maplibre/maplibre-react-native', () => {
 });
 jest.mock('@/features/auth/session', () => ({ useSession: () => ({ status: 'signedIn', user: { uid: 'u1' } }) }));
 jest.mock('@/features/auth/api', () => ({ currentFarmerId: jest.fn(async () => 'f1') }));
+const mockIst = (n: number) => new Date(Date.now() + 5.5 * 3600_000 + n * 86_400_000).toISOString().slice(0, 10);
+const mockWeather = {
+  cell: '873c10471ffffff',
+  risk: true,
+  days: [0, 1, 2, 3].map((n) => ({ date: mockIst(n), tMinC: 12, tMaxC: 24, rainMm: n === 2 ? 70 : 0, windKmh: 8, symbol: n === 2 ? 'heavyrain' : 'clearsky_day' })),
+};
+jest.mock('@/lib/firebase', () => ({ firestore: jest.fn(), auth: jest.fn() }));
+jest.mock('@/features/today/api', () => ({ useHome: () => ({ home: { weather: mockWeather, crops: [] }, fromCache: false, loading: false }) }));
 jest.mock('@/features/content/api', () => {
   const d = jest.requireActual('@anvaddya/content');
-  return { loadContent: jest.fn(async () => ({ bundle: { crops: d.crops }, from: 'cache', raw: '{}' })) };
+  return { loadContent: jest.fn(async () => ({ bundle: { crops: d.crops, variants: d.variants, playbooks: d.playbooks }, from: 'cache', raw: '{}' })) };
 });
 
 const square = [
@@ -57,7 +65,7 @@ const p2: SavedPlot = { ...p1, id: 'p2', name: 'River field', waterSources: ['ra
 let mockWrite: Promise<void> = Promise.resolve();
 jest.mock('@/features/plots/api', () => ({
   loadPlots: jest.fn(async () => [mockP1, mockP2]),
-  activeCropsByPlot: jest.fn(async () => ({ p2: [{ planId: 'cp1', cropId: 'paddy' }] })),
+  activeCropsByPlot: jest.fn(async () => ({ p2: [{ planId: 'cp1', cropId: 'paddy', variantId: mockPaddyVariant, sowDate: mockIst(-50) }] })),
   loadHistory: jest.fn(async (_f: string, plotId: string) =>
     plotId === 'p1'
       ? [
@@ -71,6 +79,7 @@ jest.mock('@/features/plots/api', () => ({
 // jest.mock factories may only use variables named mock*.
 const mockP1 = p1;
 const mockP2 = p2;
+const mockPaddyVariant = 'paddy-up-east-kharif';
 
 const wrap = (el: React.ReactElement) => render(<I18nProvider initial="en">{el}</I18nProvider>);
 const press = (id: string) => fireEvent.press(screen.getByTestId(id));
@@ -136,3 +145,16 @@ describe('F14 Plot detail', () => {
     expect(await screen.findByTestId('plot-missing')).toHaveTextContent('This field was not found.');
   });
 });
+
+describe('A20 Weather and risk for this farm', () => {
+  it('the 10-day strip and one row per running crop with its worst day; tap opens the crop', async () => {
+    mockParams = { plotId: 'p2' };
+    await wrap(<PlotDetailScreen />);
+    expect(await screen.findByTestId('plot-weather-days')).toBeTruthy();
+    expect(screen.getByTestId(`plot-weather-day-${mockIst(2)}-risk`)).toHaveTextContent(/Risk/);
+    expect(screen.getByTestId('plot-weather-crop-cp1')).toHaveTextContent(/Paddy.*: High risk, Heavy rain on/);
+    await press('plot-weather-crop-cp1');
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/crop/[planId]', params: { planId: 'cp1' } });
+  });
+});
+

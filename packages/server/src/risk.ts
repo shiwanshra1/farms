@@ -23,22 +23,8 @@ export function threatWindows(flags: RiskFlag[]): ThreatWindow[] {
   return [...by.values()].sort((a, b) => a.threat.localeCompare(b.threat));
 }
 
-/**
- * How much a threat matters at a crop stage, 0..1 (TRD §10.2). PLACEHOLDER — founder to verify:
- * 1 when a playbook for the threat covers the stage (or covers every stage), else 0.5; 0.5 when
- * no crop is running (the farmer may still want to know).
- */
-export function stageSensitivity(stageKey: string | undefined, threat: Threat, playbooks: Pick<Playbook, 'threat' | 'stageKeys'>[]): number {
-  if (!stageKey) return 0.5;
-  const pbs = playbooks.filter((p) => p.threat === threat);
-  return pbs.some((p) => !p.stageKeys?.length || p.stageKeys.includes(stageKey)) ? 1 : 0.5;
-}
-
-/** Event severity 1..3 = flag level (warning 2, danger 3) × the highest sensitivity. */
-export function eventSeverity(level: ThreatWindow['level'], sensitivity: number): 1 | 2 | 3 {
-  const s = Math.round((level === 'danger' ? 3 : 2) * sensitivity);
-  return Math.min(3, Math.max(1, s)) as 1 | 2 | 3;
-}
+/** Moved to `@anvaddya/shared` (A20) so the app runs the same risk math; kept here for callers. */
+export { eventSeverity, stageSensitivity } from '@anvaddya/shared';
 
 /** Steps for the draft: the playbook for the threat that covers the most common stage, else the first. */
 export function playbookSteps(threat: Threat, stageKey: string | undefined, playbooks: Playbook[]): I18nText[] {
