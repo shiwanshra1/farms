@@ -346,6 +346,8 @@ describe('C2 content data (aligned with S1 @anvaddya/shared)', () => {
     }
     expect(new Set(livestock.map((l) => l.kind)).size).toBe(5); // dairy, poultry, fish pond, goat, bees
     expect(compatibility.some((p) => p.relation === 'avoid')).toBe(true);
+    // M4: every crop has row × plant spacing for plant counts on the layout.
+    for (const c of crops) expect(crop.parse(c).spacingM).toBeDefined();
     // Quick crops: flagged exactly when every variant takes ≤ 90 days.
     const longest = (id: string) =>
       Math.max(...variants.filter((v) => v.cropId === id).map((v) => v.durationDays));
