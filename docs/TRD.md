@@ -13,7 +13,9 @@ Version 1.1 · 12 December 2026 (phased) · Read `PRD.md` §4A first: **build Ph
 5. **Android first** (Expo dev build). Offline Firestore on Android requires `@react-native-firebase`, so the app **cannot** run in Expo Go.
 6. **Personal data lives only in Firestore, region `asia-south1` (Mumbai).** KV and D1 hold short-lived or non-personal data only.
 
-## 1A. Phase 1 subset (what to build now)
+## 1A. Phase 1 subset (what was built first)
+
+> **Phase 2 is current (18 Dec 2026):** build from `docs/PHASE_2_SPEC.md` (§16 has the data model, API, rules, cron and budget) and `docs/PHASE_2_ROADMAP.md` (the 44 steps and pilot regions). Both win over this table where they differ. New collections and fields are Zod schemas in `packages/shared/src/models/phase2.ts` (and Phase 2 fields in `farmer.ts` / `ops.ts`); ML interfaces in `packages/shared/src/ml/`; pilot regions in `packages/shared/src/pilot.ts`. Each collection gets rules and rules tests in the step that first writes it; until then the default-deny rules keep it closed.
 
 | Area | Phase 1 | Later |
 |---|---|---|
@@ -203,7 +205,7 @@ Custom claims `{ role: 'farmer'|'agent'|'zone_manager'|'admin', zones?: string[]
 
 ## 7. Data model (Firestore)
 
-All schemas live in `packages/shared/src/models` as Zod schemas; types are inferred. Timestamps are Firestore `Timestamp`; IDs are strings. Soft delete via `deletedAt`. Every document has `createdAt`, `updatedAt`, `schemaVersion`.
+All schemas live in `packages/shared/src/models` as Zod schemas; types are inferred. Phase 2 collections: `partners`, `rateCards`, `bookings`, `setupProjects`, `listings`, `orders` (+ `private/contact`), `buyers`, `landListings`, `landInterests`, `subscriptions`, `ledger`, `tickets`, `zones`, `agentTasks`, `farmers/{id}/policies` (PHASE_2_SPEC §16.1). Timestamps are Firestore `Timestamp`; IDs are strings. Soft delete via `deletedAt`. Every document has `createdAt`, `updatedAt`, `schemaVersion`.
 
 ### 7.1 Farmer-owned (path `farmers/{farmerId}`)
 
@@ -333,6 +335,8 @@ Auth column: `none`, `fb` (any signed-in user), `staff`, `admin`. Errors: `{ err
 | `0 21 * * *` (02:30 IST) | `daily` (retention + email retries) | Retry `serviceRequests` with `emailStatus: 'failed'` (max 5 attempts); Execute erasure requests older than 0 days and ≤ 30 days; inactivity warnings at 3 years; purge expired data; write `job_runs` |
 
 If CPU time is exceeded, reduce batch size; never raise limits that require a paid plan.
+
+**Phase 2 (PHASE_2_SPEC §16.4):** no sixth trigger. The `*/5` run becomes a dispatcher (`weatherScan`, then booking and order cascades with what is left); `*/10` also sends broadcasts; `daily` adds listing expiry, weekly ledger statements, `ml_runs` roll-up and the monthly outlook refresh. **D1 writes (D14):** data jobs run only for pilot districts (`dataDistricts()` of the content `pilotRegions`), and our jobs stop for the day at `D1_DAILY_WRITE_BUDGET` (60,000 of the free 100,000) rows written, tracked in `job_runs`.
 
 ## 10. Engines
 

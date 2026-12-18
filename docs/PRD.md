@@ -43,7 +43,9 @@ Crop Doctor (photo disease detection), build photos and document uploads, AI voi
 ### Out of scope
 iOS app (later), web app for farmers, Aadhaar or bank-detail collection.
 
-## 4A. Phases — BUILD PHASE 1 ONLY
+## 4A. Phases
+
+> **Phase 2 is current (founder, 18 Dec 2026).** Phase 1 and 1.1 are shipped (release 0.2.1). The founder merged the old Phase 2 and Phase 3 into one phase, added new features and approved `docs/PHASE_2_SPEC.md` (decisions D1–D13) plus D14 (pilot regions in four waves, `docs/PHASE_2_ROADMAP.md`) and D15 (photo and document uploads in the next phase). Where this document and `PHASE_2_SPEC.md` disagree, **the spec wins**. The whole phase ships as one release, 0.3.0. Still Coming soon after it: Crop Doctor, photos and uploads, the assistant, processing brand, certification, outside India, and the Marketplace centre button (spec §15).
 
 The founder picked the Phase 1 features below (12 Dec 2026). **Build only Phase 1.** Everything else in this document is described so the design leaves room for it, but it is out of scope until the founder starts that phase. Where a later-phase feature has an entry point in the UI, show a "Coming soon" tile instead.
 

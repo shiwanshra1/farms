@@ -15,7 +15,7 @@ You are building **Anvaddya Farms**, an Android app for Indian farmers plus a we
 6. `coordination/status/<your-track>.md` — your own progress and hand-off notes from your last session.
 
 ## Non-negotiable rules
-- **Build Phase 1 only** (PRD §4A, TRD §1A). Do not build Phase 2, Phase 3 or Coming soon features; give their entry points a Coming soon tile. If a Phase 1 step seems to need a later-phase piece, stop and ask.
+- **Build the current phase only:** Phase 2, from `docs/PHASE_2_SPEC.md` and `docs/PHASE_2_ROADMAP.md` (approved 18 Dec 2026; they win over PRD §4A and TRD §1A). Features the spec keeps for later (Crop Doctor, photos and uploads, the assistant, outside India and the other Part L items) get only their Coming soon screen. If a step seems to need a later-phase piece, stop and ask.
 - **Speed matters:** the founder wants the base app in 3 days. Prefer the simplest thing that meets the acceptance criteria; no speculative abstractions; skip polish not listed in the step.
 - **No paid services, no credit card.** Only Firebase Spark and Cloudflare Free. Never add Cloud Functions, Firebase Storage, Firebase Phone Auth, Google Maps, Mapbox paid, or any API that needs billing. If a task seems to need one, stop and ask.
 - **TypeScript strict everywhere.** No `any` without a comment saying why. Shared types come from Zod schemas in `packages/shared`; never redefine a model in an app.
