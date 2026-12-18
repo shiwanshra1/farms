@@ -64,4 +64,4 @@ cells.forEach((c, i) => {
   }
 });
 writeFileSync(outFile, JSON.stringify({ cells, points }));
-console.log(`h3cells: ${cells.length} cells, ${points.lat.length} sample points`);
+process.stdout.write(`h3cells: ${cells.length} cells, ${points.lat.length} sample points\n`);

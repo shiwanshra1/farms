@@ -76,6 +76,7 @@ Only the app agent edits this file.
   - **Not live until the Worker is redeployed** (`cd apps/api; pnpm exec wrangler deploy`).
 
 ## Requests to other tracks
+- **Founder (root config):** add `'ml/.venv/**'` to the `ignores` in `eslint.config.mjs`. Local `pnpm lint` otherwise scans the M1 Python environment's vendored JS (2 errors on the founder's PC only; CI is clean because `.venv` is git-ignored).
 - **Founder (keys for B12 live check):** a Meta WhatsApp Cloud API app (free test number is fine): `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` (any string you pick), `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_BUSINESS_NUMBER` as Wrangler secrets / `apps/api/.dev.vars`, and the webhook URL `https://<worker>/v1/whatsapp/webhook` set in Meta. Later, the `risk_alert` template approved in Meta before turning `WHATSAPP_TEMPLATES_ENABLED` on.
 - **Founder (A11):** the team phone number for "Call us" (`EXPO_PUBLIC_TEAM_PHONE` in `apps/mobile/.env`); the button is hidden until then.
 - **Founder (B8 push check):** the Firebase service account for the real project as `FIREBASE_CLIENT_EMAIL` and `FIREBASE_PRIVATE_KEY` in `apps/api/.dev.vars` (git-ignored; never commit) so an approved alert can be pushed to the emulator phone; in production the same two as `wrangler secret put`.
