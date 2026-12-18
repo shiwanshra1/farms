@@ -36,6 +36,8 @@ async function auth() {
   return { headers: { authorization: `Bearer ${tok}` } };
 }
 
+const kv = (env: Env) => (env.KV as unknown as { store: Map<string, string> }).store;
+
 function makeEnv() {
   const store = new Map<string, string>([
     [JWKS_CACHE_KEY, JSON.stringify({ keys: [jwk] })],
@@ -88,7 +90,7 @@ describe('GET /v1/weather/:cell (A20)', () => {
     expect(body.days[0]).toMatchObject({ rainMm: 80 });
     expect(net.met).toHaveLength(1);
     expect(net.docs.has(`weatherCells/${CELL}`)).toBe(true);
-    expect(JSON.parse(env.KV.store.get(ACTIVE_CELLS_KEY)!)).toEqual([expect.objectContaining({ cell: CELL })]);
+    expect(JSON.parse(kv(env).get(ACTIVE_CELLS_KEY)!)).toEqual([expect.objectContaining({ cell: CELL })]);
     // Second call: answered from Firestore, no new MET request.
     expect((await app.request(`/v1/weather/${CELL}`, await auth(), env)).status).toBe(200);
     expect(net.met).toHaveLength(1);
@@ -97,9 +99,9 @@ describe('GET /v1/weather/:cell (A20)', () => {
   it(`stops after ${WEATHER_FETCH_DAILY} fetches a day per farmer`, async () => {
     const env = makeEnv();
     fakeNet();
-    for (const [k] of env.KV.store) if (k.startsWith('weather:fetch:')) env.KV.store.delete(k);
+    for (const [k] of kv(env)) if (k.startsWith('weather:fetch:')) kv(env).delete(k);
     const today = new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
-    env.KV.store.set(`weather:fetch:u-1:${today}`, String(WEATHER_FETCH_DAILY));
+    kv(env).set(`weather:fetch:u-1:${today}`, String(WEATHER_FETCH_DAILY));
     expect((await app.request(`/v1/weather/${CELL}`, await auth(), env)).status).toBe(429);
   });
 });
