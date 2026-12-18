@@ -37,3 +37,28 @@ Status meanings:
 - **Crop history:** data.gov.in APY stops at 2014 for the pilots. Use it for 1997–2014 and add ICRISAT DLD once the founder has downloaded it. Without DLD, the yield model (M3) trains on 18 years per district.
 - **Rain:** CHIRPS for 1981 onward, plus data.gov.in daily rainfall for 2018–2025 as a check.
 - **Ingestion:** pull only the pilot districts' tiles. Every source above needs no paid service and no credit card.
+
+## M1 feature pipelines
+
+**Set up once (Python 3.11+ and Node, both already on the founder's PC):**
+
+    python -m venv ml/.venv
+    ml/.venv/Scripts/python -m pip install -r ml/requirements.txt
+
+**Build and export:**
+
+    pnpm --filter @anvaddya/api places:osm        # district outlines (dry run, no upload), needs the zone files in apps/api/.cache/osm/
+    ml/.venv/Scripts/python ml/pipelines/build.py  # all three tables for wave 1; --only cells|crops|outlook, --wave 2
+    ml/.venv/Scripts/python ml/export/to_d1.py     # SQL files of <= 90k rows in ml/out/d1/
+    ml/.venv/Scripts/python -m unittest discover -s ml/tests
+
+| Table (D1, migration `0004_ml.sql`) | Built from | Rows |
+|---|---|---|
+| `cell_features` | Each H3 res-7 cell (~5 km²) inside a pilot district plus one ring. Values from its 49 res-9 sample points: soil = median of the farmland points (WorldCover cropland, grass or shrub), else of all points. Also elevation and slope, land cover shares, and POWER climate normals for the 0.5° grid box | one per cell |
+| `district_crop_stats` | data.gov.in APY, matched to pilot district LGD codes; crop names mapped to content crop ids. Yield only where production is in tonnes | district × crop × year × season |
+| `outlook_history` | NOAA ONI (centred month) + NOAA PSL DMI, phase from ONI ±0.5 | one per month since 1950 |
+
+- **Resumable and idempotent:** every request is cached under `ml/data/raw/`, so a rerun downloads nothing new and gives the same tables. SQL uses `INSERT OR REPLACE`.
+- **Checks:** `pipelines/checks.py` fails loudly on duplicate keys, out-of-range values or any column that looks like personal data. Missing-value rates are printed.
+- **Windows note:** the H3 maths runs in Node (`pipelines/h3cells.mjs`, h3-js like the Worker), because Windows application control can block the compiled Python `h3` package.
+- **Loading into D1:** `wrangler d1 execute DB --local --file …` for testing. `--remote` only with the founder's OK, because every row counts against the 100,000 free row writes a day.
