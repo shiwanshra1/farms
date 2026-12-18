@@ -15,6 +15,7 @@ import { farmerState } from '@/features/profile/api';
 import { acceptFix, backAtStart, checkPlot, drawingGeoJSON, formatArea, gpsSignal, isJump, liveArea, simplifyWalk, toPoint } from '@/features/plots/draw';
 import { addDraft, loadDrafts, type PlotDraft } from '@/features/plots/drafts';
 import { INDIA_CENTER, mapStyle } from '@/features/plots/map';
+import { MapSearchBar, type MapTarget } from '@/features/places/MapSearchBar';
 
 type Mode = 'tap' | 'walk';
 
@@ -43,7 +44,7 @@ export default function LandScreen() {
 
   const [stateId, setStateId] = useState<string | undefined>();
   /** Where the camera should be; set as props so it applies even before the map has loaded. */
-  const [view, setView] = useState<{ center: [number, number]; zoom: number } | null>(null);
+  const [view, setView] = useState<MapTarget | null>(null);
   const [mode, setMode] = useState<Mode>('tap');
   const [points, setPoints] = useState<LatLng[]>([]);
   const [walking, setWalking] = useState(false);
@@ -178,7 +179,7 @@ export default function LandScreen() {
             }
           }}
         >
-          <Camera initialViewState={{ center: INDIA_CENTER, zoom: 4 }} {...(view ? { center: view.center, zoom: view.zoom, duration: 800 } : {})} />
+          <Camera initialViewState={{ center: INDIA_CENTER, zoom: 4 }} {...(view ? { ...view, duration: 800 } : {})} />
           <GeoJSONSource id="drawing" data={drawingGeoJSON(points)}>
             <Layer id="area-fill" type="fill" filter={['==', ['get', 'kind'], 'area']} paint={{ 'fill-color': color.primary, 'fill-opacity': 0.25 }} />
             <Layer id="area-line" type="line" filter={['==', ['get', 'kind'], 'line']} paint={{ 'line-color': color.primary, 'line-width': 3 }} />
@@ -193,6 +194,7 @@ export default function LandScreen() {
       </View>
 
       <ScrollView testID="land" contentContainerClassName="gap-4 p-4 pb-12" keyboardShouldPersistTaps="handled">
+        <MapSearchBar testID="land-search" stateCode={stateId} onTarget={setView} />
         <Card title={t('land.title')} speak={`${t('land.title')}. ${t('land.hint')}`}>
           <AppText tone="muted">{mode === 'tap' ? t('land.tapHint') : t('land.walkHint')}</AppText>
           <AppText variant="caption" tone="muted">

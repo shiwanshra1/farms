@@ -298,13 +298,13 @@ describe('D8 /v1/places/locate (where the map flies)', () => {
     expect((await locate('kind=subdistrict&lgd=802&district=146', e)).body).toEqual({ lat: 25.7, lng: 84.02, approx: false, zoom: 12 });
     // A sub-district with no matched village stands in with the district centre.
     expect((await locate('kind=subdistrict&lgd=803&district=146', e)).body).toEqual({ lat: 25.8, lng: 84.25, approx: true, zoom: 12 });
-    expect((await locate('kind=district&lgd=146', e)).body).toEqual({ lat: 25.8, lng: 84.25, bbox: ballia, approx: false, zoom: 10 });
+    expect((await locate('kind=district&lgd=146', e)).body).toEqual({ lat: 25.8, lng: 84.25, bbox: ballia, approx: false, zoom: 11 });
     expect((await locate('kind=state&lgd=6', e)).body).toEqual({ lat: 29.7, lng: 77, bbox: [76.8, 29.5, 77.2, 29.9], approx: false, zoom: 7 });
   });
 
   it('no geo text: the district centre from the state outlines; unknown places 404; bad input 400', async () => {
     const e = d8();
-    expect((await locate('kind=district&lgd=64&state=6', e)).body!.zoom).toBe(10);
+    expect((await locate('kind=district&lgd=64&state=6', e)).body!.zoom).toBe(11);
     expect((await locate('kind=village&lgd=7777&district=65&state=6', e)).status).toBe(404);
     expect((await locate('kind=state&lgd=99', e)).status).toBe(404);
     expect((await locate('kind=village&lgd=1001', e)).status).toBe(400);

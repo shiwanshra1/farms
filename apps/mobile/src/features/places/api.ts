@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { z } from 'zod';
 import {
   placesDistrictsRes,
+  placesLocateRes,
   placesNearestRes,
   placesPinRes,
   placesStatesRes,
@@ -11,6 +12,8 @@ import {
   type PlaceState,
   type PlaceSubDistrict,
   type PlaceVillage,
+  type PlacesLocateQuery,
+  type PlacesLocateRes,
 } from '@anvaddya/shared';
 import { normalisePlaceName } from '@anvaddya/shared';
 
@@ -159,4 +162,21 @@ export async function nearestPlace(
   const byLgd = new Map(all.map((v) => [v[0], v]));
   const villages = r.villages.map((v) => byLgd.get(v.lgd)).filter((v): v is PlaceVillage => !!v);
   return { state, district, villages };
+}
+
+/**
+ * A21: where the map flies for a picked place (D8 `/v1/places/locate`). Each answer is kept on
+ * the phone like the other place files, so a place seen once flies offline too. Null when the
+ * Worker has no position for it. Cost: 1 Worker request (304 when kept), 0 Firestore reads.
+ */
+export async function locatePlace(q: PlacesLocateQuery): Promise<PlacesLocateRes | null> {
+  const qs = (['kind', 'lgd', 'district', 'sub', 'state'] as const)
+    .flatMap((k) => (q[k] ? [`${k}=${q[k]}`] : []))
+    .join('&');
+  try {
+    return await getPlaces(`/locate?${qs}`, placesLocateRes);
+  } catch (e) {
+    if (e instanceof PlacesNotFoundError) return null;
+    throw e;
+  }
 }
