@@ -91,6 +91,8 @@ export const crop = z.object({
   heatTolerance: tolerance,
   frostTolerance: tolerance,
   soils: z.array(soilType),
+  /** Phase 2 §7.3: a quick crop (every variant ≤ 90 days) that can fit before, after or under a main crop. */
+  shortCycle: z.boolean().optional(),
 });
 export type Crop = z.infer<typeof crop>;
 
@@ -242,6 +244,97 @@ export const thresholds11 = z.object({
 });
 export type Thresholds11 = z.infer<typeof thresholds11>;
 
+// ------------------------------------------------------------------ Phase 2 combo content (C12c, §7.3–§7.4, §8.4)
+// Every record is PLACEHOLDER until the founder verifies it (`_verifiedBy`).
+
+/** How two crops do side by side in one plot. */
+export const COMPATIBILITY = ['companion', 'neutral', 'avoid'] as const;
+export const compatibilityPair = z
+  .object({
+    a: z.string(),
+    b: z.string(),
+    relation: z.enum(COMPATIBILITY),
+    reason: localized,
+  })
+  .refine((p) => p.a !== p.b, 'a pair needs two different crops');
+export type CompatibilityPair = z.infer<typeof compatibilityPair>;
+
+export const COMBO_KINDS = [
+  'intercrop',
+  'border',
+  'trap',
+  'tree_understorey',
+  'polyculture',
+] as const;
+export const COMBO_ROLES = ['main', 'intercrop', 'border', 'trap', 'understorey'] as const;
+/** A named pattern: main crop plus others, with a row ratio and a layout (§7.4, §7.5). */
+export const comboPattern = z
+  .object({
+    id: z.string(),
+    name: localized,
+    kind: z.enum(COMBO_KINDS),
+    crops: z
+      .array(
+        z.object({
+          cropId: z.string(),
+          role: z.enum(COMBO_ROLES),
+          rows: z.number().int().positive().optional(),
+        }),
+      )
+      .min(2)
+      .max(7),
+    layout: z.enum(['rows', 'grid', 'border', 'alley', 'beds']),
+    seasons: z.array(season).min(1),
+    minAcres: z.number().positive().optional(),
+    note: localized.optional(),
+  })
+  .refine((c) => c.crops.filter((x) => x.role === 'main').length === 1, 'exactly one main crop')
+  .refine(
+    (c) => new Set(c.crops.map((x) => x.cropId)).size === c.crops.length,
+    'a crop appears once',
+  );
+export type ComboPattern = z.infer<typeof comboPattern>;
+
+export const LIVESTOCK_KINDS = ['dairy', 'poultry', 'fish_pond', 'goat', 'bee_boxes'] as const;
+/** One mixed-farming unit (§7.4): space, water, money, and the residue → feed → manure links. */
+export const livestockUnit = z.object({
+  id: z.string(),
+  kind: z.enum(LIVESTOCK_KINDS),
+  name: localized,
+  /** What one unit is, e.g. "2 cows", "100 birds". */
+  unit: localized,
+  spaceSqm: z.number().positive(),
+  waterLitresPerDay: z.number().nonnegative(),
+  setupCostRs: rupees,
+  runningCostRsPerYear: rupees,
+  incomeRsPerYear: rupees,
+  /** Crops whose residue can feed this unit. */
+  feedFromResidue: z.array(z.string()),
+  manureKgPerYear: z.number().nonnegative(),
+  minPlotAcres: z.number().positive(),
+  labourHoursPerDay: z.number().nonnegative(),
+});
+export type LivestockUnit = z.infer<typeof livestockUnit>;
+
+/** A crop or a whole family (`cereal`, `pulse`, …) in a rotation rule. */
+const cropOrFamily = z
+  .object({ cropId: z.string().optional(), family: z.string().optional() })
+  .refine(
+    (x) => (x.cropId === undefined) !== (x.family === undefined),
+    'give a cropId or a family',
+  );
+/** M-NEXT rules (§8.4): what to grow, or not, after a crop, with the soil reason. */
+export const rotationRule = z.object({
+  id: z.string(),
+  after: cropOrFamily,
+  next: z.array(cropOrFamily).min(1),
+  kind: z.enum(['prefer', 'avoid']),
+  /** Score nudge for the next crop, −1..1 (rotationBonus in §6.4). */
+  bonus: z.number().min(-1).max(1),
+  reason: localized,
+});
+export type RotationRule = z.infer<typeof rotationRule>;
+
 export const contentBundle = z.object({
   version: z.string(),
   publishedAt: z.iso.datetime(),
@@ -267,5 +360,10 @@ export const contentBundle = z.object({
    * used. The phone takes the one whose version a plan names.
    */
   models: z.array(z.unknown()).max(20).optional(),
+  /** Phase 2 combo content (C12c). */
+  compatibility: z.array(compatibilityPair).optional(),
+  combos: z.array(comboPattern).optional(),
+  livestock: z.array(livestockUnit).optional(),
+  rotations: z.array(rotationRule).optional(),
 });
 export type ContentBundle = z.infer<typeof contentBundle>;
