@@ -1,0 +1,96 @@
+{
+ "title": "Daily District-wise Rainfall Data",
+ "org": [
+  "Department of Water Resources, River Development & Ganga Rejuvenation",
+  "Ministry of Jal Shakti",
+  "National Water Informatics Centre"
+ ],
+ "updated_date": "2025-12-31T16:35:54Z",
+ "total": 3449903,
+ "count": 5,
+ "field": [
+  {
+   "name": "State",
+   "id": "State",
+   "type": "keyword"
+  },
+  {
+   "name": "District",
+   "id": "District",
+   "type": "keyword"
+  },
+  {
+   "name": "Date",
+   "format": "yyyy-MM-dd HH:mm:ss||yyyy-MM-dd||dd/MM/yyyy||yyyy-MM-ddTHH:mm:ssZ",
+   "id": "Date",
+   "type": "date"
+  },
+  {
+   "name": "Year",
+   "id": "Year",
+   "type": "double"
+  },
+  {
+   "name": "Month",
+   "id": "Month",
+   "type": "double"
+  },
+  {
+   "name": "Avg_rainfall",
+   "id": "Avg_rainfall",
+   "type": "double"
+  },
+  {
+   "name": "Agency_name",
+   "id": "Agency_name",
+   "type": "keyword"
+  }
+ ],
+ "records": [
+  {
+   "State": "Assam",
+   "District": "Marigaon",
+   "Date": "2018-11-26",
+   "Year": "2018",
+   "Month": "11",
+   "Avg_rainfall": 0,
+   "Agency_name": "NRSC VIC MODEL"
+  },
+  {
+   "State": "Assam",
+   "District": "Marigaon",
+   "Date": "2018-12-06",
+   "Year": "2018",
+   "Month": "12",
+   "Avg_rainfall": 0,
+   "Agency_name": "NRSC VIC MODEL"
+  },
+  {
+   "State": "Assam",
+   "District": "Marigaon",
+   "Date": "2018-12-08",
+   "Year": "2018",
+   "Month": "12",
+   "Avg_rainfall": 0,
+   "Agency_name": "NRSC VIC MODEL"
+  },
+  {
+   "State": "Assam",
+   "District": "Marigaon",
+   "Date": "2018-12-15",
+   "Year": "2018",
+   "Month": "12",
+   "Avg_rainfall": 0,
+   "Agency_name": "NRSC VIC MODEL"
+  },
+  {
+   "State": "Assam",
+   "District": "Marigaon",
+   "Date": "2018-12-16",
+   "Year": "2018",
+   "Month": "12",
+   "Avg_rainfall": 0,
+   "Agency_name": "NRSC VIC MODEL"
+  }
+ ]
+}

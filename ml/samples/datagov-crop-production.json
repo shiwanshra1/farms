@@ -1,0 +1,94 @@
+{
+ "title": "District-wise, season-wise crop production statistics from 1997",
+ "org": [
+  "Ministry of Agriculture and Farmers Welfare",
+  "Department of Agriculture and Farmers Welfare"
+ ],
+ "updated_date": "2021-07-13T15:50:06Z",
+ "total": 246091,
+ "count": 5,
+ "field": [
+  {
+   "id": "state_name",
+   "name": "State_Name",
+   "type": "keyword"
+  },
+  {
+   "id": "district_name",
+   "name": "District_Name",
+   "type": "keyword"
+  },
+  {
+   "id": "crop_year",
+   "name": "Crop_Year",
+   "type": "double"
+  },
+  {
+   "id": "season",
+   "name": "Season",
+   "type": "keyword"
+  },
+  {
+   "id": "crop",
+   "name": "Crop",
+   "type": "keyword"
+  },
+  {
+   "id": "area_",
+   "name": "Area",
+   "type": "double"
+  },
+  {
+   "id": "production_",
+   "name": "Production",
+   "type": "double"
+  }
+ ],
+ "records": [
+  {
+   "state_name": "Andaman and Nicobar Islands",
+   "district_name": "NICOBARS",
+   "crop_year": 2000,
+   "season": "Kharif",
+   "crop": "Arecanut",
+   "area_": 1254,
+   "production_": 2000
+  },
+  {
+   "state_name": "Andaman and Nicobar Islands",
+   "district_name": "NICOBARS",
+   "crop_year": 2000,
+   "season": "Kharif",
+   "crop": "Other Kharif pulses",
+   "area_": 2,
+   "production_": 1
+  },
+  {
+   "state_name": "Andaman and Nicobar Islands",
+   "district_name": "NICOBARS",
+   "crop_year": 2000,
+   "season": "Kharif",
+   "crop": "Rice",
+   "area_": 102,
+   "production_": 321
+  },
+  {
+   "state_name": "Andaman and Nicobar Islands",
+   "district_name": "NICOBARS",
+   "crop_year": 2000,
+   "season": "Whole Year",
+   "crop": "Banana",
+   "area_": 176,
+   "production_": 641
+  },
+  {
+   "state_name": "Andaman and Nicobar Islands",
+   "district_name": "NICOBARS",
+   "crop_year": 2000,
+   "season": "Whole Year",
+   "crop": "Cashewnut",
+   "area_": 720,
+   "production_": 165
+  }
+ ]
+}

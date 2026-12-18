@@ -1,0 +1,153 @@
+{
+ "type": "Feature",
+ "geometry": {
+  "type": "Point",
+  "coordinates": [
+   84.156,
+   25.875,
+   62.08
+  ]
+ },
+ "properties": {
+  "parameter": {
+   "ALLSKY_SFC_SW_DWN": {
+    "JAN": 11.28,
+    "FEB": 16.08,
+    "MAR": 20.71,
+    "APR": 23.41,
+    "MAY": 23.27,
+    "JUN": 20.19,
+    "JUL": 16.63,
+    "AUG": 17.38,
+    "SEP": 16.85,
+    "OCT": 16.38,
+    "NOV": 13.71,
+    "DEC": 10.72,
+    "ANN": 17.21
+   },
+   "PRECTOTCORR": {
+    "JAN": 0.35,
+    "FEB": 0.51,
+    "MAR": 0.32,
+    "APR": 0.54,
+    "MAY": 1.67,
+    "JUN": 5.16,
+    "JUL": 9.35,
+    "AUG": 7.56,
+    "SEP": 5.98,
+    "OCT": 1.48,
+    "NOV": 0.04,
+    "DEC": 0.1,
+    "ANN": 2.77
+   },
+   "RH2M": {
+    "JAN": 50.37,
+    "FEB": 43.02,
+    "MAR": 30.7,
+    "APR": 25.28,
+    "MAY": 32.95,
+    "JUN": 48.68,
+    "JUL": 76.74,
+    "AUG": 83.2,
+    "SEP": 83.82,
+    "OCT": 72.6,
+    "NOV": 61.99,
+    "DEC": 55.87,
+    "ANN": 55.53
+   },
+   "T2M": {
+    "JAN": 15.38,
+    "FEB": 19.79,
+    "MAR": 25.99,
+    "APR": 32.02,
+    "MAY": 34.74,
+    "JUN": 34.62,
+    "JUL": 30.44,
+    "AUG": 29.23,
+    "SEP": 27.96,
+    "OCT": 25.42,
+    "NOV": 20.77,
+    "DEC": 16.37,
+    "ANN": 26.08
+   },
+   "T2M_MAX": {
+    "JAN": 30.53,
+    "FEB": 38.62,
+    "MAR": 43.26,
+    "APR": 46.15,
+    "MAY": 47.08,
+    "JUN": 48.19,
+    "JUL": 42.12,
+    "AUG": 38.09,
+    "SEP": 36.06,
+    "OCT": 36.72,
+    "NOV": 34.98,
+    "DEC": 31.88,
+    "ANN": 48.19
+   },
+   "T2M_MIN": {
+    "JAN": 1.27,
+    "FEB": 3.65,
+    "MAR": 8.58,
+    "APR": 16.72,
+    "MAY": 20.14,
+    "JUN": 23.56,
+    "JUL": 24.3,
+    "AUG": 23.99,
+    "SEP": 19.26,
+    "OCT": 12.78,
+    "NOV": 7.81,
+    "DEC": 1.94,
+    "ANN": 1.27
+   }
+  }
+ },
+ "header": {
+  "title": "NASA/POWER Source Native Resolution Climatology Climatologies",
+  "api": {
+   "version": "v2.10.2",
+   "name": "POWER Climatology API"
+  },
+  "sources": [
+   "MERRA2",
+   "SYN1DEG",
+   "POWER"
+  ],
+  "fill_value": -999.0,
+  "time_standard": "LST",
+  "range": "25-year Meteorological and Solar Monthly & Annual Climatologies (January 2001 - December 2025)"
+ },
+ "messages": [
+  "The requested parameters are retrieved from a pre-computed climatological period (January 2001 - December 2025)"
+ ],
+ "parameters": {
+  "ALLSKY_SFC_SW_DWN": {
+   "units": "MJ/m^2/day",
+   "longname": "All Sky Surface Shortwave Downward Irradiance"
+  },
+  "PRECTOTCORR": {
+   "units": "mm/day",
+   "longname": "Precipitation Corrected"
+  },
+  "RH2M": {
+   "units": "%",
+   "longname": "Relative Humidity at 2 Meters"
+  },
+  "T2M": {
+   "units": "C",
+   "longname": "Temperature at 2 Meters"
+  },
+  "T2M_MAX": {
+   "units": "C",
+   "longname": "Temperature at 2 Meters Maximum"
+  },
+  "T2M_MIN": {
+   "units": "C",
+   "longname": "Temperature at 2 Meters Minimum"
+  }
+ },
+ "times": {
+  "data": 0.237,
+  "process": 0.03
+ }
+}
