@@ -2,16 +2,18 @@ import i18next, { type i18n as I18n } from 'i18next';
 import { LANGUAGES, type LanguageCode } from '@anvaddya/shared';
 import { en, type Messages } from './locales/en';
 import { hi } from './locales/hi';
+import { mr } from './locales/mr';
 
-export { en, hi, type Messages };
+export { en, hi, mr, type Messages };
 
 /**
- * Packs shipped in the bundle. Languages without a pack yet (pa, mr, gu, bn,
- * as) fall back to Hindi, then English, until their packs are reviewed.
+ * Packs shipped in the bundle. Marathi (A37a) is a draft awaiting a native speaker's check.
+ * Languages without a pack yet (pa, gu, bn, as, te, kn, ml) fall back to Hindi, then English.
  */
 export const resources: Partial<Record<LanguageCode, { translation: Messages }>> = {
   en: { translation: en },
   hi: { translation: hi },
+  mr: { translation: mr },
 };
 
 export const supportedLanguages = LANGUAGES;
