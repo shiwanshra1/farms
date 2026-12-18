@@ -34,6 +34,29 @@ const files = (): ContentFiles =>
 const now = new Date('2026-12-12T10:00:00Z');
 
 describe('content bundle (B3)', () => {
+  it('M7: phone models ride in the bundle; over 2 MB or serverOnly is refused', async () => {
+    const tiny = {
+      kind: 'trees',
+      model: 'yield',
+      modelVersion: 'yield-phone@1',
+      serverOnly: false,
+      features: ['x'],
+      outputs: { p50: [[{ v: 1 }]] },
+    };
+    const { bundle, json } = await buildBundle({ ...files(), models: [tiny] }, now);
+    expect(bundle.models).toEqual([tiny]);
+    expect(contentBundle.parse(JSON.parse(json)).models).toHaveLength(1);
+    const big = {
+      ...tiny,
+      outputs: { p50: [Array.from({ length: 120_000 }, () => ({ v: 1.2345678901 }))] },
+    };
+    await expect(buildBundle({ ...files(), models: [big] }, now)).rejects.toThrow(/over 2 MB/);
+    await expect(
+      buildBundle({ ...files(), models: [{ ...tiny, serverOnly: true }] }, now),
+    ).rejects.toThrow(/serverOnly/);
+    expect((await buildBundle(files(), now)).bundle.models).toBeUndefined();
+  });
+
   it('builds from packages/content and validates with Zod', async () => {
     const { bundle, json } = await buildBundle(files(), now);
     expect(bundle.crops).toHaveLength(23);
@@ -44,7 +67,9 @@ describe('content bundle (B3)', () => {
 
   it('C10: 1.1 content is in the bundle (commodities, MSP, costs, state regions, thresholds)', async () => {
     const { bundle } = await buildBundle(files(), now);
-    expect(bundle.commodities?.find((c) => c.agmarknet === 'Bengal Gram(Gram)(Whole)')?.cropId).toBe('chana');
+    expect(
+      bundle.commodities?.find((c) => c.agmarknet === 'Bengal Gram(Gram)(Whole)')?.cropId,
+    ).toBe('chana');
     expect(new Set(bundle.commodities?.map((c) => c.id)).size).toBe(bundle.commodities?.length);
     expect(bundle.msp?.every((m) => m.rsPerQtl > 0 && /^\d{4}-\d{2}$/.test(m.year))).toBe(true);
     expect(bundle.costs).toEqual([]);
@@ -110,7 +135,13 @@ describe('GET /v1/content/bundle', () => {
 
   async function published() {
     const { bundle, json } = await buildBundle(files(), now);
-    return { version: bundle.version, store: new Map([[CONTENT_VERSION_KEY, bundle.version], [CONTENT_BUNDLE_KEY, json]]) };
+    return {
+      version: bundle.version,
+      store: new Map([
+        [CONTENT_VERSION_KEY, bundle.version],
+        [CONTENT_BUNDLE_KEY, json],
+      ]),
+    };
   }
 
   it('serves the bundle with its version as ETag, no sign-in needed', async () => {
@@ -127,7 +158,11 @@ describe('GET /v1/content/bundle', () => {
   it('answers 304 with one KV read when the phone has this version', async () => {
     const { version, store } = await published();
     const e = env(store);
-    const res = await createApp().request('/v1/content/bundle', { headers: { 'if-none-match': `"${version}"` } }, e);
+    const res = await createApp().request(
+      '/v1/content/bundle',
+      { headers: { 'if-none-match': `"${version}"` } },
+      e,
+    );
     expect(res.status).toBe(304);
     expect(await res.text()).toBe('');
     expect(reads(e)).toBe(1);
@@ -135,7 +170,11 @@ describe('GET /v1/content/bundle', () => {
 
   it('sends the new bundle when the phone has an older version', async () => {
     const { store } = await published();
-    const res = await createApp().request('/v1/content/bundle', { headers: { 'if-none-match': '"old"' } }, env(store));
+    const res = await createApp().request(
+      '/v1/content/bundle',
+      { headers: { 'if-none-match': '"old"' } },
+      env(store),
+    );
     expect(res.status).toBe(200);
   });
 

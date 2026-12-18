@@ -8,6 +8,7 @@ import { cropHealth, earningsEstimate } from '../projection';
 import { suggestion } from '../suggest';
 import { entitlement } from './phase2';
 import { layoutPattern } from '../ml/types';
+import { engineSnapshot } from '../engine/snapshot';
 
 /** Shared and operational collections, Phase 1 only (TRD §1A, §7.2), plus 1.1 additions (UX 1.1 §12.1). */
 
@@ -163,7 +164,9 @@ export const combo = z.object({
   /** e.g. "2 + 3": main plants + vegetables. */
   label: z.string().min(1).max(40),
   items: z
-    .array(z.object({ variantId: z.string(), share: z.number().min(0).max(1), pattern: layoutPattern }))
+    .array(
+      z.object({ variantId: z.string(), share: z.number().min(0).max(1), pattern: layoutPattern }),
+    )
     .min(2)
     .max(7),
   livestock: z.array(z.string().max(40)).max(2).optional(),
@@ -203,12 +206,17 @@ export const recommendation = z.object({
   /** Up to 3 crops with higher risk-adjusted profit than `named`. */
   alternatives: z.array(rankedCrop).max(3).optional(),
   /** Short-cycle crops that fit before, after or under the main crop. */
-  quick: z.array(rankedCrop.extend({ fitsFrom: localDate.optional(), fitsTo: localDate.optional() })).max(6).optional(),
+  quick: z
+    .array(rankedCrop.extend({ fitsFrom: localDate.optional(), fitsTo: localDate.optional() }))
+    .max(6)
+    .optional(),
   combos: z.array(combo).max(6).optional(),
   /** Model id → version used for this plan. */
   modelVersions: z.record(z.string(), z.string()).optional(),
   /** Non-personal cell features copied for on-device re-scoring (§6.8 stage 7). */
   cellFeatures: z.record(z.string(), z.unknown()).optional(),
+  /** M7: what the plan was made from, so the phone re-scores it offline with the same engine. */
+  engineInputs: engineSnapshot.optional(),
   ...docMeta,
 });
 export type Recommendation = z.infer<typeof recommendation>;
@@ -265,7 +273,12 @@ export const SERVICE_REQUEST_TYPES = [
   'organic_help',
   'export_help',
 ] as const;
-export const LAND_REQUEST_TYPES = ['land_sell', 'land_buy', 'land_lease_in', 'land_lease_out'] as const;
+export const LAND_REQUEST_TYPES = [
+  'land_sell',
+  'land_buy',
+  'land_lease_in',
+  'land_lease_out',
+] as const;
 export const LAND_PURPOSES = ['farming', 'farmhouse', 'other'] as const;
 export const YES_NO_UNSURE = ['yes', 'no', 'not_sure'] as const;
 

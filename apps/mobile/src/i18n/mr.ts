@@ -189,6 +189,13 @@ export const mr: Messages = {
     back: 'माझ्या शेतांवर परत',
   },
   plan: {
+    madeOn: 'योजना {{date}} रोजी बनवली. इथले बदल तुमच्या फोनवरच मोजले जातात, इंटरनेटशिवायही.',
+    myCost: 'माझा एकरी खर्च (₹)',
+    myCostHint: 'रिकामे: {{amount}}',
+    totals: 'या वाटणीवर',
+    totalInvestment: 'खर्च: {{amount}}',
+    totalProfit: 'नफा: {{low}} ते {{high}} (शक्य {{likely}})',
+    totalRisk: 'धोका: {{pct}}%',
     title: 'या हंगामाची योजना',
     noneHint: 'योजना मागा, आमची टीम या शेतासाठी सर्वात चांगली पिके सांगेल.',
     ask: 'योजना मागा',

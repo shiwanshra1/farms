@@ -184,6 +184,13 @@ export const hi: Messages = {
     back: 'मेरे खेत पर वापस',
   },
   plan: {
+    madeOn: 'प्लान {{date}} को बना। यहाँ के बदलाव आपके फ़ोन पर ही गिने जाते हैं, इंटरनेट के बिना भी।',
+    myCost: 'मेरी लागत प्रति एकड़ (₹)',
+    myCostHint: 'ख़ाली: {{amount}}',
+    totals: 'इस बँटवारे पर',
+    totalInvestment: 'लागत: {{amount}}',
+    totalProfit: 'मुनाफ़ा: {{low}} से {{high}} (संभावित {{likely}})',
+    totalRisk: 'जोखिम: {{pct}}%',
     title: 'इस मौसम की योजना',
     noneHint: 'योजना माँगें, हमारी टीम इस खेत के लिए सबसे अच्छी फ़सलें बताएगी।',
     ask: 'योजना माँगें',
