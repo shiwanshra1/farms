@@ -24,10 +24,12 @@ import {
   districts,
   districtSoil,
   mandiPlaceholders,
+  pilotRegions,
   playbooks,
   privacyNotice,
   riskCalendar,
   schemes,
+  stateDefaultRegion,
   thresholds,
   variants,
 } from '../src';
@@ -72,10 +74,10 @@ describe('C2 content data (aligned with S1 @anvaddya/shared)', () => {
       districts,
     });
     expect(bundle.crops).toHaveLength(20);
-    expect(bundle.districts).toHaveLength(3);
+    expect(bundle.districts).toHaveLength(9);
   });
 
-  it('validates agroRegions and the 3 launch districts (Ballia UP, Karnal HR, Nagpur MH)', () => {
+  it('validates agroRegions and the launch districts (Ballia, Karnal, Nagpur + C12a MP and Rajasthan)', () => {
     const parsedRegions = z.array(agroRegion).parse(agroRegions);
     const parsedDistricts = z.array(districtWithMeta).parse(districts);
 
@@ -83,6 +85,13 @@ describe('C2 content data (aligned with S1 @anvaddya/shared)', () => {
       ['up-ballia', 'UP'],
       ['hr-karnal', 'HR'],
       ['mh-nagpur', 'MH'],
+      // C12a: wave 1 pilot districts of MP and Rajasthan (PLACEHOLDER).
+      ['mp-indore', 'MP'],
+      ['mp-dewas', 'MP'],
+      ['mp-ujjain', 'MP'],
+      ['mp-narmadapuram', 'MP'],
+      ['rj-kota', 'RJ'],
+      ['rj-ganganagar', 'RJ'],
     ]);
 
     const regionIds = new Set(parsedRegions.map((r) => r.id));
@@ -246,6 +255,26 @@ describe('C2 content data (aligned with S1 @anvaddya/shared)', () => {
           c.id as keyof typeof mandiPlaceholders.medianRsPerQtlByCrop
         ];
       expect(Number.isInteger(median) && median > 0).toBe(true);
+    }
+  });
+
+  it('C12a: every live pilot district reaches a region with crops; new entries are marked PLACEHOLDER', () => {
+    const byState = (stateDefaultRegion as { byState: Record<string, string> }).byState;
+    const regionIds = new Set(agroRegions.map((r) => r.id));
+    const districtIds = new Map(districts.map((d) => [d.id, d.agroRegionId]));
+    const withCrops = new Set(variants.map((v) => v.agroRegionId));
+    for (const p of pilotRegions.filter((r) => r.wave === 1)) {
+      const region = (p.districtId && districtIds.get(p.districtId)) || byState[p.stateId];
+      expect([p.name, region && regionIds.has(region) && withCrops.has(region)]).toEqual([p.name, true]);
+    }
+    for (const id of Object.values(byState)) expect(regionIds.has(id)).toBe(true);
+    for (const d of districts.filter((x) => x.stateId === 'MP' || x.stateId === 'RJ')) {
+      expect((d as { _placeholderNote?: string })._placeholderNote).toMatch(/PLACEHOLDER/);
+    }
+    for (const r of ['malwa-mp', 'south-east-plain-rj', 'north-west-irrigated-rj']) {
+      const vs = variants.filter((v) => v.agroRegionId === r);
+      expect(vs.length).toBeGreaterThanOrEqual(5);
+      for (const v of vs) expect(v._placeholderNote).toMatch(/PLACEHOLDER — founder to verify for .*copied from/);
     }
   });
 });

@@ -90,9 +90,18 @@ export interface FarmerInfo {
 const plotDraftDoc = plot.omit({ createdAt: true, updatedAt: true });
 const historyDraftDoc = historyEntry.omit({ createdAt: true, updatedAt: true });
 
+/**
+ * The agro region for a farmer's district: the district's own content entry, else its state's
+ * default (content `stateDefaultRegion`). Pilot districts without their own entry (most of them,
+ * whose district id is an LGD code) need the state default, or their plots could not be saved.
+ */
+export function agroRegionFor(districts: readonly District[], byState: Readonly<Record<string, string>> | undefined, districtId: string, stateId: string): string | undefined {
+  return districts.find((d) => d.id === districtId)?.agroRegionId ?? byState?.[stateId];
+}
+
 /** farmers/{farmerId}/plots/{draft.id}, validated with the shared schema. */
-export function plotDoc(draft: PlotDraft, a: PlotAnswers, farmer: FarmerInfo, districts: District[]) {
-  const agroRegionId = districts.find((d) => d.id === farmer.districtId)?.agroRegionId;
+export function plotDoc(draft: PlotDraft, a: PlotAnswers, farmer: FarmerInfo, districts: District[], byState?: Record<string, string>) {
+  const agroRegionId = agroRegionFor(districts, byState, farmer.districtId, farmer.stateId);
   if (!agroRegionId) throw new Error('district not in bundle');
   return plotDraftDoc.parse({
     name: draft.name,

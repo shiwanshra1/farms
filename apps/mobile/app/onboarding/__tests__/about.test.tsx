@@ -40,8 +40,11 @@ describe('F04 About you screen', () => {
     await open();
     expect(screen.getByTestId('about-name').props.value).toBe('Ram Singh');
     expect(screen.getByTestId('state-UP')).toBeTruthy();
+    // C12a: the wave 1 pilot districts of MP and Rajasthan have content now.
+    expect(screen.getByTestId('state-MP')).toBeTruthy();
+    expect(screen.getByTestId('state-RJ')).toBeTruthy();
     expect(screen.queryByTestId('state-PB')).toBeNull();
-    expect(districts).toHaveLength(3);
+    expect(districts).toHaveLength(9);
   });
 
   it('under 18 cannot go on: nothing is saved', async () => {

@@ -34,5 +34,83 @@
     "defaultLanguage": "mr",
     "localLandUnit": "guntha",
     "lgdCode": "484"
+  },
+  {
+    "id": "mp-indore",
+    "stateId": "MP",
+    "name": {
+      "hi": "इंदौर",
+      "en": "Indore"
+    },
+    "agroRegionId": "malwa-mp",
+    "defaultLanguage": "hi",
+    "localLandUnit": "acre",
+    "lgdCode": "410",
+    "_placeholderNote": "PLACEHOLDER — founder to verify: agro region and local land unit (acre until a state bigha size is verified)"
+  },
+  {
+    "id": "mp-dewas",
+    "stateId": "MP",
+    "name": {
+      "hi": "देवास",
+      "en": "Dewas"
+    },
+    "agroRegionId": "malwa-mp",
+    "defaultLanguage": "hi",
+    "localLandUnit": "acre",
+    "lgdCode": "402",
+    "_placeholderNote": "PLACEHOLDER — founder to verify: agro region and local land unit (acre until a state bigha size is verified)"
+  },
+  {
+    "id": "mp-ujjain",
+    "stateId": "MP",
+    "name": {
+      "hi": "उज्जैन",
+      "en": "Ujjain"
+    },
+    "agroRegionId": "malwa-mp",
+    "defaultLanguage": "hi",
+    "localLandUnit": "acre",
+    "lgdCode": "435",
+    "_placeholderNote": "PLACEHOLDER — founder to verify: agro region and local land unit (acre until a state bigha size is verified)"
+  },
+  {
+    "id": "mp-narmadapuram",
+    "stateId": "MP",
+    "name": {
+      "hi": "नर्मदापुरम",
+      "en": "Narmadapuram"
+    },
+    "agroRegionId": "malwa-mp",
+    "defaultLanguage": "hi",
+    "localLandUnit": "acre",
+    "lgdCode": "409",
+    "_placeholderNote": "PLACEHOLDER — founder to verify: agro region (Narmadapuram sits in the Narmada valley, not Malwa proper) and local land unit (acre until a state bigha size is verified)"
+  },
+  {
+    "id": "rj-kota",
+    "stateId": "RJ",
+    "name": {
+      "hi": "कोटा",
+      "en": "Kota"
+    },
+    "agroRegionId": "south-east-plain-rj",
+    "defaultLanguage": "hi",
+    "localLandUnit": "acre",
+    "lgdCode": "109",
+    "_placeholderNote": "PLACEHOLDER — founder to verify: agro region and local land unit (acre until a state bigha size is verified)"
+  },
+  {
+    "id": "rj-ganganagar",
+    "stateId": "RJ",
+    "name": {
+      "hi": "गंगानगर",
+      "en": "Ganganagar"
+    },
+    "agroRegionId": "north-west-irrigated-rj",
+    "defaultLanguage": "hi",
+    "localLandUnit": "acre",
+    "lgdCode": "100",
+    "_placeholderNote": "PLACEHOLDER — founder to verify: agro region and local land unit (acre until a state bigha size is verified)"
   }
 ]

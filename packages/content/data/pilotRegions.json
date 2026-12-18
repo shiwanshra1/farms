@@ -318,7 +318,8 @@
   "languages": [
    "hi"
   ],
-  "status": "live"
+  "status": "live",
+  "districtId": "mp-indore"
  },
  {
   "districtLgd": "402",
@@ -329,7 +330,8 @@
   "languages": [
    "hi"
   ],
-  "status": "live"
+  "status": "live",
+  "districtId": "mp-dewas"
  },
  {
   "districtLgd": "435",
@@ -340,7 +342,8 @@
   "languages": [
    "hi"
   ],
-  "status": "live"
+  "status": "live",
+  "districtId": "mp-ujjain"
  },
  {
   "districtLgd": "409",
@@ -351,7 +354,8 @@
   "languages": [
    "hi"
   ],
-  "status": "live"
+  "status": "live",
+  "districtId": "mp-narmadapuram"
  },
  {
   "districtLgd": "109",
@@ -362,7 +366,8 @@
   "languages": [
    "hi"
   ],
-  "status": "live"
+  "status": "live",
+  "districtId": "rj-kota"
  },
  {
   "districtLgd": "100",
@@ -373,7 +378,8 @@
   "languages": [
    "hi"
   ],
-  "status": "live"
+  "status": "live",
+  "districtId": "rj-ganganagar"
  },
  {
   "districtLgd": "487",

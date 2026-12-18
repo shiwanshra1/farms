@@ -21,7 +21,7 @@
       "hi": "विदर्भ और मध्य दक्कन (महाराष्ट्र)",
       "en": "Vidarbha & Central Deccan (Maharashtra)"
     },
-    "states": ["MH", "MP", "CT"]
+    "states": ["MH", "CT"]
   },
   {
     "id": "northeast-hills",
@@ -30,5 +30,29 @@
       "en": "Northeast Hills & Brahmaputra Valley"
     },
     "states": ["AS", "ML", "MZ"]
+  },
+  {
+    "id": "malwa-mp",
+    "name": {
+      "hi": "मालवा पठार (मध्य प्रदेश)",
+      "en": "Malwa Plateau (Madhya Pradesh)"
+    },
+    "states": ["MP"]
+  },
+  {
+    "id": "south-east-plain-rj",
+    "name": {
+      "hi": "दक्षिण-पूर्वी मैदान, हाड़ौती (राजस्थान)",
+      "en": "South-Eastern Plain, Hadoti (Rajasthan)"
+    },
+    "states": ["RJ"]
+  },
+  {
+    "id": "north-west-irrigated-rj",
+    "name": {
+      "hi": "उत्तर-पश्चिमी सिंचित मैदान (राजस्थान)",
+      "en": "Irrigated North-Western Plain (Rajasthan)"
+    },
+    "states": []
   }
 ]

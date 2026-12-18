@@ -1,5 +1,5 @@
 import * as data from '@anvaddya/content';
-import { districtSoilTable, emptyAnswers, historyDocs, lastTwoSeasons, parseYield, plotDoc, regionCrops, soilGuess, toggle } from '../farm';
+import { agroRegionFor, districtSoilTable, emptyAnswers, historyDocs, lastTwoSeasons, parseYield, plotDoc, regionCrops, soilGuess, toggle } from '../farm';
 import { checkPlot } from '@/features/plots/draw';
 import type { District } from '@anvaddya/shared';
 
@@ -44,6 +44,18 @@ describe('F06–F08 logic', () => {
     expect(doc).not.toHaveProperty('zoneId');
     expect(plotDoc(draft, answers, { stateId: 'UP', districtId: 'up-ballia', zoneId: 'z1' }, districts).zoneId).toBe('z1');
     expect(() => plotDoc(draft, { ...answers, water: [] }, { stateId: 'UP', districtId: 'up-ballia' }, districts)).toThrow();
+  });
+
+  it('C12a: a pilot district without its own content entry takes its state default region', () => {
+    const check = checkPlot(corners, 'UP');
+    if (!check.ok) throw new Error(check.problem);
+    const draft = { id: 'p1', name: 'Field 1', boundary: corners, mode: 'tap' as const, ...check.geometry };
+    const answers = { ...emptyAnswers(null, '2026-12-13'), soil: 'loamy' as const, soilSource: 'farmer' as const, water: ['canal' as const] };
+    const byState = { UP: 'middle-gangetic-up', MP: 'malwa-mp' };
+    // Mau (LGD 168) has no content district of its own.
+    expect(plotDoc(draft, answers, { stateId: 'UP', districtId: '168' }, districts, byState).agroRegionId).toBe('middle-gangetic-up');
+    expect(agroRegionFor(districts, byState, 'rj-ganganagar', 'RJ')).toBe('north-west-irrigated-rj');
+    expect(() => plotDoc(draft, answers, { stateId: 'TN', districtId: '999' }, districts, byState)).toThrow(/not in bundle/);
   });
 
   it('history: blank seasons skipped; yields parsed, Devanagari digits too', () => {
