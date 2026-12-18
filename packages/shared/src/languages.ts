@@ -9,6 +9,10 @@ export const LANGUAGES = [
   { code: 'gu', name: 'Gujarati', native: 'ગુજરાતી', script: 'Gujr', tts: true },
   { code: 'bn', name: 'Bengali', native: 'বাংলা', script: 'Beng', tts: true },
   { code: 'as', name: 'Assamese', native: 'অসমীয়া', script: 'Beng', tts: false },
+  // Phase 2 pilot wave 4 (D14)
+  { code: 'te', name: 'Telugu', native: 'తెలుగు', script: 'Telu', tts: true },
+  { code: 'kn', name: 'Kannada', native: 'ಕನ್ನಡ', script: 'Knda', tts: true },
+  { code: 'ml', name: 'Malayalam', native: 'മലയാളം', script: 'Mlym', tts: true },
 ] as const;
 
 /** Spoken dialects served by recorded voice notes, with a text fallback. */

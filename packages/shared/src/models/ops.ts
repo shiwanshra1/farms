@@ -6,6 +6,8 @@ import { localUnit } from '../geo';
 import { stateId } from '../geo';
 import { cropHealth, earningsEstimate } from '../projection';
 import { suggestion } from '../suggest';
+import { entitlement } from './phase2';
+import { layoutPattern } from '../ml/types';
 
 /** Shared and operational collections, Phase 1 only (TRD §1A, §7.2), plus 1.1 additions (UX 1.1 §12.1). */
 
@@ -122,6 +124,8 @@ export const user = z.object({
   lastLoginAt: instant.optional(),
   /** FCM tokens, newest last (TRD §11: max 3). */
   fcmTokens: z.array(z.string()).max(3).optional(),
+  /** Phase 2: premium features, written only by the Worker from the subscription. */
+  entitlements: z.array(entitlement).optional(),
   ...docMeta,
 });
 export type User = z.infer<typeof user>;
@@ -153,6 +157,25 @@ export const rankedCrop = z.object({
 });
 export type RankedCrop = z.infer<typeof rankedCrop>;
 
+/** A combo of crops (and maybe a livestock unit) on one plot (§7.4). */
+export const combo = z.object({
+  id: z.string().min(1).max(40),
+  /** e.g. "2 + 3": main plants + vegetables. */
+  label: z.string().min(1).max(40),
+  items: z
+    .array(z.object({ variantId: z.string(), share: z.number().min(0).max(1), pattern: layoutPattern }))
+    .min(2)
+    .max(7),
+  livestock: z.array(z.string().max(40)).max(2).optional(),
+  totals: z.object({
+    investmentRs: rupees.nonnegative(),
+    profitRs: z.object({ low: rupees, high: rupees }),
+    riskPct: z.number().min(0).max(100),
+  }),
+  reasons: z.array(z.string()).max(6),
+});
+export type Combo = z.infer<typeof combo>;
+
 export const RECOMMENDATION_STATUSES = [
   'requested',
   'draft',
@@ -174,6 +197,18 @@ export const recommendation = z.object({
   approvedBy: id.optional(),
   note: z.string().max(1000).optional(),
   engineVersion: z.string().optional(),
+  // Phase 2 (§7, §16.1)
+  /** The crop the farmer said they plan to grow, if any. */
+  named: z.string().max(40).optional(),
+  /** Up to 3 crops with higher risk-adjusted profit than `named`. */
+  alternatives: z.array(rankedCrop).max(3).default([]),
+  /** Short-cycle crops that fit before, after or under the main crop. */
+  quick: z.array(rankedCrop.extend({ fitsFrom: localDate.optional(), fitsTo: localDate.optional() })).max(6).default([]),
+  combos: z.array(combo).max(6).default([]),
+  /** Model id → version used for this plan. */
+  modelVersions: z.record(z.string(), z.string()).optional(),
+  /** Non-personal cell features copied for on-device re-scoring (§6.8 stage 7). */
+  cellFeatures: z.record(z.string(), z.unknown()).optional(),
   ...docMeta,
 });
 export type Recommendation = z.infer<typeof recommendation>;
@@ -226,6 +261,9 @@ export const SERVICE_REQUEST_TYPES = [
   'land_buy',
   'land_lease_in',
   'land_lease_out',
+  // Phase 2 (§8.5, §9.4)
+  'organic_help',
+  'export_help',
 ] as const;
 export const LAND_REQUEST_TYPES = ['land_sell', 'land_buy', 'land_lease_in', 'land_lease_out'] as const;
 export const LAND_PURPOSES = ['farming', 'farmhouse', 'other'] as const;

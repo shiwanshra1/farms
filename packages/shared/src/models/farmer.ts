@@ -5,6 +5,7 @@ import { localUnit, stateId } from '../geo';
 import { role } from '../roles';
 import { season, soilType, threat, waterSource } from '../content';
 import { costItem } from '../projection';
+import { planLayout } from '../ml/types';
 
 /** 1.1: UPI ID, e.g. ramesh.k@okaxis (UX 1.1 §12.1). */
 export const UPI_ID_RE = /^[\w.-]{2,256}@[a-zA-Z]{2,64}$/;
@@ -115,11 +116,22 @@ export const cropPlan = z.object({
   endDate: localDate.optional(),
   /** 1.1 (U9): the farmer's own costs for this season, per item, whole crop (not per acre). */
   costs: z.partialRecord(costItem, rupees.nonnegative().max(100_000_000)).optional(),
+  // Phase 2 (§16.1)
+  variety: z.string().trim().min(1).max(60).optional(),
+  /** Set when the plan is one crop of a chosen combo; plans of one combo share it. */
+  comboId: id.optional(),
+  layout: planLayout.optional(),
   ...docMeta,
 });
 export type CropPlan = z.infer<typeof cropPlan>;
 
-/** farmers/{farmerId}/logs/{logId}. Phase 1 writes only `task_done`. */
+/** Phase 2 log chips (§8.1). */
+export const ACTION_CHIPS = ['sowing', 'irrigation', 'fertiliser', 'spray', 'weeding', 'other'] as const;
+export const PROBLEM_CHIPS = ['pest', 'disease', 'water_logging', 'dry_spell', 'hail', 'animal_damage', 'other'] as const;
+export const SOLD_WHERE = ['mandi', 'trader', 'marketplace', 'other'] as const;
+export const FEEDBACK_CHIPS = ['weather', 'pests', 'price', 'water', 'labour', 'seed', 'advice', 'other'] as const;
+
+/** farmers/{farmerId}/logs/{logId}. Phase 1 wrote only `task_done`; Phase 2 adds the rest (§8). */
 export const farmLog = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('task_done'),
@@ -136,6 +148,11 @@ export const farmLog = z.discriminatedUnion('kind', [
     planId: id.optional(),
     plotId: id,
     date: localDate,
+    chip: z.enum(ACTION_CHIPS).optional(),
+    qty: z.number().positive().max(1_000_000).optional(),
+    qtyUnit: z.string().max(20).optional(),
+    /** Feeds "My actual costs". */
+    costRs: rupees.nonnegative().max(10_000_000).optional(),
     note: z.string().max(500).optional(),
     ...docMeta,
   }),
@@ -144,7 +161,10 @@ export const farmLog = z.discriminatedUnion('kind', [
     planId: id.optional(),
     plotId: id,
     date: localDate,
-    note: z.string().max(500),
+    chip: z.enum(PROBLEM_CHIPS).optional(),
+    severity: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
+    affectedPct: z.number().min(0).max(100).optional(),
+    note: z.string().max(500).optional(),
     ...docMeta,
   }),
   z.object({
@@ -152,8 +172,26 @@ export const farmLog = z.discriminatedUnion('kind', [
     planId: id,
     plotId: id,
     date: localDate,
-    yieldQtl: z.number().nonnegative(),
+    qty: z.number().nonnegative().max(1_000_000),
+    qtyUnit: z.enum(['qtl', 'kg']),
+    soldNow: z.boolean(),
     priceRsPerQtl: rupees.nonnegative().optional(),
+    soldWhere: z.enum(SOLD_WHERE).optional(),
+    grade: z.string().max(20).optional(),
+    /** Last picking: the plan ends (`status: 'harvested'`). */
+    lastPicking: z.boolean(),
+    note: z.string().max(500).optional(),
+    ...docMeta,
+  }),
+  z.object({
+    kind: z.literal('feedback'),
+    planId: id,
+    plotId: id,
+    date: localDate,
+    overall: z.number().int().min(1).max(5),
+    adviceRight: z.enum(['yes', 'partly', 'no']),
+    growAgain: z.boolean(),
+    wentWrong: z.array(z.enum(FEEDBACK_CHIPS)).max(8),
     note: z.string().max(500).optional(),
     ...docMeta,
   }),
