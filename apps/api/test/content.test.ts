@@ -8,6 +8,7 @@ import {
   CONTENT_BUNDLE_KEY,
   CONTENT_VERSION_KEY,
   ContentError,
+  comboProblems,
   unmarkedRecords,
   type ContentFiles,
 } from '../src/content/bundle';
@@ -30,6 +31,10 @@ const files = (): ContentFiles =>
     costs: data.costs,
     stateDefaultRegion: data.stateDefaultRegion,
     thresholds11: data.thresholds11,
+    compatibility: data.compatibility,
+    combos: data.combos,
+    livestock: data.livestock,
+    rotations: data.rotations,
   }) as ContentFiles;
 const now = new Date('2026-12-12T10:00:00Z');
 
@@ -86,6 +91,57 @@ describe('content bundle (B3)', () => {
     delete (f.msp![0] as Record<string, unknown>)._placeholderNote;
     delete (f.thresholds11 as Record<string, unknown>)._placeholderNote;
     expect(unmarkedRecords(f)).toEqual(['msp[0]', 'thresholds11']);
+  });
+
+  it('C12c: combo content rides in the bundle; broken links and avoid pairs in a combo are refused', async () => {
+    const { bundle } = await buildBundle(files(), now);
+    expect(bundle.combos!.length).toBeGreaterThan(0);
+    expect(bundle.livestock!.length).toBe(5);
+    expect(bundle.crops.filter((c) => c.shortCycle).map((c) => c.id)).toEqual(['moong', 'bajra']);
+    expect(comboProblems(bundle)).toEqual([]);
+
+    const f = files();
+    const P = { _placeholderNote: 'PLACEHOLDER x' };
+    const reason = { en: 'x', hi: 'x' };
+    f.compatibility = [
+      ...(f.compatibility ?? []),
+      { a: 'maize', b: 'arhar', relation: 'avoid', reason, ...P },
+      { a: 'maize', b: 'dragonfruit', relation: 'neutral', reason, ...P },
+    ];
+    f.combos = [
+      ...(f.combos ?? []),
+      {
+        id: 'bad',
+        name: reason,
+        kind: 'intercrop',
+        crops: [
+          { cropId: 'maize', role: 'main' },
+          { cropId: 'arhar', role: 'intercrop' },
+        ],
+        layout: 'rows',
+        seasons: ['kharif'],
+        ...P,
+      },
+    ];
+    f.rotations = [
+      {
+        id: 'r',
+        after: { family: 'tuber' },
+        next: [{ cropId: 'wheat' }],
+        kind: 'prefer',
+        bonus: 0.1,
+        reason,
+        ...P,
+      },
+    ];
+    f.crops = (f.crops as { id: string }[]).map((c) =>
+      c.id === 'wheat' ? { ...c, shortCycle: true } : c,
+    );
+    await expect(buildBundle(f, now)).rejects.toThrow(
+      /unknown crop "dragonfruit"[\s\S]*combo bad: maize and arhar are marked avoid[\s\S]*unknown family "tuber"[\s\S]*crop wheat: marked shortCycle/,
+    );
+    // Unmarked combo content is refused like any agronomic record.
+    expect(unmarkedRecords({ ...files(), livestock: [{ id: 'x' }] })).toEqual(['livestock[0] (x)']);
   });
 
   it('every agronomic record in the data is marked PLACEHOLDER', () => {

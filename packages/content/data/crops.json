@@ -127,6 +127,7 @@
     "heatTolerance": "high",
     "frostTolerance": "low",
     "soils": ["loamy", "alluvial", "black", "sandy"],
+    "shortCycle": true,
     "_placeholderNote": "PLACEHOLDER — founder to verify"
   },
   {
@@ -140,6 +141,7 @@
     "heatTolerance": "high",
     "frostTolerance": "low",
     "soils": ["sandy", "loamy", "red", "black"],
+    "shortCycle": true,
     "_placeholderNote": "PLACEHOLDER — founder to verify"
   },
   {

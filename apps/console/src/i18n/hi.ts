@@ -269,6 +269,10 @@ export const consoleHi: ConsoleMessages = {
       costs: 'प्रति एकड़ खेती की लागत · 1.1',
       stateDefaultRegion: 'राज्य का डिफ़ॉल्ट कृषि क्षेत्र · 1.1',
       thresholds11: 'अनुमान और सुझाव सीमाएँ · 1.1',
+      compatibility: 'फ़सल जोड़े (साथी / बचें) · चरण 2',
+      combos: 'मिश्रित और अंतर-फ़सल · चरण 2',
+      livestock: 'पशु और मछली इकाइयाँ · चरण 2',
+      rotations: 'फ़सल-चक्र नियम · चरण 2',
     },
   },
   requestTypes: {

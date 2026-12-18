@@ -12,6 +12,11 @@ describe('C10 content page', () => {
     expect(by.msp!.placeholders).toBe(by.msp!.records);
     expect(by.costs!.records).toBe(0);
     expect(by.thresholds11).toEqual({ key: 'thresholds11', records: 1, placeholders: 1 });
+    // C12c: the combo files are counted and every record is still PLACEHOLDER.
+    for (const k of ['compatibility', 'combos', 'livestock', 'rotations'] as const) {
+      expect(by[k]!.records).toBeGreaterThan(0);
+      expect(by[k]!.placeholders).toBe(by[k]!.records);
+    }
   });
 
   it('a verified record no longer counts as a placeholder', () => {

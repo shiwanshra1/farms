@@ -45,6 +45,10 @@ export async function buildFromPackage(now = new Date(), models: unknown[] = [])
       stateDefaultRegion: data.stateDefaultRegion,
       thresholds11: data.thresholds11,
       pilotRegions: data.pilotRegions,
+      compatibility: data.compatibility,
+      combos: data.combos,
+      livestock: data.livestock,
+      rotations: data.rotations,
       models,
     },
     now,
@@ -130,7 +134,7 @@ async function main() {
   writeFileSync(file, json);
   process.stdout.write(
     `Content bundle ${bundle.version}: ${bundle.crops.length} crops, ${bundle.variants.length} variants, ` +
-      `${bundle.schemes.length} schemes, ${bundle.commodities?.length ?? 0} commodities, ${bundle.msp?.length ?? 0} MSP rows, ${bundle.costs?.length ?? 0} cost rows, ${(json.length / 1024).toFixed(1)} KiB → ${file}\n`,
+      `${bundle.schemes.length} schemes, ${bundle.commodities?.length ?? 0} commodities, ${bundle.msp?.length ?? 0} MSP rows, ${bundle.costs?.length ?? 0} cost rows, ${bundle.combos?.length ?? 0} combos, ${bundle.livestock?.length ?? 0} livestock units, ${(json.length / 1024).toFixed(1)} KiB → ${file}\n`,
   );
   process.stdout.write(
     `Models: ${ml.files.length} file(s), ${phoneModels.length} for the phone, active ${JSON.stringify(ml.active)}.\n`,

@@ -3,14 +3,18 @@ import { z } from 'zod';
 import {
   agroRegion,
   careTemplate,
+  comboPattern,
+  compatibilityPair,
   contentBundle,
   crop,
   cropRegionVariant,
   district,
   localUnit,
+  livestockUnit,
   localized,
   playbook,
   riskCalendarEntry,
+  rotationRule,
   scheme,
   soilType,
   stateId,
@@ -20,14 +24,18 @@ import {
   NOTICE_VERSION,
   agroRegions,
   careTemplates,
+  combos,
+  compatibility,
   crops,
   districts,
   districtSoil,
+  livestock,
   mandiPlaceholders,
   pilotRegions,
   playbooks,
   privacyNotice,
   riskCalendar,
+  rotations,
   schemes,
   stateDefaultRegion,
   thresholds,
@@ -265,7 +273,10 @@ describe('C2 content data (aligned with S1 @anvaddya/shared)', () => {
     const withCrops = new Set(variants.map((v) => v.agroRegionId));
     for (const p of pilotRegions.filter((r) => r.wave === 1)) {
       const region = (p.districtId && districtIds.get(p.districtId)) || byState[p.stateId];
-      expect([p.name, region && regionIds.has(region) && withCrops.has(region)]).toEqual([p.name, true]);
+      expect([p.name, region && regionIds.has(region) && withCrops.has(region)]).toEqual([
+        p.name,
+        true,
+      ]);
     }
     for (const id of Object.values(byState)) expect(regionIds.has(id)).toBe(true);
     for (const d of districts.filter((x) => x.stateId === 'MP' || x.stateId === 'RJ')) {
@@ -274,7 +285,8 @@ describe('C2 content data (aligned with S1 @anvaddya/shared)', () => {
     for (const r of ['malwa-mp', 'south-east-plain-rj', 'north-west-irrigated-rj']) {
       const vs = variants.filter((v) => v.agroRegionId === r);
       expect(vs.length).toBeGreaterThanOrEqual(5);
-      for (const v of vs) expect(v._placeholderNote).toMatch(/PLACEHOLDER — founder to verify for .*copied from/);
+      for (const v of vs)
+        expect(v._placeholderNote).toMatch(/PLACEHOLDER — founder to verify for .*copied from/);
     }
   });
   it('C12b: wave 2 fruit crops and western Maharashtra content exist, all PLACEHOLDER, and stay off until verified', () => {
@@ -282,7 +294,9 @@ describe('C2 content data (aligned with S1 @anvaddya/shared)', () => {
     const templates = new Set(careTemplates.map((t) => t.id));
     for (const id of ['onion', 'grapes', 'banana', 'pomegranate']) {
       expect(cropIds.has(id)).toBe(true);
-      const vs = variants.filter((v) => v.cropId === id && ['western-mh', 'khandesh-mh'].includes(v.agroRegionId));
+      const vs = variants.filter(
+        (v) => v.cropId === id && ['western-mh', 'khandesh-mh'].includes(v.agroRegionId),
+      );
       expect([id, vs.length > 0]).toEqual([id, true]);
       for (const v of vs) {
         expect(v._placeholderNote).toMatch(/PLACEHOLDER/);
@@ -291,8 +305,12 @@ describe('C2 content data (aligned with S1 @anvaddya/shared)', () => {
       }
     }
     for (const id of ['grapes', 'banana', 'pomegranate']) {
-      expect((crops.find((c) => c.id === id) as { _placeholderNote?: string })._placeholderNote).toMatch(/PLACEHOLDER/);
-      expect(careTemplates.find((t) => t.id === `care-${id}-v1`)!._placeholderNote).toMatch(/PLACEHOLDER/);
+      expect(
+        (crops.find((c) => c.id === id) as { _placeholderNote?: string })._placeholderNote,
+      ).toMatch(/PLACEHOLDER/);
+      expect(careTemplates.find((t) => t.id === `care-${id}-v1`)!._placeholderNote).toMatch(
+        /PLACEHOLDER/,
+      );
     }
     // Wave 2 goes live when verified: no district or state default points at the new regions yet.
     const byState = (stateDefaultRegion as { byState: Record<string, string> }).byState;
@@ -300,5 +318,38 @@ describe('C2 content data (aligned with S1 @anvaddya/shared)', () => {
       expect(districts.some((d) => d.agroRegionId === r)).toBe(false);
       expect(Object.values(byState)).not.toContain(r);
     }
+  });
+
+  it('C12c: combo content validates, every record is PLACEHOLDER, and every crop it names exists', () => {
+    const marked = <T extends z.ZodType>(schema: T) =>
+      z.intersection(schema, z.object({ _placeholderNote: z.string().includes('PLACEHOLDER') }));
+    const cropIds = new Set(crops.map((c) => c.id));
+    const families = new Set(crops.map((c) => c.family));
+    for (const p of compatibility) {
+      marked(compatibilityPair).parse(p);
+      expect(cropIds.has(p.a) && cropIds.has(p.b)).toBe(true);
+    }
+    for (const c of combos) {
+      marked(comboPattern).parse(c);
+      for (const x of c.crops) expect(cropIds.has(x.cropId)).toBe(true);
+    }
+    for (const l of livestock) {
+      marked(livestockUnit).parse(l);
+      for (const id of l.feedFromResidue) expect(cropIds.has(id)).toBe(true);
+    }
+    for (const r of rotations) {
+      marked(rotationRule).parse(r);
+      for (const x of [r.after, ...r.next])
+        expect(
+          'cropId' in x ? cropIds.has(x.cropId!) : families.has((x as { family: string }).family),
+        ).toBe(true);
+    }
+    expect(new Set(livestock.map((l) => l.kind)).size).toBe(5); // dairy, poultry, fish pond, goat, bees
+    expect(compatibility.some((p) => p.relation === 'avoid')).toBe(true);
+    // Quick crops: flagged exactly when every variant takes ≤ 90 days.
+    const longest = (id: string) =>
+      Math.max(...variants.filter((v) => v.cropId === id).map((v) => v.durationDays));
+    for (const c of crops)
+      expect((c as { shortCycle?: boolean }).shortCycle === true).toBe(longest(c.id) <= 90);
   });
 });

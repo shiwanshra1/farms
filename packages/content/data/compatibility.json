@@ -1,0 +1,132 @@
+[
+  {
+    "a": "maize",
+    "b": "moong",
+    "relation": "companion",
+    "reason": {
+      "hi": "जड़ों की गहराई और ऊँचाई अलग; दलहन नाइट्रोजन देती है।",
+      "en": "Different root depths and heights; the pulse adds nitrogen."
+    },
+    "_placeholderNote": "PLACEHOLDER — founder to verify"
+  },
+  {
+    "a": "arhar",
+    "b": "soybean",
+    "relation": "companion",
+    "reason": {
+      "hi": "अरहर की धीमी शुरुआती बढ़त से कतारों के बीच जगह रहती है।",
+      "en": "Slow early growth of arhar leaves space between rows."
+    },
+    "_placeholderNote": "PLACEHOLDER — founder to verify"
+  },
+  {
+    "a": "arhar",
+    "b": "moong",
+    "relation": "companion",
+    "reason": {
+      "hi": "जल्दी पकने वाली दाल अरहर के फैलने से पहले कट जाती है।",
+      "en": "The quick pulse is harvested before arhar spreads."
+    },
+    "_placeholderNote": "PLACEHOLDER — founder to verify"
+  },
+  {
+    "a": "arhar",
+    "b": "bajra",
+    "relation": "companion",
+    "reason": {
+      "hi": "बाजरा जल्दी पकता है; बाद में अरहर खेत में रहती है।",
+      "en": "Bajra ripens early; arhar keeps the field afterwards."
+    },
+    "_placeholderNote": "PLACEHOLDER — founder to verify"
+  },
+  {
+    "a": "groundnut",
+    "b": "arhar",
+    "relation": "companion",
+    "reason": {
+      "hi": "नीची मूँगफली और ऊँची अरहर दो स्तर पर रोशनी लेती हैं।",
+      "en": "Low groundnut under tall arhar uses light at two levels."
+    },
+    "_placeholderNote": "PLACEHOLDER — founder to verify"
+  },
+  {
+    "a": "cotton",
+    "b": "moong",
+    "relation": "companion",
+    "reason": {
+      "hi": "मौसम की शुरुआत में मूँग कपास की चौड़ी कतारें भरती है।",
+      "en": "Moong fills wide cotton rows early in the season."
+    },
+    "_placeholderNote": "PLACEHOLDER — founder to verify"
+  },
+  {
+    "a": "sugarcane",
+    "b": "potato",
+    "relation": "companion",
+    "reason": {
+      "hi": "सर्दी में आलू गन्ने की नई कतारों के बीच उगता है।",
+      "en": "Potato grows between young cane rows in winter."
+    },
+    "_placeholderNote": "PLACEHOLDER — founder to verify"
+  },
+  {
+    "a": "chana",
+    "b": "mustard",
+    "relation": "companion",
+    "reason": {
+      "hi": "चने में सरसों की कतारें; कीट और भाव अलग।",
+      "en": "Mustard rows in chana; pests and prices differ."
+    },
+    "_placeholderNote": "PLACEHOLDER — founder to verify"
+  },
+  {
+    "a": "wheat",
+    "b": "mustard",
+    "relation": "neutral",
+    "reason": {
+      "hi": "कुछ क्षेत्रों में साथ; सरसों किनारे पर।",
+      "en": "Grown together in some areas; mustard as a border."
+    },
+    "_placeholderNote": "PLACEHOLDER — founder to verify"
+  },
+  {
+    "a": "orange",
+    "b": "moong",
+    "relation": "companion",
+    "reason": {
+      "hi": "नए बाग़ में छोटी दाल के लिए जगह रहती है।",
+      "en": "Young orchards leave space for a short pulse."
+    },
+    "_placeholderNote": "PLACEHOLDER — founder to verify"
+  },
+  {
+    "a": "pomegranate",
+    "b": "moong",
+    "relation": "companion",
+    "reason": {
+      "hi": "नए बाग़ में छोटी दाल के लिए जगह रहती है।",
+      "en": "Young orchards leave space for a short pulse."
+    },
+    "_placeholderNote": "PLACEHOLDER — founder to verify"
+  },
+  {
+    "a": "potato",
+    "b": "tomato",
+    "relation": "avoid",
+    "reason": {
+      "hi": "एक ही परिवार: झुलसा रोग और कीट साझा।",
+      "en": "Same family: they share late blight and pests."
+    },
+    "_placeholderNote": "PLACEHOLDER — founder to verify"
+  },
+  {
+    "a": "maize",
+    "b": "sugarcane",
+    "relation": "avoid",
+    "reason": {
+      "hi": "दोनों ऊँचे और ज़्यादा खाद लेने वाले: रोशनी और नाइट्रोजन की होड़।",
+      "en": "Both tall and hungry: they compete for light and nitrogen."
+    },
+    "_placeholderNote": "PLACEHOLDER — founder to verify"
+  }
+]
