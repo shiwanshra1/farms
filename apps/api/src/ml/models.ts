@@ -10,6 +10,10 @@ import type { Env } from '../env';
  * (no key, bad JSON, invalid or too big a model) gives no model and the baseline answers.
  */
 export const ML_ACTIVE_KEY = 'ml:active';
+/** Every uploaded model file's metadata (content:publish), for the console ML page (K1). */
+export const ML_REGISTRY_KEY = 'ml:registry';
+/** The founder's seasonal outlook entry (K1 / C13). */
+export const ML_OUTLOOK_KEY = 'ml:outlook';
 export const mlModelKey = (version: string) => `ml:model:${version}`;
 /** Models the engine can run today (others in `ml:active` are ignored). */
 export const SERVED_MODELS = ['suitability', 'yield'] as const;

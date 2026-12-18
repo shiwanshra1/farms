@@ -1,7 +1,7 @@
 export interface Phase1NavItem {
   id: string;
   href: string;
-  titleKey: 'dashboard' | 'approvals' | 'farmers' | 'requests' | 'content' | 'health';
+  titleKey: 'dashboard' | 'approvals' | 'farmers' | 'requests' | 'content' | 'health' | 'ml';
   screenId: string;
 }
 
@@ -40,6 +40,7 @@ export const PHASE1_NAV_ITEMS: readonly Phase1NavItem[] = [
   { id: 'requests', href: '/requests', titleKey: 'requests', screenId: 'C11' },
   { id: 'content', href: '/content', titleKey: 'content', screenId: 'C10' },
   { id: 'health', href: '/health', titleKey: 'health', screenId: 'C11' },
+  { id: 'ml', href: '/ml', titleKey: 'ml', screenId: 'K1' },
 ];
 
 /**

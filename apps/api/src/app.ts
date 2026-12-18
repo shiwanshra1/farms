@@ -4,6 +4,7 @@ import type { AppEnv, Env } from './env';
 import { ApiError, errorBody } from './lib/errors';
 import { reportError } from './lib/sentry';
 import { admin } from './routes/admin';
+import { adminMl } from './routes/adminMl';
 import { auth } from './routes/auth';
 import { content } from './routes/content';
 import { plans } from './routes/plans';
@@ -24,7 +25,10 @@ export function createApp(): Hono<AppEnv> {
       origin: (origin, c) => {
         // cors() types `c` loosely, so name the bindings type here.
         const list: string = (c.env as Env).ALLOWED_ORIGINS ?? '';
-        const allowed = list.split(',').map((o) => o.trim()).filter(Boolean);
+        const allowed = list
+          .split(',')
+          .map((o) => o.trim())
+          .filter(Boolean);
         return allowed.includes(origin) ? origin : null;
       },
       allowHeaders: ['authorization', 'content-type'],
@@ -37,6 +41,7 @@ export function createApp(): Hono<AppEnv> {
   app.route('/v1/auth/wa', waAuth);
   app.route('/v1/auth', auth);
   app.route('/v1/whatsapp', whatsapp);
+  app.route('/v1/admin/ml', adminMl);
   app.route('/v1/admin', admin);
   app.route('/v1/content', content);
   app.route('/v1/plans', plans);
@@ -52,7 +57,11 @@ export function createApp(): Hono<AppEnv> {
     if (err instanceof ApiError) return c.json(errorBody(err.code, err.message), err.status);
     // Never log request bodies or tokens: they can hold personal data (AGENTS.md).
     console.error('Unhandled error', err instanceof Error ? err.name : typeof err);
-    const report = reportError(c.env, err, `${c.req.method} ${new URL(c.req.url).pathname.replace(/[^/]{16,}/g, ":id")}`);
+    const report = reportError(
+      c.env,
+      err,
+      `${c.req.method} ${new URL(c.req.url).pathname.replace(/[^/]{16,}/g, ':id')}`,
+    );
     try {
       c.executionCtx.waitUntil(report);
     } catch {
