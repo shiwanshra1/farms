@@ -35,7 +35,21 @@ const hi: Pack = {
   complete_profile: { title: 'अपना गाँव जोड़ें', body: 'अपने इलाके के भाव और मौसम पाने के लिए गाँव जोड़ें।', action: 'गाँव जोड़ें' },
   add_crop: { title: 'अपनी फ़सल जोड़ें', body: 'याद दिलाने और भाव के लिए बताएँ कि आप क्या उगा रहे हैं।', action: 'फ़सल जोड़ें' },
 };
-export const SUGGEST_TEXT: Partial<Record<LanguageCode, Pack>> = { en, hi };
+// A37a: Marathi draft, PLACEHOLDER — native speaker to verify (mirrors the app's mr.ts suggest block).
+const mr: Pack = {
+  price_rising: { title: '{{crop}} चे भाव वाढू शकतात', body: 'इथे {{crop}} चे भाव साधारणपणे {{month}} पर्यंत वाढतात (+{{pct}}%).', action: 'भाव पाहा' },
+  hold: { title: 'शक्य असल्यास {{crop}} थांबवून ठेवा', body: 'शक्य असल्यास {{crop}} {{month}} पर्यंत ठेवा: सुमारे ₹{{gain}}/क्विंटल जास्त मिळू शकतात.', action: 'भाव पाहा' },
+  sell_now: { title: '{{crop}} विकण्याचा चांगला दिवस', body: 'आज {{crop}} चा भाव जास्त आहे, ₹{{price}}/क्विंटल. भाव लवकरच घसरू शकतात.', action: 'भाव पाहा' },
+  task_due: { title: '{{crop}} मध्ये {{when}} {{task}}', body: 'तुमच्या {{crop}} मध्ये {{when}} {{task}} करायचे आहे. झाल्यावर पूर्ण दाबा.', action: 'पीक उघडा' },
+  weather_prep: { title: 'तयार राहा: {{threat}}', body: '{{from}} ते {{to}} पर्यंत {{threat}} ची शक्यता. आत्ता काय करावे ते पाहा.', action: 'हवामान पाहा' },
+  irrigate: { title: 'या आठवड्यात {{crop}} ला पाणी द्या', body: 'तुमच्या भागात माती कोरडी आहे. या आठवड्यात {{crop}} ला पाणी द्या.', action: 'पीक उघडा' },
+  next_crop: { title: 'पुढच्या पिकाची योजना करा', body: '{{crop}} {{days}} दिवसांत पूर्ण होईल. तुमच्या शेतात पुढे कोणते पीक चांगले राहील ते विचारा.', action: 'पुढचे पीक निवडा' },
+  scheme: { title: 'योजना लवकरच बंद होईल', body: '{{scheme}} {{date}} ला बंद होईल. आम्ही अर्जात मदत करू शकतो.', action: 'योजना पाहा' },
+  insurance_deadline: { title: 'तुमच्या पिकाचा विमा काढा', body: '{{scheme}} मध्ये नाव नोंदवण्याची शेवटची तारीख {{date}} आहे.', action: 'विमा पाहा' },
+  complete_profile: { title: 'तुमचे गाव जोडा', body: 'तुमच्या भागातील भाव आणि हवामान मिळवण्यासाठी गाव जोडा.', action: 'गाव जोडा' },
+  add_crop: { title: 'तुमचे पीक जोडा', body: 'आठवण आणि भावासाठी तुम्ही काय पिकवत आहात ते सांगा.', action: 'पीक जोडा' },
+};
+export const SUGGEST_TEXT: Partial<Record<LanguageCode, Pack>> = { en, hi, mr };
 
 /** `suggest.<kind>.<part>` in the farmer's language (falls back to Hindi), with params filled in. */
 export function suggestText(lang: LanguageCode | undefined, key: string, params: Record<string, string | number> = {}): string {

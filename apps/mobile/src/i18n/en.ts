@@ -924,7 +924,7 @@ export const en = {
     brand: { name: 'Anvaddya brand', description: 'Processing and selling under the Anvaddya name.' },
     add_policy: { name: 'Add my policy', description: 'Keep your crop insurance policy in the app.' },
     nominate: { name: 'Nominate someone', description: 'Choose a person who can manage your data if you cannot.' },
-    more_languages: { name: 'More languages', description: 'Punjabi, Marathi, Gujarati, Bengali, Assamese and local dialects.' },
+    more_languages: { name: 'More languages', description: 'Punjabi, Gujarati, Bengali, Assamese and local dialects.' },
     certification: { name: 'Organic and carbon certification', description: 'Help to get your farm certified.' },
     agent_mode: { name: 'Field agent mode', description: 'For our field agents to sign up and help farmers.' },
     partner_app: { name: 'Partner app', description: 'For workers, machine owners and drone operators.' },
