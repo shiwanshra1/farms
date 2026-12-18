@@ -15,6 +15,7 @@ import {
   suitabilityBaseline,
   yieldBaseline,
   type CellFeatures,
+  type FeatureRow,
   type ModelFile,
   type Prediction,
   type ProfitInput,
@@ -166,7 +167,15 @@ export interface EngineOutput {
   outputs: ModelOutputs;
   /** Profit per acre, low / likely / high (₹), by variant id: for mix totals on the phone. */
   profitPerAcre: Record<string, { p10: number; p50: number; p90: number }>;
+  /** M8: predicted yield (qtl/acre) and price (₹/qtl) ranges by variant id, to compare with harvests. */
+  predicted: Record<string, PredictedRange>;
+  /** M8: the model inputs by variant id, for the drift histograms (non-personal numbers). */
+  featureRows: Record<string, FeatureRow>;
 }
+
+/** Low / likely / high, as stored with a plan. */
+export type Range3 = { p10: number; p50: number; p90: number };
+export type PredictedRange = { yield: Range3; price: Range3 };
 
 const FARMER_REASON_SET: ReadonlySet<string> = new Set(FARMER_REASONS);
 const MAX_REASONS = 6;
@@ -229,6 +238,8 @@ export function recommend(input: EngineInput): EngineOutput {
   const usage: ModelUsage = {};
   const outputs: ModelOutputs = {};
   const profitPerAcre: EngineOutput['profitPerAcre'] = {};
+  const predicted: EngineOutput['predicted'] = {};
+  const featureRows: EngineOutput['featureRows'] = {};
   /** A trained model's answer for one variant: the recorded output if given, else the model file. */
   const answer = (
     model: 'suitability' | 'yield',
@@ -293,6 +304,7 @@ export function recommend(input: EngineInput): EngineOutput {
       outlook: input.outlook,
     });
     const missing = missingCount(features);
+    featureRows[variant.id] = features;
 
     // Hard rules always use the baseline's reasons; a trained model, when active, gives the value.
     const suitBase = suitabilityBaseline({ crop, variant, plot, targetSowDate, cell: input.cell });
@@ -350,6 +362,11 @@ export function recommend(input: EngineInput): EngineOutput {
     const costPerAcre = input.costPerAcreRs?.[variant.id] ?? variant.costPerAcreRs;
     const yr = yld.range ?? { p10: yld.value, p50: yld.value, p90: yld.value };
     const pr = price.range ?? { p10: price.value, p50: price.value, p90: price.value };
+    const r2 = (n: number) => Math.round(n * 100) / 100;
+    predicted[variant.id] = {
+      yield: { p10: r2(yr.p10), p50: r2(yr.p50), p90: r2(yr.p90) },
+      price: { p10: Math.round(pr.p10), p50: Math.round(pr.p50), p90: Math.round(pr.p90) },
+    };
     profitPerAcre[variant.id] = {
       p10: Math.round(yr.p10 * pr.p10 - costPerAcre),
       p50: Math.round(yr.p50 * pr.p50 - costPerAcre),
@@ -502,6 +519,8 @@ export function recommend(input: EngineInput): EngineOutput {
     quick: [],
     outputs,
     profitPerAcre,
+    predicted,
+    featureRows,
   };
 }
 

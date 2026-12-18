@@ -99,6 +99,16 @@ export type SeasonOutlook = z.infer<typeof seasonOutlook>;
 
 // ------------------------------------------------------------------ model files
 
+/** Histogram of one feature (M8): bins from `edges`, then a missing-value bin. */
+export const inputHist = z
+  .object({
+    edges: z.array(z.number()).min(1).max(50),
+    counts: z.array(z.number().nonnegative()),
+  })
+  .refine((h) => h.counts.length === h.edges.length + 2, 'counts must have edges + 2 bins')
+  .refine((h) => h.edges.every((e, i) => i === 0 || e > h.edges[i - 1]!), 'edges must increase');
+export type InputHist = z.infer<typeof inputHist>;
+
 const modelMeta = {
   model: modelId,
   modelVersion: z.string().min(1),
@@ -108,7 +118,12 @@ const modelMeta = {
   features: z.array(z.string().min(1)).min(1).max(200),
   metrics: z.record(z.string(), z.number()),
   /** Too big or needs server-only data: left out of the phone bundle. */
-  serverOnly: z.boolean().default(false),
+  serverOnly: z.boolean().default(false) /**
+   * M8: the training inputs per feature as a histogram (`edges` ascending; `counts` has one bin
+   * below the first edge, one per gap, one at or above the last edge, then one for missing), the
+   * reference for drift. Optional: a model without it is not checked for drift.
+   */,
+  inputHist: z.record(z.string(), inputHist).optional(),
 };
 
 /**
