@@ -1,4 +1,5 @@
-import type { Threat } from './content';
+import type { CropStage, Playbook, Threat } from './content';
+import { cropDay, stageForDay } from './care';
 import type { DaySummary } from './models/ops';
 
 /**
@@ -63,4 +64,72 @@ export function scanForecast(days: DaySummary[], t: Thresholds = DEFAULT_THRESHO
 /** Is month-day `md` (MM-DD) inside a window that may wrap the year end? */
 export function inWindow(md: string, w: { from: string; to: string }): boolean {
   return w.from <= w.to ? md >= w.from && md <= w.to : md >= w.from || md <= w.to;
+}
+
+/**
+ * How much a threat matters at a crop stage, 0..1 (TRD §10.2). PLACEHOLDER — founder to verify:
+ * 1 when a playbook for the threat covers the stage (or covers every stage), else 0.5; 0.5 when
+ * no crop is running (the farmer may still want to know).
+ */
+export function stageSensitivity(stageKey: string | undefined, threat: Threat, playbooks: Pick<Playbook, 'threat' | 'stageKeys'>[]): number {
+  if (!stageKey) return 0.5;
+  const pbs = playbooks.filter((p) => p.threat === threat);
+  return pbs.some((p) => !p.stageKeys?.length || p.stageKeys.includes(stageKey)) ? 1 : 0.5;
+}
+
+/** Event severity 1..3 = flag level (warning 2, danger 3) × the highest sensitivity. */
+export function eventSeverity(level: RiskFlag['severity'], sensitivity: number): 1 | 2 | 3 {
+  const s = Math.round((level === 'danger' ? 3 : 2) * sensitivity);
+  return Math.min(3, Math.max(1, s)) as 1 | 2 | 3;
+}
+
+export const RISK_LEVELS = ['low', 'medium', 'high'] as const;
+export type RiskLevel = (typeof RISK_LEVELS)[number];
+
+export interface CropRisk {
+  level: RiskLevel;
+  /** The threat behind the level (none when low). */
+  threat?: Threat;
+}
+
+/**
+ * Risk of one day's weather flags for a crop at a stage (PHASE_2_SPEC §4.2). PLACEHOLDER rule —
+ * founder to verify: danger → High; warning → High when the stage is sensitive to the threat (a
+ * playbook covers it, e.g. heavy rain at flowering), else Medium; no flag → Low.
+ */
+export function cropRisk(dayFlags: readonly RiskFlag[], stageKey: string | undefined, playbooks: Pick<Playbook, 'threat' | 'stageKeys'>[]): CropRisk {
+  let best: CropRisk = { level: 'low' };
+  for (const f of dayFlags) {
+    const sensitive = stageSensitivity(stageKey, f.threat, playbooks) >= 1;
+    const level: RiskLevel = f.severity === 'danger' || sensitive ? 'high' : 'medium';
+    if (RISK_LEVELS.indexOf(level) > RISK_LEVELS.indexOf(best.level)) best = { level, threat: f.threat };
+  }
+  return best;
+}
+
+export interface CropDayRisk extends CropRisk {
+  date: string;
+  /** The crop's stage on that day (undefined before sowing or after the last stage). */
+  stageKey?: string;
+}
+
+/** Per-day risk for a running crop over a forecast (on the device; no reads). */
+export function cropRiskDays(
+  days: DaySummary[],
+  crop: { sowDate: string; stages: Pick<CropStage, 'key' | 'fromDay' | 'toDay'>[] },
+  playbooks: Pick<Playbook, 'threat' | 'stageKeys'>[],
+  t: Thresholds = DEFAULT_THRESHOLDS,
+): CropDayRisk[] {
+  const flags = scanForecast(days, t);
+  return days.map((d) => {
+    const stageKey = stageForDay(crop.stages, cropDay(crop.sowDate, d.date))?.key;
+    return { date: d.date, stageKey, ...cropRisk(flags.filter((f) => f.date === d.date), stageKey, playbooks) };
+  });
+}
+
+/** The worst day (earliest among equals), or undefined when every day is low. */
+export function topRisk<T extends CropRisk & { date: string }>(days: readonly T[]): T | undefined {
+  let top: T | undefined;
+  for (const d of days) if (d.level !== 'low' && (!top || RISK_LEVELS.indexOf(d.level) > RISK_LEVELS.indexOf(top.level))) top = d;
+  return top;
 }

@@ -45,14 +45,23 @@ export async function loadHistory(farmerId: string, plotId: string): Promise<Sav
 export interface RunningCrop {
   planId: string;
   cropId: string;
+  /** A20: for the per-crop weather risk (same query, no extra read). */
+  variantId?: string;
+  sowDate?: string;
 }
 
 export async function activeCropsByPlot(farmerId: string): Promise<Record<string, RunningCrop[]>> {
   const snap = await getDocs(query(collection(firestore(), path.cropPlans(farmerId)), where('status', '==', 'active')));
   const out: Record<string, RunningCrop[]> = {};
   for (const d of snap.docs) {
-    const { plotId, cropId } = d.data() as { plotId?: unknown; cropId?: unknown };
-    if (typeof plotId === 'string' && typeof cropId === 'string') (out[plotId] ??= []).push({ planId: d.id, cropId });
+    const { plotId, cropId, variantId, sowDate } = d.data() as { plotId?: unknown; cropId?: unknown; variantId?: unknown; sowDate?: unknown };
+    if (typeof plotId === 'string' && typeof cropId === 'string')
+      (out[plotId] ??= []).push({
+        planId: d.id,
+        cropId,
+        ...(typeof variantId === 'string' ? { variantId } : {}),
+        ...(typeof sowDate === 'string' ? { sowDate } : {}),
+      });
   }
   return out;
 }

@@ -124,6 +124,27 @@ export async function upsertRiskDraft(env: Env, fs: Firestore, bundle: FullBundl
   return id;
 }
 
+/**
+ * A20: fetches one cell now (a plot whose cell was never scanned), writes `weatherCells/{cell}`
+ * and adds the cell to the scan list so the 5-minute job keeps it fresh. No risk drafts here: the
+ * scan makes them on its next pass. Returns the stored days.
+ */
+export async function fetchCellNow(env: Env, cell: string, opts: { fetchImpl?: typeof fetch; now?: Date } = {}): Promise<{ days: DaySummary[]; fetchedAt: Date }> {
+  const now = opts.now ?? new Date();
+  const today = istToday();
+  const [lat, lon] = cellToLatLng(cell);
+  const r = await fetchMetForecast(lat, lon, { userAgent: env.MET_USER_AGENT ?? 'AnvaddyaFarms/1.0', ifModifiedSince: null, ...(opts.fetchImpl ? { fetchImpl: opts.fetchImpl } : {}), now });
+  if (r.status === 'not_modified') throw new Error('unexpected not_modified');
+  const bundle = await loadBundle(env);
+  const days = r.days.filter((d) => d.date >= today);
+  const flags = scanForecast(days, bundle.thresholds);
+  await firestore(env).set(path.weatherCell(cell), { fetchedAt: now, expiresAt: r.expires, days, hours: r.hours, flags, updatedAt: now, createdAt: now, schemaVersion: SCHEMA_VERSION });
+  await env.KV.put(metaKey(cell), JSON.stringify({ expiresAt: r.expires.getTime(), lastModified: r.lastModified }));
+  const cells = JSON.parse((await env.KV.get(ACTIVE_CELLS_KEY)) ?? '[]') as ActiveCell[];
+  if (!cells.some((c) => c.cell === cell)) await env.KV.put(ACTIVE_CELLS_KEY, JSON.stringify([...cells, { cell, lat, lon }]));
+  return { days, fetchedAt: now };
+}
+
 export interface ScanResult {
   scanned: number;
   skipped: number;

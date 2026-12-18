@@ -17,6 +17,7 @@ import { cardSky } from '@/features/today/carousel';
 import { istToday } from '@/features/plan/plan';
 import { useHome } from '@/features/today/api';
 import { SuggestionCard } from '@/features/suggest/SuggestionCard';
+import { FieldWeather } from '@/features/weather/FieldWeather';
 
 const DAY_MS = 86_400_000;
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / DAY_MS);
@@ -25,6 +26,7 @@ const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00
  * F19 → U5 Crop detail (UX 1.1 §5.2): hero sky + plant, field outline, stage timeline, stats,
  * next 5 tasks with Done, and the money card (cost now; income and profit arrive with D5).
  * Cost: 1 plan read + 1 logs query (as before) + the plot from the phone's cache (usually 0).
+ * A20 weather and risk: 0 reads when the plot shares the home cell, else 1 (loadPlotWeather).
  */
 export default function CropDetailScreen() {
   const { t, lang } = useT();
@@ -33,7 +35,7 @@ export default function CropDetailScreen() {
   const { data, failed, reload, markDone, saving, problem } = useCrop(planId);
   const [plot, setPlot] = useState<SavedPlot | null>(null);
   // Earnings and suggestions come with the home doc (same listener as Today; no extra read).
-  const { home } = useHome(data?.farmerId ?? null);
+  const { home, loading: homeLoading } = useHome(data?.farmerId ?? null);
 
   useFocusEffect(
     useCallback(() => {
@@ -140,6 +142,17 @@ export default function CropDetailScreen() {
               <AppText weight="medium">{`${plot.name} · ${t('crop.acres', { area: Math.round(plot.areaAcres * 100) / 100 })}`}</AppText>
             </Pressable>
           </Card>
+        ) : null}
+
+        {plot ? (
+          <FieldWeather
+            mode="crop"
+            testID="crop-weather"
+            cell={plot.h3Cell}
+            home={home}
+            homeLoading={homeLoading}
+            crops={[{ planId: data.plan.id, name: data.cropName, sowDate: data.plan.sowDate, variantId: data.plan.variantId }]}
+          />
         ) : null}
 
         <AppText variant="title">{t('crop.timelineTitle')}</AppText>
