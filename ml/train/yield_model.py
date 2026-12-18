@@ -36,7 +36,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from export.trees_to_json import model_file, walk  # noqa: E402
+from export.trees_to_json import input_hist, model_file, walk  # noqa: E402
 from train.features import CUM, FEATURES, T_HA_TO_QTL_ACRE, day_of_year, row  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -204,6 +204,8 @@ def main() -> None:
         if d:
             mf['outputs'][k].append([{'v': d}])
     mf['metrics']['band_widen_qtl_acre'] = round(widen, 4)
+    # M8: the training inputs per feature, the reference for the weekly drift check.
+    mf['inputHist'] = input_hist({f: [None if pd.isna(v) else float(v) for v in tr[f].astype('float64')] for f in FEATURES})
     sample = te.sample(n=min(100, len(te)), random_state=SEED)
     xs = [[None if pd.isna(v) else float(v) for v in r] for r in sample[FEATURES].astype('float64').to_numpy()]
     expected = {k: (boosters[k].predict(np.array([[np.nan if v is None else v for v in x] for x in xs], dtype='float64')) + shift[k]).tolist() for k in QUANTILES}

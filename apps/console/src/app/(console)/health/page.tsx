@@ -62,7 +62,9 @@ export default function HealthPage() {
               {imp ? (
                 <span className="flex items-center gap-2">
                   {imp.finishedAt ?? imp.startedAt}
-                  <Badge variant={imp.ok ? 'default' : 'danger'}>{imp.ok ? t('health.ok') : t('health.failed')}</Badge>
+                  <Badge variant={imp.ok ? 'default' : 'danger'}>
+                    {imp.ok ? t('health.ok') : t('health.failed')}
+                  </Badge>
                 </span>
               ) : (
                 t('health.never')
@@ -73,32 +75,55 @@ export default function HealthPage() {
             )}
             {imp && (
               <>
-                <Row label={t('health.rows', { count: imp.rows })}>{t('health.matched', { pct: imp.matchedPct })}</Row>
+                <Row label={t('health.rows', { count: imp.rows })}>
+                  {t('health.matched', { pct: imp.matchedPct })}
+                </Row>
                 <Row label={t('health.districts', { count: imp.districts })}>{''}</Row>
                 {imp.unmatched.length > 0 && (
-                  <Row label={t('health.unmatched')}>{imp.unmatched.map((u) => `${u.pair} → ${u.rows}`).join(', ')}</Row>
+                  <Row label={t('health.unmatched')}>
+                    {imp.unmatched.map((u) => `${u.pair} → ${u.rows}`).join(', ')}
+                  </Row>
                 )}
-                {imp.failures.length > 0 && <Row label={t('health.failures')}>{imp.failures.join('; ')}</Row>}
+                {imp.failures.length > 0 && (
+                  <Row label={t('health.failures')}>{imp.failures.join('; ')}</Row>
+                )}
               </>
             )}
             <Row label={t('health.markets30d')}>{data.mandiMarkets30d}</Row>
             <Row label={t('health.latestPrice')}>{data.latestPriceDate ?? none}</Row>
             <Row label={t('health.places')}>{data.placesVersion ?? none}</Row>
             <Row label={t('health.gps')}>
-              <Badge variant={data.gpsDataLoaded ? 'default' : 'danger'}>{data.gpsDataLoaded ? t('health.loaded') : t('health.missing')}</Badge>
+              <Badge variant={data.gpsDataLoaded ? 'default' : 'danger'}>
+                {data.gpsDataLoaded ? t('health.loaded') : t('health.missing')}
+              </Badge>
             </Row>
             <Row label={t('health.forecastWrites')}>
               {data.forecastWritesToday} / {data.forecastWriteCap}
             </Row>
             {data.d1WriteBudget !== undefined && (
               <Row label={t('health.d1Writes')}>
-                <Badge variant={(data.d1WritesToday ?? 0) >= data.d1WriteBudget ? 'danger' : 'default'}>
-                  {(data.d1WritesToday ?? 0).toLocaleString('en-IN')} / {data.d1WriteBudget.toLocaleString('en-IN')}
+                <Badge
+                  variant={(data.d1WritesToday ?? 0) >= data.d1WriteBudget ? 'danger' : 'default'}
+                >
+                  {(data.d1WritesToday ?? 0).toLocaleString('en-IN')} /{' '}
+                  {data.d1WriteBudget.toLocaleString('en-IN')}
                 </Badge>
               </Row>
             )}
             {data.pilotDataDistricts !== undefined && (
-              <Row label={t('health.pilot')}>{t('health.pilotValue', { count: data.pilotDataDistricts, skipped: data.mandiSkipped ?? 0 })}</Row>
+              <Row label={t('health.pilot')}>
+                {t('health.pilotValue', {
+                  count: data.pilotDataDistricts,
+                  skipped: data.mandiSkipped ?? 0,
+                })}
+              </Row>
+            )}
+            {data.mlDriftFlagged && data.mlDriftFlagged.length > 0 && (
+              <Row label={t('health.mlDrift')}>
+                <Badge variant="danger">
+                  {t('health.mlDriftValue', { models: data.mlDriftFlagged.join(', ') })}
+                </Badge>
+              </Row>
             )}
             <Row label={t('health.content')}>{data.contentVersion ?? none}</Row>
           </div>

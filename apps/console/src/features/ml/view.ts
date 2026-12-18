@@ -57,9 +57,7 @@ export function modelCards(res: AdminMlRes): ModelCard[] {
 }
 
 /** Usage over the last 7 days per model and version (ml_runs). */
-export function usageTotals(
-  res: AdminMlRes,
-): {
+export function usageTotals(res: AdminMlRes): {
   model: string;
   modelVersion: string;
   predictions: number;
@@ -122,4 +120,25 @@ export function metricPairs(
     out.push({ key: 'states', model: `${m.states_won} / ${m.states}` });
   if (m.test_year !== undefined) out.push({ key: 'testYear', model: String(m.test_year) });
   return out;
+}
+
+/** M8: coverage target for P10–P90 ranges (80% by construction). */
+export const COVERAGE_TARGET = 0.8;
+
+/** Realised vs predicted rows for the page: coverage as %, and whether it is near the target. */
+export function outcomeRows(res: AdminMlRes) {
+  return (res.outcomes ?? []).map((o) => ({
+    ...o,
+    coveragePct: o.coverage === null ? null : Math.round(o.coverage * 100),
+    /** Within 10 points of 80%: the ranges are honest. */
+    onTarget: o.coverage === null ? null : Math.abs(o.coverage - COVERAGE_TARGET) <= 0.1,
+    feedbackTotal: o.feedback.yes + o.feedback.partly + o.feedback.no,
+  }));
+}
+
+/** Drift per active trained model, flagged first. */
+export function driftRows(res: AdminMlRes) {
+  return Object.entries(res.drift?.models ?? {})
+    .map(([model, d]) => ({ model, ...d }))
+    .sort((a, b) => Number(b.flagged) - Number(a.flagged) || a.model.localeCompare(b.model));
 }

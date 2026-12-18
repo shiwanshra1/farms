@@ -19,6 +19,7 @@ import { requireAdmin, requireAuth, requireStaff } from '../middleware/auth';
 import {
   MAX_MODEL_NODES,
   ML_ACTIVE_KEY,
+  ML_DRIFT_KEY,
   ML_OUTLOOK_KEY,
   ML_REGISTRY_KEY,
   SERVED_MODELS,
@@ -56,62 +57,83 @@ const addDays = (iso: string, n: number) =>
 
 export const adminMl = new Hono<AppEnv>()
   /**
-   * GET /v1/admin/ml (staff). Cost: 3 KV reads; 5 D1 queries (the counts scan their tables: about
+   * GET /v1/admin/ml (staff). Cost: 4 KV reads; 6 D1 queries (the counts scan their tables: about
    * 40k rows read in all, far inside D1's 5M a day), 0 Firestore reads.
    */
   .get('/', requireAuth, requireStaff, async (c) => {
     const env = c.env;
     const since = addDays(istDate(), -6);
-    const [registry, active, outlookRaw, cells, stats, outlook, auto, usage] = await Promise.all([
-      readRegistry(env),
-      readActive(env),
-      env.KV.get(ML_OUTLOOK_KEY, 'json'),
-      safe(() =>
-        env.DB.prepare('SELECT COUNT(*) AS n, MAX(built_at) AS b FROM cell_features').first<{
-          n: number;
-          b: string | null;
-        }>(),
-      ),
-      safe(() =>
-        env.DB.prepare('SELECT COUNT(*) AS n, MAX(year) AS y FROM district_crop_stats').first<{
-          n: number;
-          y: number | null;
-        }>(),
-      ),
-      safe(() =>
-        env.DB.prepare('SELECT COUNT(*) AS n, MAX(month) AS m FROM outlook_history').first<{
-          n: number;
-          m: string | null;
-        }>(),
-      ),
-      safe(() =>
-        env.DB.prepare(
-          'SELECT month, enso_phase, oni, iod FROM outlook_history ORDER BY month DESC LIMIT 1',
-        ).first<{
-          month: string;
-          enso_phase: string | null;
-          oni: number | null;
-          iod: number | null;
-        }>(),
-      ),
-      safe(
-        async () =>
-          (
-            await env.DB.prepare(
-              'SELECT date, model, model_version, predictions, baseline_used, missing_inputs FROM ml_runs WHERE date >= ? ORDER BY date DESC, model LIMIT 200',
-            )
-              .bind(since)
-              .all<{
-                date: string;
+    const [driftRaw, outcomes, registry, active, outlookRaw, cells, stats, outlook, auto, usage] =
+      await Promise.all([
+        env.KV.get(ML_DRIFT_KEY, 'json'),
+        safe(
+          async () =>
+            (
+              await env.DB.prepare(
+                `SELECT model, model_version, SUM(harvests) AS h, SUM(inside) AS i, SUM(abs_err) AS e,
+              SUM(feedback_yes) AS y, SUM(feedback_partly) AS p, SUM(feedback_no) AS n
+             FROM ml_outcomes GROUP BY model, model_version ORDER BY model, model_version LIMIT 100`,
+              ).all<{
                 model: string;
                 model_version: string;
-                predictions: number;
-                baseline_used: number;
-                missing_inputs: number;
+                h: number;
+                i: number;
+                e: number;
+                y: number;
+                p: number;
+                n: number;
               }>()
-          ).results,
-      ),
-    ]);
+            ).results,
+        ),
+        readRegistry(env),
+        readActive(env),
+        env.KV.get(ML_OUTLOOK_KEY, 'json'),
+        safe(() =>
+          env.DB.prepare('SELECT COUNT(*) AS n, MAX(built_at) AS b FROM cell_features').first<{
+            n: number;
+            b: string | null;
+          }>(),
+        ),
+        safe(() =>
+          env.DB.prepare('SELECT COUNT(*) AS n, MAX(year) AS y FROM district_crop_stats').first<{
+            n: number;
+            y: number | null;
+          }>(),
+        ),
+        safe(() =>
+          env.DB.prepare('SELECT COUNT(*) AS n, MAX(month) AS m FROM outlook_history').first<{
+            n: number;
+            m: string | null;
+          }>(),
+        ),
+        safe(() =>
+          env.DB.prepare(
+            'SELECT month, enso_phase, oni, iod FROM outlook_history ORDER BY month DESC LIMIT 1',
+          ).first<{
+            month: string;
+            enso_phase: string | null;
+            oni: number | null;
+            iod: number | null;
+          }>(),
+        ),
+        safe(
+          async () =>
+            (
+              await env.DB.prepare(
+                'SELECT date, model, model_version, predictions, baseline_used, missing_inputs FROM ml_runs WHERE date >= ? ORDER BY date DESC, model LIMIT 200',
+              )
+                .bind(since)
+                .all<{
+                  date: string;
+                  model: string;
+                  model_version: string;
+                  predictions: number;
+                  baseline_used: number;
+                  missing_inputs: number;
+                }>()
+            ).results,
+        ),
+      ]);
     const outlookEntry = mlOutlookReq.shape.outlook.safeParse(outlookRaw);
     const res: AdminMlRes = {
       registry,
@@ -134,6 +156,18 @@ export const adminMl = new Hono<AppEnv>()
         missingInputs: Number(u.missing_inputs),
       })),
       outlook: outlookEntry.success ? outlookEntry.data : null,
+      drift: adminMlRes.shape.drift.safeParse(driftRaw).data ?? null,
+      outcomes: (outcomes ?? []).map((o) => {
+        const h = Number(o.h);
+        return {
+          model: o.model,
+          modelVersion: o.model_version,
+          harvests: h,
+          coverage: h ? Math.round((Number(o.i) / h) * 1000) / 1000 : null,
+          meanAbsError: h ? Math.round((Number(o.e) / h) * 100) / 100 : null,
+          feedback: { yes: Number(o.y), partly: Number(o.p), no: Number(o.n) },
+        };
+      }),
       outlookAuto: auto
         ? { month: auto.month, enso: auto.enso_phase, oni: auto.oni, iod: auto.iod }
         : null,

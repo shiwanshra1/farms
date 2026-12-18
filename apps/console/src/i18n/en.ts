@@ -341,6 +341,8 @@ export const consoleEn = {
     },
   },
   health: {
+    mlDrift: 'Model inputs',
+    mlDriftValue: 'Changed for: {{models}}. See ML and data.',
     title: 'Data health',
     body: 'Is the public data the app shows up to date? No farmer data on this page.',
     lastImport: 'Last mandi import',
@@ -383,6 +385,19 @@ export const consoleEn = {
     noApi: 'The API address is not set for this console.',
   },
   mlPage: {
+    monitorTitle: 'Is the model still right?',
+    monitorBody:
+      "Checked weekly (last {{date}}): are this week's inputs like the training data, and how did harvests compare with what was predicted.",
+    monitorNever: 'Checked weekly once a trained model is live. Not run yet.',
+    noDrift: 'No trained model with a training reference is live, so there is nothing to compare.',
+    driftOk: 'Inputs like training',
+    driftFlagged: 'Inputs changed: retrain or check',
+    driftRows: '{{rows}} predictions this week',
+    outcomesTitle: 'Harvests against predictions',
+    noOutcomes: 'No final harvests with a prediction logged yet.',
+    coverage: '{{pct}}% inside the range (target 80%)',
+    outcomeValue: '{{harvests}} harvests · typical miss {{err}}',
+    feedbackValue: 'advice right: {{yes}} yes, {{partly}} partly, {{no}} no',
     title: 'ML and data',
     body: 'Which model answers each question in a plan, and how trained versions did against the rule-based baseline on past years. Make a version live only when it beats the baseline. Every change is logged. No farmer data on this page.',
     bodyReadOnly:

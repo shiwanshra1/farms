@@ -221,6 +221,8 @@ export const adminHealthRes = z.object({
   pilotDataDistricts: z.number().int().nonnegative().optional(),
   /** Rows of the last import left out because their district is not a pilot data district. */
   mandiSkipped: z.number().int().nonnegative().optional(),
+  /** M8: active models whose inputs drifted from training at the last weekly check. */
+  mlDriftFlagged: z.array(z.string()).optional(),
 });
 export type AdminHealthRes = z.infer<typeof adminHealthRes>;
 
@@ -293,6 +295,41 @@ export const adminMlRes = z.object({
       iod: z.number().nullable(),
     })
     .nullable(),
+  /** M8: the weekly drift check of each active trained model (null before the first run). */
+  drift: z
+    .object({
+      computedAt: z.string(),
+      models: z.record(
+        z.string(),
+        z.object({
+          modelVersion: z.string(),
+          rows: z.number().int().nonnegative(),
+          flagged: z.boolean(),
+          top: z.array(z.object({ feature: z.string(), psi: z.number() })),
+        }),
+      ),
+    })
+    .nullable()
+    .optional(),
+  /** M8: realised vs predicted and farmer feedback per model version, all months so far. */
+  outcomes: z
+    .array(
+      z.object({
+        model: z.string(),
+        modelVersion: z.string(),
+        harvests: z.number().int().nonnegative(),
+        /** Share of actual values inside the predicted P10–P90 range; null without harvests. */
+        coverage: z.number().min(0).max(1).nullable(),
+        /** Mean |actual − P50|: qtl/acre for yield, ₹/qtl for price. */
+        meanAbsError: z.number().nullable(),
+        feedback: z.object({
+          yes: z.number().int(),
+          partly: z.number().int(),
+          no: z.number().int(),
+        }),
+      }),
+    )
+    .optional(),
 });
 export type AdminMlRes = z.infer<typeof adminMlRes>;
 

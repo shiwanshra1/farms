@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { fetchMl, saveOutlook, setActiveModel } from '@/features/ml/api';
-import { metricPairs, modelCards, usageTotals } from '@/features/ml/view';
+import { driftRows, metricPairs, modelCards, outcomeRows, usageTotals } from '@/features/ml/view';
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -359,6 +359,59 @@ export default function MlPage() {
                   baseline: u.baselineUsed,
                   missing: u.missingPerPrediction,
                 })}
+              </Row>
+            ))
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{t('mlPage.monitorTitle')}</CardTitle>
+          <CardDescription>
+            {data.drift
+              ? t('mlPage.monitorBody', { date: data.drift.computedAt })
+              : t('mlPage.monitorNever')}
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {driftRows(data).length === 0 ? (
+            <p className="text-sm text-ink-muted">{t('mlPage.noDrift')}</p>
+          ) : (
+            driftRows(data).map((d) => (
+              <Row
+                key={d.model}
+                label={`${t(`mlPage.models.${d.model}` as never)} · ${d.modelVersion}`}
+              >
+                <span
+                  className="flex flex-wrap items-center justify-end gap-2"
+                  data-testid={`drift-${d.model}`}
+                >
+                  <Badge variant={d.flagged ? 'danger' : 'default'}>
+                    {t(d.flagged ? 'mlPage.driftFlagged' : 'mlPage.driftOk')}
+                  </Badge>
+                  {t('mlPage.driftRows', { rows: d.rows })}
+                  {d.top.length > 0 &&
+                    ` · ${d.top.map((f) => `${f.feature} ${f.psi.toFixed(2)}`).join(', ')}`}
+                </span>
+              </Row>
+            ))
+          )}
+          <h4 className="mb-1 mt-4 text-sm font-semibold text-ink">{t('mlPage.outcomesTitle')}</h4>
+          {outcomeRows(data).length === 0 ? (
+            <p className="text-sm text-ink-muted">{t('mlPage.noOutcomes')}</p>
+          ) : (
+            outcomeRows(data).map((o) => (
+              <Row key={`${o.model}|${o.modelVersion}`} label={`${o.model} · ${o.modelVersion}`}>
+                <span className="flex flex-wrap items-center justify-end gap-2">
+                  {o.coveragePct !== null && (
+                    <Badge variant={o.onTarget ? 'default' : 'danger'}>
+                      {t('mlPage.coverage', { pct: o.coveragePct })}
+                    </Badge>
+                  )}
+                  {t('mlPage.outcomeValue', { harvests: o.harvests, err: o.meanAbsError ?? '—' })}
+                  {o.feedbackTotal > 0 && ` · ${t('mlPage.feedbackValue', o.feedback)}`}
+                </span>
               </Row>
             ))
           )}

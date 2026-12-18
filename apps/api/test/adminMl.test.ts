@@ -6,6 +6,7 @@ import { createApp } from '../src/app';
 import type { Env } from '../src/env';
 import {
   ML_ACTIVE_KEY,
+  ML_DRIFT_KEY,
   ML_OUTLOOK_KEY,
   ML_REGISTRY_KEY,
   activeModels,
@@ -133,6 +134,17 @@ describe('K1 GET /v1/admin/ml', () => {
       kv: {
         [ML_REGISTRY_KEY]: registry,
         [ML_ACTIVE_KEY]: { yield: 'yield-lgbm@1' },
+        [ML_DRIFT_KEY]: {
+          computedAt: '2026-12-24',
+          models: {
+            yield: {
+              modelVersion: 'yield-lgbm@1',
+              rows: 120,
+              flagged: true,
+              top: [{ feature: 'season_rain_mm', psi: 0.4 }],
+            },
+          },
+        },
         [ML_OUTLOOK_KEY]: {
           enso: 'la_nina',
           iod: 'neutral',
@@ -145,6 +157,9 @@ describe('K1 GET /v1/admin/ml', () => {
         district_crop_stats: [{ n: 14332, y: 2014 }],
         outlook_history: [
           { n: 922, m: '2026-10', month: '2026-10', enso_phase: 'la_nina', oni: -0.6, iod: 0.1 },
+        ],
+        ml_outcomes: [
+          { model: 'yield', model_version: 'yield-lgbm@1', h: 10, i: 8, e: 25, y: 3, p: 1, n: 0 },
         ],
         ml_runs: [
           {
@@ -169,6 +184,21 @@ describe('K1 GET /v1/admin/ml', () => {
     expect(body.data.districtCropStats).toEqual({ rows: 14332, lastYear: 2014 });
     expect(body.usage[0]).toMatchObject({ model: 'yield', predictions: 12 });
     expect(body.outlook?.imdMonsoon).toBe('above_normal');
+    // M8: coverage of predicted ranges, error and feedback per version; the drift flag.
+    expect(body.outcomes).toEqual([
+      {
+        model: 'yield',
+        modelVersion: 'yield-lgbm@1',
+        harvests: 10,
+        coverage: 0.8,
+        meanAbsError: 2.5,
+        feedback: { yes: 3, partly: 1, no: 0 },
+      },
+    ]);
+    expect(body.drift?.models.yield).toMatchObject({
+      flagged: true,
+      top: [{ feature: 'season_rain_mm', psi: 0.4 }],
+    });
   });
 
   it('works before the tables are loaded (nulls), and farmers cannot see it', async () => {

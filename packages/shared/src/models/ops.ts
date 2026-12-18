@@ -217,6 +217,16 @@ export const recommendation = z.object({
   cellFeatures: z.record(z.string(), z.unknown()).optional(),
   /** M7: what the plan was made from, so the phone re-scores it offline with the same engine. */
   engineInputs: engineSnapshot.optional(),
+  /** M8: predicted yield (qtl/acre) and price (₹/qtl) ranges by variant id, for realised-vs-predicted. */
+  predicted: z
+    .record(
+      z.string(),
+      z.object({
+        yield: z.object({ p10: z.number(), p50: z.number(), p90: z.number() }),
+        price: z.object({ p10: z.number(), p50: z.number(), p90: z.number() }),
+      }),
+    )
+    .optional(),
   ...docMeta,
 });
 export type Recommendation = z.infer<typeof recommendation>;
