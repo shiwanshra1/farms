@@ -292,6 +292,8 @@ export const consoleEn = {
     land_buy: 'Land: buy',
     land_lease_in: 'Land: take on lease',
     land_lease_out: 'Land: give on lease',
+    organic_help: 'Organic farming help',
+    export_help: 'Export help',
   },
   requestStatus: {
     sent: 'New',

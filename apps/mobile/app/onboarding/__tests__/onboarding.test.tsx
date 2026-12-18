@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Text } from 'react-native';
+import { LANGUAGES } from '@anvaddya/shared';
 import { I18nProvider, LANGUAGE_KEY, useT } from '@/i18n/context';
 import LanguageScreen, { orderLanguages } from '../language';
 import ConsentScreen from '../consent';
@@ -39,7 +40,7 @@ describe('F01 language', () => {
   it('puts the phone language first, then Hindi and English', () => {
     expect(orderLanguages('pa-IN').slice(0, 3)).toEqual(['pa', 'hi', 'en']);
     expect(orderLanguages('en-US').slice(0, 2)).toEqual(['en', 'hi']);
-    expect(orderLanguages(undefined)).toHaveLength(7);
+    expect(orderLanguages(undefined)).toHaveLength(LANGUAGES.length);
   });
 
   it('saves the choice and restores it on the next start', async () => {

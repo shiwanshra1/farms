@@ -59,6 +59,8 @@ const en = {
     land_buy: 'Land: buy',
     land_lease_in: 'Land: take on lease',
     land_lease_out: 'Land: give on lease',
+    organic_help: 'Organic farming help',
+    export_help: 'Export help',
   } satisfies Record<ServiceRequestType, string>,
 };
 export type EmailText = typeof en;
@@ -119,6 +121,8 @@ const hi: EmailText = {
     land_buy: 'ज़मीन: खरीदनी है',
     land_lease_in: 'ज़मीन: पट्टे पर लेनी है',
     land_lease_out: 'ज़मीन: पट्टे पर देनी है',
+    organic_help: 'जैविक खेती में मदद',
+    export_help: 'निर्यात में मदद',
   },
 };
 const packs: Partial<Record<LanguageCode, EmailText>> = { en, hi };

@@ -495,6 +495,8 @@ export const hi: Messages = {
       land_buy: 'ज़मीन खरीदें',
       land_lease_in: 'ज़मीन पट्टे पर लें',
       land_lease_out: 'ज़मीन पट्टे पर दें',
+      organic_help: 'जैविक खेती में मदद',
+      export_help: 'निर्यात में मदद',
     },
     where: 'कहाँ',
     useLocation: 'मेरी अभी की जगह',
