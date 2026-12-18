@@ -103,7 +103,8 @@ export interface Located {
   approx: boolean;
   zoom: number;
 }
-export const LOCATE_ZOOM: Record<LocateKind, number> = { village: 15, subdistrict: 12, district: 10, state: 7 };
+// PHASE_2_SPEC §5: village 15, district 11 (a district or state with a box fits the box instead).
+export const LOCATE_ZOOM: Record<LocateKind, number> = { village: 15, subdistrict: 12, district: 11, state: 7 };
 
 const lineOf = (text: string, tag: string) => {
   const at = text.startsWith(tag) ? 0 : text.indexOf(`\n${tag}`);
