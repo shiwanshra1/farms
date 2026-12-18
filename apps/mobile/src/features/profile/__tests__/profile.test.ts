@@ -48,7 +48,7 @@ describe('F04 About you', () => {
   });
 
   it('offers only states with launch districts, and finds districts by name in any language', () => {
-    expect(statesWithDistricts(districts)).toEqual(['UP', 'HR', 'MH']);
+    expect(statesWithDistricts(districts)).toEqual(['UP', 'HR', 'MH', 'MP', 'RJ']);
     expect(findDistricts(districts, 'UP', '', 'hi').map((d) => d.id)).toEqual(['up-ballia']);
     expect(findDistricts(districts, 'UP', 'बलि', 'en').map((d) => d.id)).toEqual(['up-ballia']);
     expect(findDistricts(districts, 'UP', 'karnal', 'en')).toEqual([]);

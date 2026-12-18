@@ -5,11 +5,12 @@
     "HR": "trans-gangetic-hr",
     "PB": "trans-gangetic-hr",
     "MH": "vidarbha-mh",
-    "MP": "vidarbha-mh",
+    "MP": "malwa-mp",
     "CT": "vidarbha-mh",
     "AS": "northeast-hills",
     "ML": "northeast-hills",
-    "MZ": "northeast-hills"
+    "MZ": "northeast-hills",
+    "RJ": "south-east-plain-rj"
   },
   "_placeholderNote": "PLACEHOLDER — founder to verify: each state takes the first agro region that lists it in agroRegions.json"
 }

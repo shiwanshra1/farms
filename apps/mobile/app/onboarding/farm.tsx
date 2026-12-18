@@ -18,6 +18,7 @@ import {
   emptyAnswers,
   historyDocs,
   localName,
+  agroRegionFor,
   plotDoc,
   regionCrops,
   soilGuess,
@@ -36,6 +37,7 @@ interface Loaded {
   farmer: FarmerInfo;
   drafts: PlotDraft[];
   districts: District[];
+  byState?: Record<string, string>;
   crops: Crop[];
   guess: SoilGuess | null;
 }
@@ -86,7 +88,7 @@ export default function FarmScreen() {
       const raw: unknown = JSON.parse(content.raw);
       const table = districtSoilTable.safeParse((raw as { districtSoil?: unknown }).districtSoil);
       const guess = soilGuess(table.success ? table.data : null, farmer.districtId, farmer.stateId);
-      const agro = content.bundle.districts.find((d) => d.id === farmer.districtId)?.agroRegionId;
+      const agro = agroRegionFor(content.bundle.districts, content.bundle.stateDefaultRegion, farmer.districtId, farmer.stateId);
       const today = istToday();
       setAnswers(drafts.map(() => emptyAnswers(guess, today)));
       setFloodProne(drafts.map(() => false));
@@ -96,6 +98,7 @@ export default function FarmScreen() {
         farmer,
         drafts,
         districts: content.bundle.districts,
+        byState: content.bundle.stateDefaultRegion,
         crops: regionCrops(content.bundle.crops, content.bundle.variants, agro),
         guess,
       });
@@ -157,7 +160,7 @@ export default function FarmScreen() {
     try {
       const plots = data.drafts.map((d, i) => ({
         id: d.id,
-        data: { ...plotDoc(d, all[i]!, data.farmer, data.districts), ...(floodProne[i] ? { floodProne: true } : {}) },
+        data: { ...plotDoc(d, all[i]!, data.farmer, data.districts, data.byState), ...(floodProne[i] ? { floodProne: true } : {}) },
       }));
       const history = data.drafts.flatMap((d, i) => historyDocs(d.id, all[i]!.history));
       const { synced, settled } = saveFarm(data.farmerId, { plots, history, ...(adding ? {} : { channels }) });
