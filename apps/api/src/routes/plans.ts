@@ -1,6 +1,12 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { CROP_COMMODITIES, cropProjection, recommend, sendPush, type VerifiedUser } from '@anvaddya/server';
+import {
+  CROP_COMMODITIES,
+  cropProjection,
+  recommend,
+  sendPush,
+  type VerifiedUser,
+} from '@anvaddya/server';
 import {
   SCHEMA_VERSION,
   col,
@@ -30,6 +36,7 @@ import { pushText } from '../i18n/push';
 import { AGMARK_DISTRICTS } from '../mandi/districtMap';
 import { cachedForecast, monthlySeries, sameMonthMedian } from '../mandi/forecastData';
 import { latestMsp } from '../content/bundle';
+import { mlInputs } from '../ml/features';
 
 /**
  * Plan routes (B5, TRD §9). PROPOSED for packages/shared/src/api.ts (founder-gated): the request
@@ -42,11 +49,17 @@ export const planRequestReq = z.object({
   farmerId: idSchema.optional(),
   /** Default: today in IST. */
   targetSowDate: localDate.optional(),
+  /** The crop the farmer plans to grow, if any: the plan then lists up to 3 better options. */
+  named: z.string().min(1).max(40).optional(),
 });
 export const planApproveReq = z.object({
   note: z.string().max(1000).optional(),
   /** The approver may adjust the area split; variants must come from the ranking. */
-  mix: z.array(z.object({ variantId: z.string().min(1), share: z.number().min(0).max(1) })).min(1).max(3).optional(),
+  mix: z
+    .array(z.object({ variantId: z.string().min(1), share: z.number().min(0).max(1) }))
+    .min(1)
+    .max(3)
+    .optional(),
 });
 export const planRes = z.object({
   id: idSchema,
@@ -57,14 +70,23 @@ export const planRes = z.object({
 export type PlanRes = z.infer<typeof planRes>;
 
 /** The plot and history fields the engine reads (validated: Firestore data is outside the Worker). */
-const engineFields = plotSchema.pick({ agroRegionId: true, districtId: true, soilType: true, waterSources: true, floodProne: true });
+const engineFields = plotSchema.pick({
+  agroRegionId: true,
+  districtId: true,
+  soilType: true,
+  waterSources: true,
+  floodProne: true,
+});
+/** Optional plot fields the ML inputs use (older plots may lack them). */
+const mlFields = plotSchema.pick({ h3Cell: true, areaAcres: true }).partial();
 const historyFields = historyEntry.pick({ cropId: true, season: true, year: true, problems: true });
 
 const istToday = () => new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
 
 async function loadBundle(env: Env): Promise<FullBundle> {
   const raw = await env.KV.get(CONTENT_BUNDLE_KEY);
-  if (!raw) throw new ApiError(503, 'content_unavailable', 'No content bundle has been published yet.');
+  if (!raw)
+    throw new ApiError(503, 'content_unavailable', 'No content bundle has been published yet.');
   return fullBundle.parse(JSON.parse(raw));
 }
 
@@ -72,30 +94,60 @@ async function loadBundle(env: Env): Promise<FullBundle> {
 function mayActFor(user: VerifiedUser, farmerId: string, zoneId: string | undefined): boolean {
   if (user.role === 'farmer') return user.farmerId === farmerId;
   if (user.role === 'admin') return true;
-  return (user.role === 'agent' || user.role === 'zone_manager') && !!zoneId && (user.zones ?? []).includes(zoneId);
+  return (
+    (user.role === 'agent' || user.role === 'zone_manager') &&
+    !!zoneId &&
+    (user.zones ?? []).includes(zoneId)
+  );
 }
 
-/** Runs the engine for a recommendation's plot: 1 plot read, 1 history query. */
-async function runEngine(env: Env, farmerId: string, plotId: string, targetSowDate: string) {
+/**
+ * Runs the engine for a recommendation's plot: 1 plot read, 1 history query, 1 KV read (bundle),
+ * up to 3 D1 reads (cell features, district yields, outlook; B15).
+ */
+async function runEngine(
+  env: Env,
+  farmerId: string,
+  plotId: string,
+  targetSowDate: string,
+  named?: string,
+) {
   const fs = firestore(env);
   const raw = (await fs.get(path.plot(farmerId, plotId)))?.data;
   if (!raw) throw new ApiError(404, 'plot_not_found', 'No such plot.');
   const plot = engineFields.safeParse(raw);
-  if (!plot.success) throw new ApiError(409, 'plot_incomplete', 'Mark soil and water for this plot first.');
+  if (!plot.success)
+    throw new ApiError(409, 'plot_incomplete', 'Mark soil and water for this plot first.');
   const history = (await fs.query(sub.history, { parent: path.farmer(farmerId) }))
     .map((d) => historyFields.safeParse(d.data))
     .flatMap((r) => (r.success ? [r.data] : []));
   const bundle = await loadBundle(env);
+  const extra = mlFields.safeParse(raw);
+  const districtLgd = lgdCode.safeParse(plot.data.districtId).success
+    ? plot.data.districtId
+    : AGMARK_DISTRICTS.content[plot.data.districtId];
+  const ml = await mlInputs(env, {
+    h3Cell: extra.success ? extra.data.h3Cell : undefined,
+    districtLgd,
+    today: istToday(),
+  });
   return recommend({
-    plot: plot.data,
+    plot: {
+      ...plot.data,
+      ...(extra.success && extra.data.areaAcres ? { areaAcres: extra.data.areaAcres } : {}),
+    },
     targetSowDate,
     history,
+    ...ml,
+    ...(named ? { named } : {}),
     content: {
       crops: bundle.crops,
       variants: bundle.variants,
       riskCalendar: bundle.riskCalendar,
       medianRsPerQtl: Object.fromEntries(
-        Object.entries(bundle.mandis.medianRsPerQtlByCrop).filter((e): e is [string, number] => typeof e[1] === 'number'),
+        Object.entries(bundle.mandis.medianRsPerQtlByCrop).filter(
+          (e): e is [string, number] => typeof e[1] === 'number',
+        ),
       ),
     },
   });
@@ -105,7 +157,7 @@ export const plans = new Hono<AppEnv>()
   /**
    * POST /v1/plans/request: a farmer (or staff for a farmer) asks for a plan for one plot. Runs the
    * engine at once and stores the result as a `draft` for approval. Cost: 2 reads + 1 history
-   * query, 1 write.
+   * query, 1 write, up to 3 D1 reads.
    */
   .post('/request', requireAuth, validateJson(planRequestReq), async (c) => {
     const user = c.get('user');
@@ -115,10 +167,11 @@ export const plans = new Hono<AppEnv>()
     const fs = firestore(c.env);
     const farmer = (await fs.get<Farmer>(path.farmer(farmerId)))?.data;
     if (!farmer) throw new ApiError(404, 'farmer_not_found', 'No such farmer.');
-    if (!mayActFor(user, farmerId, farmer.zoneId)) throw new ApiError(403, 'forbidden', 'You do not have access to this.');
+    if (!mayActFor(user, farmerId, farmer.zoneId))
+      throw new ApiError(403, 'forbidden', 'You do not have access to this.');
 
     const targetSowDate = body.targetSowDate ?? istToday();
-    const out = await runEngine(c.env, farmerId, body.plotId, targetSowDate);
+    const out = await runEngine(c.env, farmerId, body.plotId, targetSowDate, body.named);
     const now = new Date().toISOString();
     const doc: Omit<Recommendation, 'createdAt' | 'updatedAt'> & Record<string, unknown> = {
       farmerId,
@@ -129,6 +182,9 @@ export const plans = new Hono<AppEnv>()
       mix: out.mix,
       status: 'draft',
       engineVersion: out.engineVersion,
+      modelVersions: out.modelVersions,
+      ...(body.named ? { named: body.named, alternatives: out.alternatives } : {}),
+      quick: out.quick,
       schemaVersion: SCHEMA_VERSION,
     };
     const id = await fs.add(col.recommendations, { ...doc, createdAt: now, updatedAt: now });
@@ -143,28 +199,53 @@ export const plans = new Hono<AppEnv>()
   .get('/:planId/projection', requireAuth, async (c) => {
     const user = c.get('user');
     const farmerId = user.role === 'farmer' ? user.farmerId : c.req.query('farmerId');
-    if (!farmerId || !idSchema.safeParse(farmerId).success) throw new ApiError(400, 'invalid_query', 'farmerId: required for staff.');
+    if (!farmerId || !idSchema.safeParse(farmerId).success)
+      throw new ApiError(400, 'invalid_query', 'farmerId: required for staff.');
     const planId = c.req.param('planId');
-    if (!idSchema.safeParse(planId).success) throw new ApiError(400, 'invalid_query', 'Check the plan id.');
+    if (!idSchema.safeParse(planId).success)
+      throw new ApiError(400, 'invalid_query', 'Check the plan id.');
     const fs = firestore(c.env);
     const farmer = (await fs.get<Farmer>(path.farmer(farmerId)))?.data;
     if (!farmer) throw new ApiError(404, 'farmer_not_found', 'No such farmer.');
-    if (!mayActFor(user, farmerId, farmer.zoneId)) throw new ApiError(403, 'forbidden', 'You do not have access to this.');
+    if (!mayActFor(user, farmerId, farmer.zoneId))
+      throw new ApiError(403, 'forbidden', 'You do not have access to this.');
     const planRaw = (await fs.get(path.cropPlan(farmerId, planId)))?.data;
-    const plan = cropPlanSchema.pick({ cropId: true, variantId: true, sowDate: true, areaAcres: true, costs: true }).safeParse(planRaw);
+    const plan = cropPlanSchema
+      .pick({ cropId: true, variantId: true, sowDate: true, areaAcres: true, costs: true })
+      .safeParse(planRaw);
     if (!plan.success) throw new ApiError(404, 'not_found', 'No such crop plan.');
 
     const bundle = await loadBundle(c.env);
     const variant = bundle.variants.find((v) => v.id === plan.data.variantId);
-    if (!variant) throw new ApiError(409, 'variant_unknown', 'This crop is not in the current content.');
-    const districtLgd = lgdCode.safeParse(farmer.districtId).success ? farmer.districtId : AGMARK_DISTRICTS.content[farmer.districtId];
+    if (!variant)
+      throw new ApiError(409, 'variant_unknown', 'This crop is not in the current content.');
+    const districtLgd = lgdCode.safeParse(farmer.districtId).success
+      ? farmer.districtId
+      : AGMARK_DISTRICTS.content[farmer.districtId];
     const commodities = CROP_COMMODITIES[plan.data.cropId] ?? [];
     const today = istToday();
-    const fc = districtLgd && commodities.length ? (await cachedForecast(c.env, { district: districtLgd, commodity: plan.data.cropId, granularity: 'month' }, commodities, today)).forecast : null;
-    const sowEnd = new Date(Date.parse(`${plan.data.sowDate}T00:00:00Z`) + (variant.durationDays - 7) * 86_400_000).toISOString().slice(0, 7);
+    const fc =
+      districtLgd && commodities.length
+        ? (
+            await cachedForecast(
+              c.env,
+              { district: districtLgd, commodity: plan.data.cropId, granularity: 'month' },
+              commodities,
+              today,
+            )
+          ).forecast
+        : null;
+    const sowEnd = new Date(
+      Date.parse(`${plan.data.sowDate}T00:00:00Z`) + (variant.durationDays - 7) * 86_400_000,
+    )
+      .toISOString()
+      .slice(0, 7);
     const sameMonth =
       districtLgd && commodities.length && !fc?.points.some((p) => p.period === sowEnd)
-        ? sameMonthMedian((await monthlySeries(c.env, districtLgd, undefined, commodities)).points, sowEnd)
+        ? sameMonthMedian(
+            (await monthlySeries(c.env, districtLgd, undefined, commodities)).points,
+            sowEnd,
+          )
         : undefined;
     const commodity = bundle.commodities?.find((x) => x.cropId === plan.data.cropId);
     const projection = cropProjection({
@@ -192,14 +273,28 @@ export const plans = new Hono<AppEnv>()
     const fs = firestore(c.env);
     const rec = (await fs.get<Recommendation>(path.recommendation(id)))?.data;
     if (!rec) throw new ApiError(404, 'not_found', 'No such plan.');
-    if (!mayActFor(user, rec.farmerId, rec.zoneId)) throw new ApiError(403, 'forbidden', 'You do not have access to this.');
+    if (!mayActFor(user, rec.farmerId, rec.zoneId))
+      throw new ApiError(403, 'forbidden', 'You do not have access to this.');
     if (rec.status === 'approved' || rec.status === 'sent') {
-      throw new ApiError(409, 'already_approved', 'This plan was already approved. Ask for a new one.');
+      throw new ApiError(
+        409,
+        'already_approved',
+        'This plan was already approved. Ask for a new one.',
+      );
     }
-    const out = await runEngine(c.env, rec.farmerId, rec.plotId, rec.targetSowDate);
+    const out = await runEngine(c.env, rec.farmerId, rec.plotId, rec.targetSowDate, rec.named);
     await fs.set(
       path.recommendation(id),
-      { ranked: out.ranked, mix: out.mix, status: 'draft', engineVersion: out.engineVersion, updatedAt: new Date().toISOString() },
+      {
+        ranked: out.ranked,
+        mix: out.mix,
+        status: 'draft',
+        engineVersion: out.engineVersion,
+        modelVersions: out.modelVersions,
+        ...(rec.named ? { alternatives: out.alternatives } : {}),
+        quick: out.quick,
+        updatedAt: new Date().toISOString(),
+      },
       { merge: true },
     );
     return c.json({ id, status: 'draft', engineVersion: out.engineVersion } satisfies PlanRes);
@@ -209,45 +304,87 @@ export const plans = new Hono<AppEnv>()
    * POST /v1/plans/:id/approve: a zone manager or admin approves a draft, then the farmer gets a
    * push on each of their devices. Cost: 3 reads, 1–2 writes, 1 D1 audit row, ≤ 3 pushes.
    */
-  .post('/:id/approve', requireAuth, requireRole('zone_manager', 'admin'), validateJson(planApproveReq), async (c) => {
-    const user = c.get('user');
-    const id = c.req.param('id');
-    const body = c.get('body');
-    const fs = firestore(c.env);
-    const rec = (await fs.get<Recommendation>(path.recommendation(id)))?.data;
-    if (!rec) throw new ApiError(404, 'not_found', 'No such plan.');
-    if (!mayActFor(user, rec.farmerId, rec.zoneId)) throw new ApiError(403, 'forbidden', 'You do not have access to this.');
-    if (rec.status !== 'draft') throw new ApiError(409, 'not_draft', `Only a draft can be approved (this one is ${rec.status}).`);
-    if (body.mix) {
-      const known = new Set(rec.ranked.filter((r) => r.verdict !== 'avoid').map((r) => r.variantId));
-      const total = body.mix.reduce((n, m) => n + m.share, 0);
-      if (body.mix.some((m) => !known.has(m.variantId)) || Math.abs(total - 1) > 0.011) {
-        throw new ApiError(400, 'invalid_mix', 'mix: crops must come from the ranking and shares must add up to 1.');
+  .post(
+    '/:id/approve',
+    requireAuth,
+    requireRole('zone_manager', 'admin'),
+    validateJson(planApproveReq),
+    async (c) => {
+      const user = c.get('user');
+      const id = c.req.param('id');
+      const body = c.get('body');
+      const fs = firestore(c.env);
+      const rec = (await fs.get<Recommendation>(path.recommendation(id)))?.data;
+      if (!rec) throw new ApiError(404, 'not_found', 'No such plan.');
+      if (!mayActFor(user, rec.farmerId, rec.zoneId))
+        throw new ApiError(403, 'forbidden', 'You do not have access to this.');
+      if (rec.status !== 'draft')
+        throw new ApiError(
+          409,
+          'not_draft',
+          `Only a draft can be approved (this one is ${rec.status}).`,
+        );
+      if (body.mix) {
+        const known = new Set(
+          rec.ranked.filter((r) => r.verdict !== 'avoid').map((r) => r.variantId),
+        );
+        const total = body.mix.reduce((n, m) => n + m.share, 0);
+        if (body.mix.some((m) => !known.has(m.variantId)) || Math.abs(total - 1) > 0.011) {
+          throw new ApiError(
+            400,
+            'invalid_mix',
+            'mix: crops must come from the ranking and shares must add up to 1.',
+          );
+        }
       }
-    }
 
-    const now = new Date().toISOString();
-    await fs.set(
-      path.recommendation(id),
-      { status: 'approved', approvedBy: user.uid, updatedAt: now, ...(body.note ? { note: body.note } : {}), ...(body.mix ? { mix: body.mix } : {}) },
-      { merge: true },
-    );
-    await audit(c.env, user.uid, 'approve_plan', id, { engineVersion: rec.engineVersion ?? null });
+      const now = new Date().toISOString();
+      await fs.set(
+        path.recommendation(id),
+        {
+          status: 'approved',
+          approvedBy: user.uid,
+          updatedAt: now,
+          ...(body.note ? { note: body.note } : {}),
+          ...(body.mix ? { mix: body.mix } : {}),
+        },
+        { merge: true },
+      );
+      await audit(c.env, user.uid, 'approve_plan', id, {
+        engineVersion: rec.engineVersion ?? null,
+      });
 
-    // Push to the farmer's devices. No service account (local emulators): nothing is sent.
-    let pushed = 0;
-    const cfg = firebaseConfig(c.env);
-    const farmer = (await fs.get<Farmer>(path.farmer(rec.farmerId)))?.data;
-    const tokens = farmer?.authUid ? ((await fs.get<User>(path.user(farmer.authUid)))?.data.fcmTokens ?? []) : [];
-    if (cfg.sa && tokens.length) {
-      const text = pushText(farmer?.language);
-      for (const token of tokens) {
-        const ok = await sendPush(cfg.sa, { token, title: text.planReadyTitle, body: text.planReadyBody, data: { kind: 'plan', id } }, cfg.cache);
-        if (ok) pushed++;
+      // Push to the farmer's devices. No service account (local emulators): nothing is sent.
+      let pushed = 0;
+      const cfg = firebaseConfig(c.env);
+      const farmer = (await fs.get<Farmer>(path.farmer(rec.farmerId)))?.data;
+      const tokens = farmer?.authUid
+        ? ((await fs.get<User>(path.user(farmer.authUid)))?.data.fcmTokens ?? [])
+        : [];
+      if (cfg.sa && tokens.length) {
+        const text = pushText(farmer?.language);
+        for (const token of tokens) {
+          const ok = await sendPush(
+            cfg.sa,
+            {
+              token,
+              title: text.planReadyTitle,
+              body: text.planReadyBody,
+              data: { kind: 'plan', id },
+            },
+            cfg.cache,
+          );
+          if (ok) pushed++;
+        }
       }
-    }
-    if (pushed) await fs.set(path.recommendation(id), { status: 'sent', updatedAt: new Date().toISOString() }, { merge: true });
-    // B10: the farmer's home reflects the approval now, not at tomorrow's pass. Never fails the approval.
-    await rebuildHome(c.env, rec.farmerId, fs).catch(() => false);
-    return c.json({ id, status: pushed ? 'sent' : 'approved', pushed } satisfies PlanRes);
-  });
+      if (pushed)
+        await fs.set(
+          path.recommendation(id),
+          { status: 'sent', updatedAt: new Date().toISOString() },
+          { merge: true },
+        );
+      // B10: the farmer's home reflects the approval now, not at tomorrow's pass. Never fails the approval.
+      await rebuildHome(c.env, rec.farmerId, fs).catch(() => false);
+      return c.json({ id, status: pushed ? 'sent' : 'approved', pushed } satisfies PlanRes);
+    },
+  );

@@ -1,19 +1,36 @@
-import type {
-  Crop,
-  CropRegionVariant,
-  HistoryEntry,
-  Plot,
-  RankedCrop,
-  RiskCalendarEntry,
-  Threat,
-  WaterSource,
+import {
+  BASELINE_VERSIONS,
+  FARMER_REASONS,
+  priceBaseline,
+  rankOptions,
+  riskBaseline,
+  suitabilityBaseline,
+  yieldBaseline,
+  type CellFeatures,
+  type Crop,
+  type CropRegionVariant,
+  type HistoryEntry,
+  type Plot,
+  type ProfitInput,
+  type RankedCrop,
+  type RiskCalendarEntry,
+  type SeasonOutlook,
+  type Threat,
+  type WaterSource,
 } from '@anvaddya/shared';
 
 /**
- * Crop-mix recommendation engine (PRD §8, step B5). Pure: the same input always gives the same
- * output, so a stored recommendation can be explained later. Bump the version on any rule change.
+ * Crop-mix recommendation engine (PRD §8; Engine 2.0, step B15). Pure: the same input always gives
+ * the same output, so a stored recommendation can be explained later. Bump the version on any rule
+ * change.
+ *
+ * Engine 2.0 keeps B5's candidates, hard drops (water, intolerable weather windows), risk % and mix,
+ * and takes the score, yield, price and reasons from the ML interfaces (`packages/shared/src/ml`):
+ * suitability, yield, price and risk baselines ranked by risk-adjusted profit (§6.5). Cell features,
+ * district yield history and the season outlook are optional: without them the baselines use the
+ * content figures, as B5 did. Trained models replace a baseline behind the same calls (M6).
  */
-export const ENGINE_VERSION = 'rec-1.0.0';
+export const ENGINE_VERSION = 'rec-2.0.0';
 
 type Level = 'low' | 'medium' | 'high';
 const RANK: Record<Level, number> = { low: 0, medium: 1, high: 2 };
@@ -28,18 +45,17 @@ export const ENGINE = {
   /** Share of a threat's damage a crop shrugs off. */
   tolerance: { low: 0, medium: 0.5, high: 0.8 } satisfies Record<Level, number>,
   /** Water a source can supply; the best source on the plot counts. */
-  waterCapacity: { canal: 'high', tubewell: 'high', borewell: 'high', pond: 'medium', rainfed: 'low' } satisfies Record<
-    WaterSource,
-    Level
-  >,
-  /** Score weights (sum 1). */
-  weights: { soil: 0.2, water: 0.15, risk: 0.3, margin: 0.25, history: 0.1 },
-  /** Soil fit when the plot's soil is unknown, or not in the crop's list. */
-  soilUnknown: 0.5,
-  soilOther: 0.2,
-  /** History score for repeating last season's crop, and for a crop that failed before. */
-  rotationPenalty: 0.5,
-  failurePenalty: 0.5,
+  waterCapacity: {
+    canal: 'high',
+    tubewell: 'high',
+    borewell: 'high',
+    pond: 'medium',
+    rainfed: 'low',
+  } satisfies Record<WaterSource, Level>,
+  /** Score multiplier for a crop that had problems on this farm before (rotation is in the profit model). */
+  failurePenalty: 0.25,
+  /** Area used for profit when the plot has none (the ranking is per acre either way). */
+  defaultAreaAcres: 1,
   /** A plot the farmer marked flood-prone floods at least this often in the district's flood window. */
   floodProneProbability: 0.8,
   /** Fit level from score. */
@@ -87,13 +103,21 @@ function occurrences(w: { from: string; to: string }): [number, number][] {
 }
 
 /** Is the target sowing day inside the sowing window, with slack? */
-export function inSowingWindow(target: string, w: { from: string; to: string }, slack = ENGINE.windowSlackDays): boolean {
+export function inSowingWindow(
+  target: string,
+  w: { from: string; to: string },
+  slack = ENGINE.windowSlackDays,
+): boolean {
   const t = dayOfYear(mdOf(target));
   return occurrences(w).some(([a, b]) => t >= a - slack && t <= b + slack);
 }
 
 /** Does the growing period (sowing day to harvest) overlap the window in any year? */
-export function overlapsWindow(target: string, durationDays: number, w: { from: string; to: string }): boolean {
+export function overlapsWindow(
+  target: string,
+  durationDays: number,
+  w: { from: string; to: string },
+): boolean {
   const s = dayOfYear(mdOf(target));
   const e = s + durationDays;
   return occurrences(w).some(([a, b]) => s <= b && e >= a);
@@ -101,7 +125,10 @@ export function overlapsWindow(target: string, durationDays: number, w: { from: 
 
 // ---------- inputs ----------
 export interface EngineInput {
-  plot: Pick<Plot, 'agroRegionId' | 'districtId' | 'soilType' | 'waterSources'> & { floodProne?: boolean };
+  plot: Pick<Plot, 'agroRegionId' | 'districtId' | 'soilType' | 'waterSources'> & {
+    floodProne?: boolean;
+    areaAcres?: number;
+  };
   /** ISO YYYY-MM-DD. */
   targetSowDate: string;
   history: Pick<HistoryEntry, 'cropId' | 'season' | 'year' | 'problems'>[];
@@ -112,19 +139,38 @@ export interface EngineInput {
     /** Median mandi price per quintal by crop (bundle placeholders until B9). */
     medianRsPerQtl: Record<string, number>;
   };
+  /** D1 `cell_features` of the plot's cell (M1), when loaded. */
+  cell?: CellFeatures;
+  /** D1 `district_crop_stats` rows of the plot's district with a content crop id. */
+  districtYields?: { cropId: string; season: string; year: number; yieldTHa: number }[];
+  /** Latest season outlook (D1 `outlook_history`), when recent. */
+  outlook?: SeasonOutlook;
+  /** The crop the farmer said they plan to grow: `alternatives` lists better ones. */
+  named?: string;
 }
 
 export interface EngineOutput {
   ranked: RankedCrop[];
   mix: { variantId: string; share: number }[];
   engineVersion: string;
+  /** Model id → version used. */
+  modelVersions: Record<string, string>;
+  /** Up to 3 crops with a higher risk-adjusted profit than `named` (empty without one). */
+  alternatives: RankedCrop[];
+  /** Short-cycle crops that fit around the main one: empty until content marks them (C12c). */
+  quick: RankedCrop[];
 }
+
+const FARMER_REASON_SET: ReadonlySet<string> = new Set(FARMER_REASONS);
+const MAX_REASONS = 6;
 
 const round5 = (n: number) => Math.round(n / 5) * 5;
 const SEASON_ORDER = { zaid: 0, kharif: 1, rabi: 2 } as const;
 
 function lastSeasonCrop(history: EngineInput['history']): string | null {
-  const latest = [...history].sort((a, b) => b.year - a.year || SEASON_ORDER[b.season] - SEASON_ORDER[a.season])[0];
+  const latest = [...history].sort(
+    (a, b) => b.year - a.year || SEASON_ORDER[b.season] - SEASON_ORDER[a.season],
+  )[0];
   return latest?.cropId ?? null;
 }
 
@@ -137,13 +183,14 @@ interface Scored {
   mainThreat: Threat | null;
   dropped: boolean;
   reasons: string[];
-  margin: number;
   returnPerAcre: number;
-  /** Score parts, 0..1 (risk is the risk fraction, lower is better). */
-  parts: { soil: number; history: number; risk: number };
+  riskAdjustedProfit: number;
 }
 
-/** PRD §8 crop mix: candidates, drops, score, risk %, mix, reasons. */
+const addMonths = (iso: string, days: number) =>
+  new Date(Date.parse(`${iso}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 7);
+
+/** PRD §8 crop mix: candidates, drops, model scores, risk %, mix, reasons. */
 export function recommend(input: EngineInput): EngineOutput {
   const { plot, targetSowDate, history, content } = input;
   const crops = new Map(content.crops.map((c) => [c.id, c]));
@@ -151,33 +198,33 @@ export function recommend(input: EngineInput): EngineOutput {
     (best, s) => (RANK[ENGINE.waterCapacity[s]] > RANK[best] ? ENGINE.waterCapacity[s] : best),
     'low',
   );
-  const windows = content.riskCalendar
-    .filter((r) => r.districtId === plot.districtId)
-    .map((r) =>
-      plot.floodProne && r.threat === 'flood'
-        ? { ...r, annualProbability: Math.max(r.annualProbability, ENGINE.floodProneProbability) }
-        : r,
-    );
+  const irrigated = plot.waterSources.some((s) => s !== 'rainfed');
+  const calendar = content.riskCalendar.filter((r) => r.districtId === plot.districtId);
+  const windows = calendar.map((r) =>
+    plot.floodProne && r.threat === 'flood'
+      ? { ...r, annualProbability: Math.max(r.annualProbability, ENGINE.floodProneProbability) }
+      : r,
+  );
   const lastCrop = lastSeasonCrop(history);
   const failed = new Set(history.filter((h) => h.problems.length > 0).map((h) => h.cropId));
+  const areaAcres = plot.areaAcres ?? ENGINE.defaultAreaAcres;
 
   // 1. Candidates: this agro-region, sowing window around the target date.
   const candidates = content.variants.filter(
-    (v) => v.agroRegionId === plot.agroRegionId && crops.has(v.cropId) && inSowingWindow(targetSowDate, v.sowingWindow),
+    (v) =>
+      v.agroRegionId === plot.agroRegionId &&
+      crops.has(v.cropId) &&
+      inSowingWindow(targetSowDate, v.sowingWindow),
   );
 
+  const options: ProfitInput[] = [];
   const scored: Scored[] = candidates.map((variant) => {
     const crop = crops.get(variant.cropId)!;
     const reasons: string[] = [];
     let dropped = false;
 
-    // 2a. Water: drop crops that need more than the plot's sources give.
-    if (RANK[crop.waterNeed] > RANK[capacity]) {
-      dropped = true;
-      reasons.push('water_too_little');
-    } else reasons.push('water_ok');
-
-    // 2b + 4. Risk windows during the growing period.
+    // 2b. Risk windows during the growing period: a low-tolerance window drops the crop; risk % is
+    // the biggest chance × (1 − tolerance), as in B5.
     let risk = 0;
     let mainThreat: Threat | null = null;
     for (const w of windows) {
@@ -193,29 +240,65 @@ export function recommend(input: EngineInput): EngineOutput {
         mainThreat = w.threat;
       }
     }
-    if (mainThreat && !reasons.includes(`risk_${mainThreat}`)) reasons.push(`risk_${mainThreat}`);
-    if (!mainThreat) reasons.push('risk_low');
 
-    // 3. Score parts, each 0..1.
-    const soil =
-      plot.soilType === 'unknown'
-        ? ENGINE.soilUnknown
-        : crop.soils.includes(plot.soilType)
-          ? 1
-          : ENGINE.soilOther;
-    reasons.push(soil === 1 ? 'soil_good' : soil === ENGINE.soilUnknown ? 'soil_unknown' : 'soil_poor');
-    let hist = 1;
-    if (lastCrop === crop.id) {
-      hist *= 1 - ENGINE.rotationPenalty;
-      reasons.push('rotation');
+    // 3. Models (§6.5): suitability → yield → price → risk.
+    const suitability = suitabilityBaseline({
+      crop,
+      variant,
+      plot,
+      targetSowDate,
+      cell: input.cell,
+    });
+
+    // 2a. Water: drop crops that need more than the plot's sources give, unless the cell's season
+    // rain is enough for a rainfed crop (known only with cell features).
+    if (RANK[crop.waterNeed] > RANK[capacity] && !suitability.reasons.includes('rain_enough')) {
+      dropped = true;
+      if (!suitability.reasons.includes('rain_short')) reasons.push('water_too_little');
     }
-    if (failed.has(crop.id)) {
-      hist *= 1 - ENGINE.failurePenalty;
-      reasons.push('failed_before');
-    }
-    const price = content.medianRsPerQtl[crop.id] ?? 0;
-    const returnPerAcre = Math.round(variant.typicalYieldQtlPerAcre * price);
-    const margin = returnPerAcre - variant.costPerAcreRs;
+    const hist = input.districtYields
+      ?.filter(
+        (y) => y.cropId === crop.id && (y.season === variant.season || y.season === 'whole_year'),
+      )
+      .map((y) => ({ year: y.year, yieldTHa: y.yieldTHa }));
+    const yld = yieldBaseline({
+      variant,
+      suitability: suitability.value,
+      districtHistory: hist?.length ? hist : undefined,
+      outlook: input.outlook,
+      irrigated,
+    });
+    const price = priceBaseline({
+      harvestMonth: addMonths(targetSowDate, variant.durationDays),
+      medianRsPerQtl: content.medianRsPerQtl[crop.id],
+    });
+    const riskP = riskBaseline({
+      crop,
+      variant,
+      targetSowDate,
+      calendar,
+      floodProne: plot.floodProne,
+      outlook: input.outlook,
+    });
+    options.push({
+      variantId: variant.id,
+      cropId: crop.id,
+      suitability,
+      yieldQtlPerAcre: yld,
+      priceRsPerQtl: price,
+      risk: riskP,
+      costPerAcreRs: variant.costPerAcreRs,
+      areaAcres,
+      repeatsLastSeason: lastCrop === crop.id,
+      durationDays: variant.durationDays,
+    });
+
+    if (!dropped) reasons.push('water_ok');
+    reasons.push(...riskP.reasons, ...suitability.reasons);
+    if (mainThreat && !reasons.includes(`risk_${mainThreat}`))
+      reasons.unshift(`risk_${mainThreat}`);
+    if (lastCrop === crop.id) reasons.push('rotation');
+    if (failed.has(crop.id)) reasons.push('failed_before');
 
     return {
       variant,
@@ -225,29 +308,47 @@ export function recommend(input: EngineInput): EngineOutput {
       mainThreat,
       dropped,
       reasons,
-      margin,
-      returnPerAcre,
-      parts: { soil, history: hist, risk },
+      returnPerAcre: Math.max(0, Math.round(yld.value * price.value)),
+      riskAdjustedProfit: 0,
     };
   });
 
-  const bestMargin = Math.max(1, ...scored.map((s) => s.margin));
-  const w = ENGINE.weights;
+  // 4. Score: the profit model's 0..100 score, lowered for crops that failed here before.
+  const ranking = rankOptions(options);
+  const byVariant = new Map(ranking.map((r) => [r.variantId, r]));
   for (const s of scored) {
+    const r = byVariant.get(s.variant.id)!;
+    s.riskAdjustedProfit = r.riskAdjustedProfit;
+    if (r.reasons.includes('profit_high')) s.reasons.push('margin_high');
+    if (r.reasons.includes('loss_likely')) s.reasons.push('loss_likely');
     if (s.dropped) continue;
-    const marginFit = Math.max(0, s.margin) / bestMargin;
-    if (marginFit >= 0.75) s.reasons.push('margin_high');
-    s.score = Math.round(100 * (w.soil * s.parts.soil + w.water * 1 + w.risk * (1 - s.parts.risk) + w.margin * marginFit + w.history * s.parts.history));
+    s.score = Math.round(r.score * failedPenalty(s, failed));
+  }
+  for (const s of scored) {
+    // Unique, known to the app, the hard-drop reasons first, at most 6.
+    s.reasons = [...new Set(s.reasons)].filter((k) => FARMER_REASON_SET.has(k));
+    if (
+      s.reasons.includes('risk_low') &&
+      s.reasons.some((k) => k.startsWith('risk_') && k !== 'risk_low')
+    )
+      s.reasons = s.reasons.filter((k) => k !== 'risk_low');
+    s.reasons = s.reasons.slice(0, MAX_REASONS);
   }
 
-  const kept = scored.filter((s) => !s.dropped).sort((a, b) => b.score - a.score || a.riskPct - b.riskPct);
+  const kept = scored
+    .filter((s) => !s.dropped)
+    .sort(
+      (a, b) =>
+        b.score - a.score || a.riskPct - b.riskPct || a.variant.id.localeCompare(b.variant.id),
+    );
 
   // 5. Mix: top crop, then up to 2 more of other crops with a different main risk.
   const mix: Scored[] = [];
   for (const s of kept) {
     if (mix.length >= ENGINE.mixMax) break;
     if (mix.some((m) => m.crop.id === s.crop.id)) continue;
-    if (mix.length && mix.some((m) => m.mainThreat === s.mainThreat && m.riskPct === s.riskPct)) continue;
+    if (mix.length && mix.some((m) => m.mainThreat === s.mainThreat && m.riskPct === s.riskPct))
+      continue;
     mix.push(s);
   }
   // Fewer than 2 with different profiles: fill with the next best other crop.
@@ -257,10 +358,12 @@ export function recommend(input: EngineInput): EngineOutput {
   }
   const total = mix.reduce((n, s) => n + Math.max(1, s.score), 0);
   const shares = mix.map((s) => Math.round((Math.max(1, s.score) / total) * 100) / 100);
-  if (shares.length) shares[0] = Math.round((1 - shares.slice(1).reduce((a, b) => a + b, 0)) * 100) / 100;
+  if (shares.length)
+    shares[0] = Math.round((1 - shares.slice(1).reduce((a, b) => a + b, 0)) * 100) / 100;
 
-  const level = (n: number, hi: number, mid: number): Level => (n >= hi ? 'high' : n >= mid ? 'medium' : 'low');
-  const ranked: RankedCrop[] = [...kept, ...scored.filter((s) => s.dropped)].map((s) => ({
+  const level = (n: number, hi: number, mid: number): Level =>
+    n >= hi ? 'high' : n >= mid ? 'medium' : 'low';
+  const toRanked = (s: Scored): RankedCrop => ({
     variantId: s.variant.id,
     cropId: s.crop.id,
     score: s.score,
@@ -269,9 +372,43 @@ export function recommend(input: EngineInput): EngineOutput {
     investmentPerAcre: s.variant.costPerAcreRs,
     returnPerAcre: s.returnPerAcre,
     careLevel: level(s.variant.durationDays, ENGINE.careHighDays, ENGINE.careMediumDays),
-    verdict: s.dropped ? 'avoid' : s === mix[0] ? 'recommended' : mix.includes(s) ? 'good_add_on' : 'good_backup',
+    verdict: s.dropped
+      ? 'avoid'
+      : s === mix[0]
+        ? 'recommended'
+        : mix.includes(s)
+          ? 'good_add_on'
+          : 'good_backup',
     reasons: s.reasons,
-  }));
+  });
+  const ranked = [...kept, ...scored.filter((s) => s.dropped)].map(toRanked);
 
-  return { ranked, mix: mix.map((s, i) => ({ variantId: s.variant.id, share: shares[i]! })), engineVersion: ENGINE_VERSION };
+  // 6. Alternatives to the farmer's own choice: kept crops that earn more after risk.
+  const namedBest = input.named
+    ? kept
+        .filter((s) => s.crop.id === input.named)
+        .sort((a, b) => b.riskAdjustedProfit - a.riskAdjustedProfit)[0]
+    : undefined;
+  const alternatives = namedBest
+    ? kept
+        .filter(
+          (s) => s.crop.id !== input.named && s.riskAdjustedProfit > namedBest.riskAdjustedProfit,
+        )
+        .sort((a, b) => b.riskAdjustedProfit - a.riskAdjustedProfit)
+        .filter((s, i, all) => all.findIndex((t) => t.crop.id === s.crop.id) === i)
+        .slice(0, 3)
+        .map(toRanked)
+    : [];
+
+  return {
+    ranked,
+    mix: mix.map((s, i) => ({ variantId: s.variant.id, share: shares[i]! })),
+    engineVersion: ENGINE_VERSION,
+    modelVersions: ranking[0]?.modelVersions ?? { ...BASELINE_VERSIONS },
+    alternatives,
+    quick: [],
+  };
 }
+
+const failedPenalty = (s: Scored, failed: Set<string>) =>
+  failed.has(s.crop.id) ? 1 - ENGINE.failurePenalty : 1;
