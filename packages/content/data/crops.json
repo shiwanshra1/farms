@@ -10,6 +10,7 @@
     "heatTolerance": "medium",
     "frostTolerance": "high",
     "soils": ["alluvial", "loamy", "black", "clay"],
+    "spacingM": { "row": 0.225, "plant": 0.05 },
     "_placeholderNote": "PLACEHOLDER — founder to verify"
   },
   {
@@ -23,6 +24,7 @@
     "heatTolerance": "medium",
     "frostTolerance": "low",
     "soils": ["alluvial", "clay", "loamy"],
+    "spacingM": { "row": 0.2, "plant": 0.15 },
     "_placeholderNote": "PLACEHOLDER — founder to verify"
   },
   {
@@ -36,6 +38,7 @@
     "heatTolerance": "medium",
     "frostTolerance": "low",
     "soils": ["loamy", "alluvial", "red", "black"],
+    "spacingM": { "row": 0.6, "plant": 0.2 },
     "_placeholderNote": "PLACEHOLDER — founder to verify"
   },
   {
@@ -49,6 +52,7 @@
     "heatTolerance": "medium",
     "frostTolerance": "medium",
     "soils": ["alluvial", "loamy", "sandy"],
+    "spacingM": { "row": 0.45, "plant": 0.15 },
     "_placeholderNote": "PLACEHOLDER — founder to verify"
   },
   {
@@ -62,6 +66,7 @@
     "heatTolerance": "high",
     "frostTolerance": "low",
     "soils": ["alluvial", "loamy", "black"],
+    "spacingM": { "row": 0.9, "plant": 0.5 },
     "_placeholderNote": "PLACEHOLDER — founder to verify"
   },
   {
@@ -75,6 +80,7 @@
     "heatTolerance": "high",
     "frostTolerance": "low",
     "soils": ["black", "clay", "alluvial"],
+    "spacingM": { "row": 0.9, "plant": 0.6 },
     "_placeholderNote": "PLACEHOLDER — founder to verify"
   },
   {
@@ -88,6 +94,7 @@
     "heatTolerance": "medium",
     "frostTolerance": "low",
     "soils": ["black", "loamy", "clay"],
+    "spacingM": { "row": 0.45, "plant": 0.05 },
     "_placeholderNote": "PLACEHOLDER — founder to verify"
   },
   {
@@ -101,6 +108,7 @@
     "heatTolerance": "medium",
     "frostTolerance": "medium",
     "soils": ["black", "alluvial", "loamy", "clay"],
+    "spacingM": { "row": 0.3, "plant": 0.1 },
     "_placeholderNote": "PLACEHOLDER — founder to verify"
   },
   {
@@ -114,6 +122,7 @@
     "heatTolerance": "high",
     "frostTolerance": "low",
     "soils": ["black", "red", "loamy", "alluvial"],
+    "spacingM": { "row": 0.75, "plant": 0.25 },
     "_placeholderNote": "PLACEHOLDER — founder to verify"
   },
   {
@@ -128,6 +137,7 @@
     "frostTolerance": "low",
     "soils": ["loamy", "alluvial", "black", "sandy"],
     "shortCycle": true,
+    "spacingM": { "row": 0.3, "plant": 0.1 },
     "_placeholderNote": "PLACEHOLDER — founder to verify"
   },
   {
@@ -142,6 +152,7 @@
     "frostTolerance": "low",
     "soils": ["sandy", "loamy", "red", "black"],
     "shortCycle": true,
+    "spacingM": { "row": 0.45, "plant": 0.15 },
     "_placeholderNote": "PLACEHOLDER — founder to verify"
   },
   {
@@ -155,6 +166,7 @@
     "heatTolerance": "high",
     "frostTolerance": "low",
     "soils": ["black", "clay", "loamy", "red"],
+    "spacingM": { "row": 0.45, "plant": 0.15 },
     "_placeholderNote": "PLACEHOLDER — founder to verify"
   },
   {
@@ -168,6 +180,7 @@
     "heatTolerance": "high",
     "frostTolerance": "low",
     "soils": ["sandy", "loamy", "red", "black"],
+    "spacingM": { "row": 0.3, "plant": 0.1 },
     "_placeholderNote": "PLACEHOLDER — founder to verify"
   },
   {
@@ -181,6 +194,7 @@
     "heatTolerance": "low",
     "frostTolerance": "low",
     "soils": ["loamy", "alluvial", "sandy"],
+    "spacingM": { "row": 0.6, "plant": 0.2 },
     "_placeholderNote": "PLACEHOLDER — founder to verify"
   },
   {
@@ -194,6 +208,7 @@
     "heatTolerance": "medium",
     "frostTolerance": "medium",
     "soils": ["loamy", "alluvial", "black", "red"],
+    "spacingM": { "row": 0.15, "plant": 0.1 },
     "_placeholderNote": "PLACEHOLDER — founder to verify"
   },
   {
@@ -207,6 +222,7 @@
     "heatTolerance": "low",
     "frostTolerance": "low",
     "soils": ["loamy", "black", "red", "alluvial"],
+    "spacingM": { "row": 0.6, "plant": 0.45 },
     "_placeholderNote": "PLACEHOLDER — founder to verify"
   },
   {
@@ -220,6 +236,7 @@
     "heatTolerance": "medium",
     "frostTolerance": "low",
     "soils": ["loamy", "laterite", "red", "alluvial"],
+    "spacingM": { "row": 0.3, "plant": 0.25 },
     "_placeholderNote": "PLACEHOLDER — founder to verify"
   },
   {
@@ -233,6 +250,7 @@
     "heatTolerance": "medium",
     "frostTolerance": "medium",
     "soils": ["laterite", "loamy", "alluvial", "peaty"],
+    "spacingM": { "row": 1.2, "plant": 0.6 },
     "_placeholderNote": "PLACEHOLDER — founder to verify"
   },
   {
@@ -246,6 +264,7 @@
     "heatTolerance": "medium",
     "frostTolerance": "low",
     "soils": ["laterite", "sandy", "loamy", "red"],
+    "spacingM": { "row": 0.6, "plant": 0.3 },
     "_placeholderNote": "PLACEHOLDER — founder to verify"
   },
   {
@@ -259,6 +278,7 @@
     "heatTolerance": "medium",
     "frostTolerance": "low",
     "soils": ["black", "loamy", "clay"],
+    "spacingM": { "row": 6, "plant": 6 },
     "_placeholderNote": "PLACEHOLDER — founder to verify"
   },
   {
@@ -272,6 +292,7 @@
     "heatTolerance": "medium",
     "frostTolerance": "low",
     "soils": ["black", "loamy", "red"],
+    "spacingM": { "row": 3, "plant": 2 },
     "_placeholderNote": "PLACEHOLDER — founder to verify: perennial vine; each yearly fruit-pruning cycle is planned as one season"
   },
   {
@@ -285,6 +306,7 @@
     "heatTolerance": "high",
     "frostTolerance": "low",
     "soils": ["black", "loamy", "alluvial"],
+    "spacingM": { "row": 1.8, "plant": 1.8 },
     "_placeholderNote": "PLACEHOLDER — founder to verify: planting to harvest is planned as one season (ratoon crops later)"
   },
   {
@@ -298,6 +320,7 @@
     "heatTolerance": "high",
     "frostTolerance": "medium",
     "soils": ["black", "red", "loamy", "sandy"],
+    "spacingM": { "row": 4.5, "plant": 3 },
     "_placeholderNote": "PLACEHOLDER — founder to verify: perennial tree; each flowering season (bahar) is planned as one season"
   }
 ]

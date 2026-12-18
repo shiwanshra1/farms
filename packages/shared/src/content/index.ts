@@ -93,6 +93,8 @@ export const crop = z.object({
   soils: z.array(soilType),
   /** Phase 2 §7.3: a quick crop (every variant ≤ 90 days) that can fit before, after or under a main crop. */
   shortCycle: z.boolean().optional(),
+  /** §7.5: row × plant spacing in metres, for plant counts on the layout (PLACEHOLDER content). */
+  spacingM: z.object({ row: z.number().positive(), plant: z.number().positive() }).optional(),
 });
 export type Crop = z.infer<typeof crop>;
 

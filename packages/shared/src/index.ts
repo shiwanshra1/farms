@@ -17,4 +17,5 @@ export * from './ml';
 export * from './engine/snapshot';
 export * from './engine/recommend';
 export * from './pilot';
+export * from './layout';
 export * from './api';
