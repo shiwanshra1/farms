@@ -73,7 +73,7 @@ describe('C2 content data (aligned with S1 @anvaddya/shared)', () => {
       agroRegions,
       districts,
     });
-    expect(bundle.crops).toHaveLength(20);
+    expect(bundle.crops).toHaveLength(23);
     expect(bundle.districts).toHaveLength(9);
   });
 
@@ -100,11 +100,11 @@ describe('C2 content data (aligned with S1 @anvaddya/shared)', () => {
     }
   });
 
-  it('has 20 starter crops using S1 waterSource enum and valid soil types', () => {
+  it('has 23 starter crops using S1 waterSource enum and valid soil types', () => {
     const parsed = z.array(cropWithMeta).parse(crops);
-    expect(parsed).toHaveLength(20);
+    expect(parsed).toHaveLength(23);
     const ids = new Set(parsed.map((c) => c.id));
-    expect(ids.size).toBe(20);
+    expect(ids.size).toBe(23);
     for (const expected of [
       'wheat',
       'paddy',
@@ -131,7 +131,7 @@ describe('C2 content data (aligned with S1 @anvaddya/shared)', () => {
     }
   });
 
-  it('has valid regional variants in integer rupees (costPerAcreRs) covering all 20 crops with contiguous stages', () => {
+  it('has valid regional variants in integer rupees (costPerAcreRs) covering all 23 crops with contiguous stages', () => {
     const parsedVariants = z.array(variantWithMeta).parse(variants);
     const cropIds = new Set(crops.map((c) => c.id));
     const regionIds = new Set(agroRegions.map((r) => r.id));
@@ -151,7 +151,7 @@ describe('C2 content data (aligned with S1 @anvaddya/shared)', () => {
         expect(v.stages[i]!.fromDay).toBe(v.stages[i - 1]!.toDay + 1);
       }
     }
-    expect(coveredCrops.size).toBe(20);
+    expect(coveredCrops.size).toBe(23);
   });
 
   it('validates all care templates and ensures unique task ids per template', () => {
@@ -275,6 +275,30 @@ describe('C2 content data (aligned with S1 @anvaddya/shared)', () => {
       const vs = variants.filter((v) => v.agroRegionId === r);
       expect(vs.length).toBeGreaterThanOrEqual(5);
       for (const v of vs) expect(v._placeholderNote).toMatch(/PLACEHOLDER — founder to verify for .*copied from/);
+    }
+  });
+  it('C12b: wave 2 fruit crops and western Maharashtra content exist, all PLACEHOLDER, and stay off until verified', () => {
+    const cropIds = new Set(crops.map((c) => c.id));
+    const templates = new Set(careTemplates.map((t) => t.id));
+    for (const id of ['onion', 'grapes', 'banana', 'pomegranate']) {
+      expect(cropIds.has(id)).toBe(true);
+      const vs = variants.filter((v) => v.cropId === id && ['western-mh', 'khandesh-mh'].includes(v.agroRegionId));
+      expect([id, vs.length > 0]).toEqual([id, true]);
+      for (const v of vs) {
+        expect(v._placeholderNote).toMatch(/PLACEHOLDER/);
+        expect(templates.has(v.careTemplateId)).toBe(true);
+        expect(v.stages.at(-1)!.toDay).toBe(v.durationDays);
+      }
+    }
+    for (const id of ['grapes', 'banana', 'pomegranate']) {
+      expect((crops.find((c) => c.id === id) as { _placeholderNote?: string })._placeholderNote).toMatch(/PLACEHOLDER/);
+      expect(careTemplates.find((t) => t.id === `care-${id}-v1`)!._placeholderNote).toMatch(/PLACEHOLDER/);
+    }
+    // Wave 2 goes live when verified: no district or state default points at the new regions yet.
+    const byState = (stateDefaultRegion as { byState: Record<string, string> }).byState;
+    for (const r of ['western-mh', 'khandesh-mh']) {
+      expect(districts.some((d) => d.agroRegionId === r)).toBe(false);
+      expect(Object.values(byState)).not.toContain(r);
     }
   });
 });

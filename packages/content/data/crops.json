@@ -258,5 +258,44 @@
     "frostTolerance": "low",
     "soils": ["black", "loamy", "clay"],
     "_placeholderNote": "PLACEHOLDER — founder to verify"
+  },
+  {
+    "id": "grapes",
+    "name": { "hi": "अंगूर", "en": "Grapes" },
+    "family": "fruit",
+    "art": "crop-grapes",
+    "waterNeed": "medium",
+    "supportedWaterSources": ["canal", "tubewell", "borewell", "pond"],
+    "floodTolerance": "low",
+    "heatTolerance": "medium",
+    "frostTolerance": "low",
+    "soils": ["black", "loamy", "red"],
+    "_placeholderNote": "PLACEHOLDER — founder to verify: perennial vine; each yearly fruit-pruning cycle is planned as one season"
+  },
+  {
+    "id": "banana",
+    "name": { "hi": "केला", "en": "Banana" },
+    "family": "fruit",
+    "art": "crop-banana",
+    "waterNeed": "high",
+    "supportedWaterSources": ["canal", "tubewell", "borewell", "pond"],
+    "floodTolerance": "low",
+    "heatTolerance": "high",
+    "frostTolerance": "low",
+    "soils": ["black", "loamy", "alluvial"],
+    "_placeholderNote": "PLACEHOLDER — founder to verify: planting to harvest is planned as one season (ratoon crops later)"
+  },
+  {
+    "id": "pomegranate",
+    "name": { "hi": "अनार", "en": "Pomegranate" },
+    "family": "fruit",
+    "art": "crop-pomegranate",
+    "waterNeed": "low",
+    "supportedWaterSources": ["canal", "tubewell", "borewell", "pond"],
+    "floodTolerance": "low",
+    "heatTolerance": "high",
+    "frostTolerance": "medium",
+    "soils": ["black", "red", "loamy", "sandy"],
+    "_placeholderNote": "PLACEHOLDER — founder to verify: perennial tree; each flowering season (bahar) is planned as one season"
   }
 ]

@@ -54,5 +54,18 @@
       "en": "Irrigated North-Western Plain (Rajasthan)"
     },
     "states": []
+  },
+  {
+    "id": "western-mh",
+    "name": {
+      "hi": "पश्चिमी महाराष्ट्र (नाशिक–पुणे–सांगली–कोल्हापुर)",
+      "en": "Western Maharashtra (Nashik–Pune–Sangli–Kolhapur)"
+    },
+    "states": []
+  },
+  {
+    "id": "khandesh-mh",
+    "name": { "hi": "खानदेश (जलगाँव)", "en": "Khandesh (Jalgaon)" },
+    "states": []
   }
 ]

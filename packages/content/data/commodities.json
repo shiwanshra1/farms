@@ -310,5 +310,41 @@
     "cropId": "orange",
     "_placeholderNote": "PLACEHOLDER — founder to verify storable, maxStorageMonths and perishableDays",
     "perishableDays": 10
+  },
+  {
+    "agmarknet": "Grapes",
+    "id": "grapes",
+    "name": { "hi": "अंगूर", "en": "Grapes" },
+    "unit": "qtl",
+    "storable": false,
+    "maxStorageMonths": 0,
+    "forecast": true,
+    "cropId": "grapes",
+    "_placeholderNote": "PLACEHOLDER — founder to verify the Agmarknet name, storable, maxStorageMonths and perishableDays",
+    "perishableDays": 7
+  },
+  {
+    "agmarknet": "Banana",
+    "id": "banana",
+    "name": { "hi": "केला", "en": "Banana" },
+    "unit": "qtl",
+    "storable": false,
+    "maxStorageMonths": 0,
+    "forecast": true,
+    "cropId": "banana",
+    "_placeholderNote": "PLACEHOLDER — founder to verify the Agmarknet name, storable, maxStorageMonths and perishableDays",
+    "perishableDays": 7
+  },
+  {
+    "agmarknet": "Pomegranate",
+    "id": "pomegranate",
+    "name": { "hi": "अनार", "en": "Pomegranate" },
+    "unit": "qtl",
+    "storable": false,
+    "maxStorageMonths": 0,
+    "forecast": true,
+    "cropId": "pomegranate",
+    "_placeholderNote": "PLACEHOLDER — founder to verify the Agmarknet name, storable, maxStorageMonths and perishableDays",
+    "perishableDays": 15
   }
 ]

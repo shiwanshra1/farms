@@ -1111,5 +1111,192 @@
         "avoidRain": true
       }
     ]
+  },
+  {
+    "id": "care-grapes-v1",
+    "version": 1,
+    "_placeholderNote": "PLACEHOLDER — founder to verify: generic steps only; doses and products come from the founder's expert",
+    "tasks": [
+      {
+        "id": "grapes-prune",
+        "dayOffset": 0,
+        "kind": "protect",
+        "title": { "hi": "फल छँटाई", "en": "Fruit pruning" },
+        "howTo": {
+          "hi": "बेलों की फल छँटाई करें; कितनी कलियाँ छोड़नी हैं, विशेषज्ञ से पूछें।",
+          "en": "Do the fruit pruning; ask your expert how many buds to keep."
+        },
+        "avoidRain": false
+      },
+      {
+        "id": "grapes-inspect-mildew",
+        "dayOffset": 25,
+        "kind": "inspect",
+        "title": { "hi": "डाउनी रोग की जाँच", "en": "Check for downy mildew" },
+        "howTo": {
+          "hi": "पत्तियों के नीचे सफ़ेद परत देखें, खासकर बारिश या ओस के बाद।",
+          "en": "Look for white growth under leaves, especially after rain or dew."
+        },
+        "avoidRain": true
+      },
+      {
+        "id": "grapes-thin",
+        "dayOffset": 55,
+        "kind": "protect",
+        "title": { "hi": "गुच्छों की छँटाई", "en": "Thin the bunches" },
+        "howTo": {
+          "hi": "ज़्यादा गुच्छे और छोटे दाने हटाएँ ताकि बाकी अच्छे बढ़ें।",
+          "en": "Remove extra bunches and small berries so the rest grow well."
+        },
+        "avoidRain": false
+      },
+      {
+        "id": "grapes-irrigate",
+        "dayOffset": 80,
+        "kind": "irrigate",
+        "title": { "hi": "दाना बढ़ने पर सिंचाई", "en": "Water during berry growth" },
+        "howTo": {
+          "hi": "दाना बढ़ते समय नियमित पानी दें; पकने के पास पानी कम करें।",
+          "en": "Water regularly while berries grow; reduce near ripening."
+        },
+        "avoidRain": false
+      },
+      {
+        "id": "grapes-harvest",
+        "dayOffset": 140,
+        "kind": "harvest",
+        "title": { "hi": "तुड़ाई", "en": "Harvest" },
+        "howTo": {
+          "hi": "मिठास और रंग आने पर सुबह ठंडे समय गुच्छे तोड़ें।",
+          "en": "Pick bunches in the cool morning once sweet and coloured."
+        },
+        "avoidRain": true
+      }
+    ]
+  },
+  {
+    "id": "care-banana-v1",
+    "version": 1,
+    "_placeholderNote": "PLACEHOLDER — founder to verify: generic steps only; doses and products come from the founder's expert",
+    "tasks": [
+      {
+        "id": "banana-plant",
+        "dayOffset": 0,
+        "kind": "transplant",
+        "title": { "hi": "पौध रोपाई", "en": "Planting" },
+        "howTo": {
+          "hi": "स्वस्थ टिशू कल्चर पौधे गड्ढों में लगाएँ।",
+          "en": "Plant healthy tissue-culture plants in pits."
+        },
+        "avoidRain": false
+      },
+      {
+        "id": "banana-feed-1",
+        "dayOffset": 45,
+        "kind": "feed",
+        "title": { "hi": "पहली खाद", "en": "First feeding" },
+        "howTo": {
+          "hi": "विशेषज्ञ की सलाह से पहली खाद दें।",
+          "en": "Give the first feeding as your expert advises."
+        },
+        "avoidRain": false,
+        "organicOption": { "hi": "गोबर की सड़ी खाद", "en": "Well-rotted farmyard manure" }
+      },
+      {
+        "id": "banana-desucker",
+        "dayOffset": 90,
+        "kind": "weed",
+        "title": { "hi": "अतिरिक्त पुत्ती हटाएँ", "en": "Remove extra suckers" },
+        "howTo": {
+          "hi": "मुख्य पौधे के पास की अतिरिक्त पुत्तियाँ काटें।",
+          "en": "Cut the extra suckers next to the main plant."
+        },
+        "avoidRain": false
+      },
+      {
+        "id": "banana-prop",
+        "dayOffset": 220,
+        "kind": "protect",
+        "title": { "hi": "पौधे को सहारा दें", "en": "Prop the plants" },
+        "howTo": {
+          "hi": "घड़ आने पर बाँस से सहारा दें ताकि हवा में न गिरें।",
+          "en": "Prop plants with bamboo once bunches form so wind does not topple them."
+        },
+        "avoidRain": false
+      },
+      {
+        "id": "banana-harvest",
+        "dayOffset": 320,
+        "kind": "harvest",
+        "title": { "hi": "घड़ की कटाई", "en": "Harvest the bunch" },
+        "howTo": {
+          "hi": "फलियाँ भरकर गोल होने पर घड़ काटें।",
+          "en": "Cut the bunch when the fingers are full and rounded."
+        },
+        "avoidRain": false
+      }
+    ]
+  },
+  {
+    "id": "care-pomegranate-v1",
+    "version": 1,
+    "_placeholderNote": "PLACEHOLDER — founder to verify: generic steps only; doses and products come from the founder's expert",
+    "tasks": [
+      {
+        "id": "pomegranate-rest",
+        "dayOffset": 0,
+        "kind": "protect",
+        "title": { "hi": "बहार के लिए आराम और छँटाई", "en": "Rest and prune for the bahar" },
+        "howTo": {
+          "hi": "विशेषज्ञ की सलाह से पानी रोककर आराम दें और हल्की छँटाई करें।",
+          "en": "Rest the trees by holding water and prune lightly, as your expert advises."
+        },
+        "avoidRain": false
+      },
+      {
+        "id": "pomegranate-irrigate",
+        "dayOffset": 25,
+        "kind": "irrigate",
+        "title": { "hi": "फूल के लिए सिंचाई", "en": "Water for flowering" },
+        "howTo": {
+          "hi": "आराम के बाद नियमित हल्का पानी शुरू करें।",
+          "en": "After the rest, start regular light watering."
+        },
+        "avoidRain": false
+      },
+      {
+        "id": "pomegranate-inspect-blight",
+        "dayOffset": 60,
+        "kind": "inspect",
+        "title": { "hi": "तेलिया रोग की जाँच", "en": "Check for bacterial blight" },
+        "howTo": {
+          "hi": "पत्तियों और फलों पर तेलिया धब्बे देखें; दिखें तो तुरंत विशेषज्ञ को बताएँ।",
+          "en": "Look for oily spots on leaves and fruit; tell your expert at once if you see them."
+        },
+        "avoidRain": true
+      },
+      {
+        "id": "pomegranate-bag",
+        "dayOffset": 90,
+        "kind": "protect",
+        "title": { "hi": "फल ढकें", "en": "Cover the fruit" },
+        "howTo": {
+          "hi": "धूप और कीट से बचाने के लिए फल ढकें।",
+          "en": "Cover fruit against sunburn and pests."
+        },
+        "avoidRain": false
+      },
+      {
+        "id": "pomegranate-harvest",
+        "dayOffset": 165,
+        "kind": "harvest",
+        "title": { "hi": "तुड़ाई", "en": "Harvest" },
+        "howTo": {
+          "hi": "रंग और आवाज़ से पकने पर फल तोड़ें।",
+          "en": "Pick fruit when colour and sound show it is ripe."
+        },
+        "avoidRain": true
+      }
+    ]
   }
 ]
