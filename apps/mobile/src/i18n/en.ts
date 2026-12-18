@@ -248,6 +248,15 @@ export const en = {
     reason_rotation: 'You grew it last season; changing crops keeps soil healthy.',
     reason_failed_before: 'It had problems on this field before.',
     reason_margin_high: 'It can earn well.',
+    reason_rain_enough: 'Rain here is usually enough for it.',
+    reason_rain_short: 'Rain here is often too little for it without watering.',
+    reason_heat_stress: 'It gets too hot here for it in some months.',
+    reason_frost_risk: 'Nights get cold enough here to harm it.',
+    reason_flood_prone_bad: 'Your field floods, and this crop does not like standing water.',
+    reason_ph_off: 'Your soil is a bit too sour or too salty for it.',
+    reason_outlook_el_nino: 'This year the monsoon may be weaker than usual.',
+    reason_outlook_la_nina: 'This year the monsoon may be stronger than usual.',
+    reason_loss_likely: 'In a bad year it may not cover its cost.',
   },
   crop: {
     // U5 crop detail 1.1

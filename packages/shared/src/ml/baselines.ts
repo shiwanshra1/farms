@@ -132,6 +132,41 @@ export const BASELINE_REASONS = [
 ] as const;
 export type BaselineReason = (typeof BASELINE_REASONS)[number];
 
+/**
+ * Reason keys a farmer sees on a ranked crop (the plan engine keeps only these; B15). The app has a
+ * sentence for each as `plan.reason_<key>` in en/hi/mr (tested there). Other model reasons, such
+ * as which yield source was used, stay in the model output.
+ */
+export const FARMER_REASONS = [
+  'water_ok',
+  'water_too_little',
+  'rain_enough',
+  'rain_short',
+  'heat_stress',
+  'frost_risk',
+  'flood_prone_bad',
+  'ph_off',
+  'soil_good',
+  'soil_unknown',
+  'soil_poor',
+  'risk_low',
+  'risk_flood',
+  'risk_heavy_rain',
+  'risk_hail',
+  'risk_cyclone',
+  'risk_frost',
+  'risk_heatwave',
+  'risk_dry_spell',
+  'risk_high_wind',
+  'risk_pest',
+  'outlook_el_nino',
+  'outlook_la_nina',
+  'margin_high',
+  'loss_likely',
+  'rotation',
+  'failed_before',
+] as const;
+
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 const round = (n: number, d = 2) => Math.round(n * 10 ** d) / 10 ** d;
 
