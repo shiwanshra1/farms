@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as data from '@anvaddya/content';
-import { placesDistrictsRes, placesNearestRes, placesPinRes, placesStatesRes, placesSubDistrictsRes, placesVillagesRes } from '@anvaddya/shared';
+import { placesDistrictsRes, placesLocateRes, placesNearestRes, placesPinRes, placesStatesRes, placesSubDistrictsRes, placesVillagesRes } from '@anvaddya/shared';
 import { createApp } from '../src/app';
 import type { Env } from '../src/env';
 import { buildPlaces, PART_BYTES, type ContentDistrict, type LgdRows } from '../src/places/build';
 import { clearPlacesMemo, findPin, PLACES_META_KEY, PLACES_POLY_INDEX_KEY, placesGeoKey, placesPartKey, placesPolyKey, sliceDistrict, type PlacesStateHeader } from '../src/places/store';
-import { geoLines, inRings, nearestVillages, round3, type DistrictPolygons, type PolygonIndex } from '../src/places/geo';
+import { geoLines, inRings, locLines, nearestVillages, round3, type DistrictPolygons, type PolygonIndex } from '../src/places/geo';
 import { scrub } from '../src/lib/sentry';
 import { clearPlacesRateLimit, PLACES_RATE_PER_MIN } from '../src/routes/places';
 
@@ -243,3 +243,94 @@ describe('D3 /v1/places/nearest (GPS → village)', () => {
     expect(nearestVillages('a,0,0\nb,0,1\nbad', 0, 0.9, 5).map((x) => x.lgd)).toEqual(['b', 'a']);
   });
 });
+
+describe('D8 /v1/places/locate (where the map flies)', () => {
+  const ballia: [number, number, number, number] = [84, 25.6, 84.5, 26];
+  // OSM matched Haldi (1001) and Nagra (1003); Bairia (1002) and Ujad (1004) have no point.
+  const matched = new Map<string, [number, number]>([
+    ['1001', [25.76, 84.15]],
+    ['1003', [25.7, 84.02]],
+  ]);
+  const subOf = new Map([['1001', '801'], ['1002', '801'], ['1003', '802'], ['1004', '802']]);
+  const geo146 = [geoLines([...matched].map(([l, [a, b]]) => [l, a, b])), locLines(ballia, subOf, matched, ['801', '802', '803'])].join('\n');
+  const polyHR: DistrictPolygons = { stateLgd: '6', bbox: [76.8, 29.5, 77.2, 29.9], districts: [{ lgd: '64', bbox: [76.8, 29.5, 77.2, 29.9], rings: [] }] };
+
+  let reads = 0;
+  const d8 = () => {
+    const kv = memoryKv([
+      ...built().entries,
+      [placesGeoKey('146'), geo146],
+      [placesGeoKey('64'), geoLines([['2001', 29.69, 76.97]]) + '\n' + locLines([76.8, 29.5, 77.2, 29.9], new Map([['2001', '501']]), new Map([['2001', [29.69, 76.97]]]), ['501'])],
+      [PLACES_POLY_INDEX_KEY, JSON.stringify([{ stateLgd: '9', bbox: ballia }, { stateLgd: '6', bbox: polyHR.bbox }])],
+      [placesPolyKey('6'), JSON.stringify(polyHR)],
+    ]);
+    const get0 = kv.get.bind(kv);
+    (kv as { get: unknown }).get = (k: string, t?: string) => {
+      reads += 1;
+      return get0(k, t as 'text');
+    };
+    return { KV: kv, FIREBASE_PROJECT_ID: 'demo' } as unknown as Env;
+  };
+  const locate = async (q: string, e = d8()) => {
+    const r = await get(`/v1/places/locate?${q}`, e);
+    return { status: r.status, body: r.status === 200 ? placesLocateRes.parse(r.body) : null };
+  };
+
+  it('a village with an OSM point flies there, exact, at village zoom', async () => {
+    expect((await locate('kind=village&lgd=1001&district=146&sub=801')).body).toEqual({ lat: 25.76, lng: 84.15, approx: false, zoom: 15 });
+  });
+
+  it('every village of the fixture district gets a position, exact or approx', async () => {
+    const { villages } = placesVillagesRes.parse((await get('/v1/places/villages?district=146')).body);
+    expect(villages.length).toBeGreaterThan(1);
+    const e = d8();
+    for (const v of villages) {
+      const r = await locate(`kind=village&lgd=${v[0]}&district=146&sub=${v[3]}`, e);
+      expect(r.status).toBe(200);
+      expect(r.body!.approx).toBe(!matched.has(v[0]));
+    }
+    // Bairia shares sub-district 801 with Haldi only: its stand-in is Haldi's point, at sub-district zoom.
+    expect((await locate('kind=village&lgd=1002&district=146&sub=801', e)).body).toEqual({ lat: 25.76, lng: 84.15, approx: true, zoom: 12 });
+  });
+
+  it('sub-district, district and state', async () => {
+    const e = d8();
+    expect((await locate('kind=subdistrict&lgd=802&district=146', e)).body).toEqual({ lat: 25.7, lng: 84.02, approx: false, zoom: 12 });
+    // A sub-district with no matched village stands in with the district centre.
+    expect((await locate('kind=subdistrict&lgd=803&district=146', e)).body).toEqual({ lat: 25.8, lng: 84.25, approx: true, zoom: 12 });
+    expect((await locate('kind=district&lgd=146', e)).body).toEqual({ lat: 25.8, lng: 84.25, bbox: ballia, approx: false, zoom: 10 });
+    expect((await locate('kind=state&lgd=6', e)).body).toEqual({ lat: 29.7, lng: 77, bbox: [76.8, 29.5, 77.2, 29.9], approx: false, zoom: 7 });
+  });
+
+  it('no geo text: the district centre from the state outlines; unknown places 404; bad input 400', async () => {
+    const e = d8();
+    expect((await locate('kind=district&lgd=64&state=6', e)).body!.zoom).toBe(10);
+    expect((await locate('kind=village&lgd=7777&district=65&state=6', e)).status).toBe(404);
+    expect((await locate('kind=state&lgd=99', e)).status).toBe(404);
+    expect((await locate('kind=village&lgd=1001', e)).status).toBe(400);
+    expect((await locate('kind=farm&lgd=1001&district=146', e)).status).toBe(400);
+  });
+
+  it('one KV read per call once the data version is in memory', async () => {
+    const e = d8();
+    await locate('kind=district&lgd=146', e);
+    reads = 0;
+    await locate('kind=district&lgd=64', e);
+    expect(reads).toBe(1);
+    reads = 0;
+    await locate('kind=village&lgd=1003&district=146&sub=802', e);
+    expect(reads).toBe(0);
+  });
+
+  it('never logs a position; nearest still skips the D8 lines', async () => {
+    const spies = (['log', 'info', 'warn', 'error'] as const).map((m) => vi.spyOn(console, m).mockImplementation(() => undefined));
+    await locate('kind=village&lgd=1001&district=146&sub=801');
+    await locate('kind=village&lgd=7777&district=65');
+    for (const sp of spies) {
+      expect(JSON.stringify(sp.mock.calls)).not.toMatch(/25\.76|84\.15|84\.25/);
+      sp.mockRestore();
+    }
+    expect(nearestVillages(geo146, 25.8, 84.25, 10).map((n) => n.lgd).sort()).toEqual(['1001', '1003']);
+  });
+});
+

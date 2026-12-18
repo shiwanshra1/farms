@@ -56,6 +56,8 @@ export function geoLines(rows: [lgd: string, lat: number, lng: number][]): strin
 export function nearestVillages(text: string, lat: number, lng: number, k = 5): { lgd: string; distanceKm: number }[] {
   const out: { lgd: string; distanceKm: number }[] = [];
   for (const line of text.split('\n')) {
+    // D8 lines (`d,…` district, `s<lgd>,…` sub-district) are not villages.
+    if (line.startsWith('d,') || /^s\d/.test(line)) continue;
     const [l, a, b] = line.split(',');
     const vlat = Number(a);
     const vlng = Number(b);
@@ -63,4 +65,88 @@ export function nearestVillages(text: string, lat: number, lng: number, k = 5): 
     out.push({ lgd: l, distanceKm: Math.round(haversineKm(lat, lng, vlat, vlng) * 10) / 10 });
   }
   return out.sort((x, y) => x.distanceKm - y.distanceKm || x.lgd.localeCompare(y.lgd)).slice(0, k);
+}
+
+// ---------------------------------------------------------------- D8: locate a place
+
+/**
+ * D8 (PHASE_2_SPEC §5): extra lines in `places:v1:geo:<districtLgd>` so any place of the district
+ * is found with that one KV value:
+ *   `d,<lat>,<lng>,<minLng>,<minLat>,<maxLng>,<maxLat>`  district centre (outline box centre) + box
+ *   `s<subLgd>,<lat>,<lng>`                              sub-district: mean of its matched villages
+ *                                                         (none matched → no line; locate falls back)
+ */
+export function locLines(bbox: BBox | undefined, subOf: Map<string, string>, coords: Map<string, [number, number]>, subLgds: string[]): string {
+  const lines: string[] = [];
+  const centre: [number, number] | undefined = bbox ? [(bbox[1] + bbox[3]) / 2, (bbox[0] + bbox[2]) / 2] : undefined;
+  if (bbox && centre) lines.push(['d', round3(centre[0]), round3(centre[1]), ...bbox.map(round3)].join(','));
+  const sums = new Map<string, [number, number, number]>();
+  for (const [v, [la, ln]] of coords) {
+    const s = subOf.get(v);
+    if (!s) continue;
+    const x = sums.get(s) ?? [0, 0, 0];
+    sums.set(s, [x[0] + la, x[1] + ln, x[2] + 1]);
+  }
+  for (const s of [...new Set(subLgds)].sort()) {
+    const x = sums.get(s);
+    if (x) lines.push(`s${s},${round3(x[0] / x[2])},${round3(x[1] / x[2])}`);
+  }
+  return lines.join('\n');
+}
+
+export type LocateKind = 'village' | 'subdistrict' | 'district' | 'state';
+export interface Located {
+  lat: number;
+  lng: number;
+  bbox?: BBox;
+  /** True when the point is a stand-in (sub-district or district centre), not the place itself. */
+  approx: boolean;
+  zoom: number;
+}
+export const LOCATE_ZOOM: Record<LocateKind, number> = { village: 15, subdistrict: 12, district: 10, state: 7 };
+
+const lineOf = (text: string, tag: string) => {
+  const at = text.startsWith(tag) ? 0 : text.indexOf(`\n${tag}`);
+  if (at < 0) return null;
+  const start = at === 0 ? 0 : at + 1;
+  const end = text.indexOf('\n', start);
+  return text.slice(start, end < 0 ? undefined : end).split(',');
+};
+const num = (v: string | undefined) => (v !== undefined && v !== '' && Number.isFinite(Number(v)) ? Number(v) : null);
+
+function districtLine(text: string): Located | null {
+  const l = lineOf(text, 'd,');
+  const [lat, lng] = [num(l?.[1]), num(l?.[2])];
+  if (!l || lat === null || lng === null) return null;
+  const box = l.slice(3, 7).map(num);
+  return { lat, lng, ...(box.length === 4 && box.every((b) => b !== null) ? { bbox: box as BBox } : {}), approx: false, zoom: LOCATE_ZOOM.district };
+}
+function point(text: string, tag: string, zoom: number): Located | null {
+  const l = lineOf(text, tag);
+  const [lat, lng] = [num(l?.[1]), num(l?.[2])];
+  return l && lat !== null && lng !== null ? { lat, lng, approx: false, zoom } : null;
+}
+
+/**
+ * Where to fly the map for a village, sub-district or district, from the district's geo text.
+ * A village without OSM coordinates falls back to its sub-district centre, then the district
+ * centre, marked `approx`. Pure.
+ */
+export function locateIn(text: string, kind: Exclude<LocateKind, 'state'>, lgd: string, subLgd?: string): Located | null {
+  const d = districtLine(text);
+  if (kind === 'district') return d;
+  if (kind === 'subdistrict') return point(text, `s${lgd},`, LOCATE_ZOOM.subdistrict) ?? (d && { ...d, bbox: undefined, approx: true, zoom: LOCATE_ZOOM.subdistrict });
+  const v = point(text, `${lgd},`, LOCATE_ZOOM.village);
+  if (v) return v;
+  const s = subLgd ? point(text, `s${subLgd},`, LOCATE_ZOOM.subdistrict) : null;
+  if (s) return { ...s, approx: true };
+  return d ? { lat: d.lat, lng: d.lng, approx: true, zoom: LOCATE_ZOOM.district } : null;
+}
+
+/** A district's box centre from the state outlines (when its geo text is missing). */
+export function districtFromPolygons(polys: DistrictPolygons, districtLgd: string): Located | null {
+  const d = polys.districts.find((x) => x.lgd === districtLgd);
+  if (!d) return null;
+  const [w, s, e, n] = d.bbox;
+  return { lat: round3((s + n) / 2), lng: round3((w + e) / 2), bbox: d.bbox.map(round3) as BBox, approx: false, zoom: LOCATE_ZOOM.district };
 }

@@ -1,9 +1,9 @@
 import { Hono, type Context } from 'hono';
-import { lgdCode, type PlacesDistrictsRes, type PlacesNearestRes, type PlacesPinRes, type PlacesStatesRes, type PlacesSubDistrictsRes, type PlacesVillagesRes } from '@anvaddya/shared';
+import { lgdCode, placesLocateQuery, placesLocateRes, type PlacesDistrictsRes, type PlacesNearestRes, type PlacesPinRes, type PlacesStatesRes, type PlacesSubDistrictsRes, type PlacesVillagesRes } from '@anvaddya/shared';
 import type { AppEnv } from '../env';
 import { ApiError } from '../lib/errors';
 import { PlacesStore } from '../places/store';
-import { districtAt, INDIA_BBOX, inBox, nearestVillages, round3 } from '../places/geo';
+import { districtAt, districtFromPolygons, INDIA_BBOX, inBox, locateIn, LOCATE_ZOOM, nearestVillages, round3, type Located } from '../places/geo';
 
 /** Requests per minute per IP. Counted in this isolate's memory: a KV counter would spend a KV write per request (1k/day free). */
 export const PLACES_RATE_PER_MIN = 120;
@@ -123,6 +123,39 @@ export const places = new Hono<AppEnv>()
       ...(sub ? { subDistrictLgd: sub } : {}),
       villages: villages.map((n) => ({ lgd: n.lgd, name: n.v![1], distanceKm: n.distanceKm })),
     } satisfies PlacesNearestRes);
+  })
+  /**
+   * D8: where the map flies for a picked place (PHASE_2_SPEC §5). Village → its OSM point, else
+   * its sub-district centre, else the district centre (`approx`). KV: the district's geo text
+   * (1 read; 0 from isolate memory); the state outlines only when that text is missing.
+   * Public place data, nothing personal; nothing is logged.
+   */
+  .get('/locate', async (c) => {
+    const q = placesLocateQuery.safeParse(c.req.query());
+    if (!q.success) throw new ApiError(400, 'invalid_request', 'kind and lgd (and district for a village or sub-district) are needed.');
+    const { kind, lgd, sub, state } = q.data;
+    const district = kind === 'district' ? lgd : q.data.district;
+    if (kind !== 'state' && !district) throw new ApiError(400, 'invalid_request', 'district is needed.');
+    const o = await open(c);
+    if (o instanceof Response) return o;
+    let at: Located | null = null;
+    if (kind === 'state') {
+      const s = (await o.store.polyIndex())?.find((x) => x.stateLgd === lgd);
+      if (s) {
+        const [w, so, e, n] = s.bbox;
+        at = { lat: round3((so + n) / 2), lng: round3((w + e) / 2), bbox: s.bbox.map(round3) as Located['bbox'], approx: false, zoom: LOCATE_ZOOM.state };
+      }
+    } else {
+      const text = await o.store.geo(district!);
+      at = text ? locateIn(text, kind, lgd, sub) : null;
+      if (!at && state) {
+        const polys = await o.store.polygons(state);
+        const d = polys ? districtFromPolygons(polys, district!) : null;
+        at = d && (kind === 'district' ? d : { lat: d.lat, lng: d.lng, approx: true, zoom: LOCATE_ZOOM.district });
+      }
+    }
+    if (!at) throw new ApiError(404, 'not_found', 'We do not have a map position for this place yet.');
+    return c.json(placesLocateRes.parse(at));
   })
   .get('/pin/:pin', async (c) => {
     const pin = c.req.param('pin');
