@@ -1,6 +1,11 @@
 import {
   BASELINE_VERSIONS,
   FARMER_REASONS,
+  buildFeatures,
+  missingCount,
+  predictOr,
+  type ModelFile,
+  type Prediction,
   priceBaseline,
   rankOptions,
   riskBaseline,
@@ -147,7 +152,15 @@ export interface EngineInput {
   outlook?: SeasonOutlook;
   /** The crop the farmer said they plan to grow: `alternatives` lists better ones. */
   named?: string;
+  /** Active trained model files (M6; from KV). Missing or invalid → the baseline answers. */
+  models?: Partial<Record<'suitability' | 'yield', unknown>>;
 }
+
+/** Per model: which version answered, how often, how often the baseline stood in, missing inputs. */
+export type ModelUsage = Record<
+  string,
+  { modelVersion: string; predictions: number; baselineUsed: number; missingInputs: number }
+>;
 
 export interface EngineOutput {
   ranked: RankedCrop[];
@@ -159,6 +172,8 @@ export interface EngineOutput {
   alternatives: RankedCrop[];
   /** Short-cycle crops that fit around the main one: empty until content marks them (C12c). */
   quick: RankedCrop[];
+  /** For the D1 `ml_runs` counters (no personal data). */
+  usage: ModelUsage;
 }
 
 const FARMER_REASON_SET: ReadonlySet<string> = new Set(FARMER_REASONS);
@@ -218,6 +233,7 @@ export function recommend(input: EngineInput): EngineOutput {
   );
 
   const options: ProfitInput[] = [];
+  const usage: ModelUsage = {};
   const scored: Scored[] = candidates.map((variant) => {
     const crop = crops.get(variant.cropId)!;
     const reasons: string[] = [];
@@ -242,32 +258,63 @@ export function recommend(input: EngineInput): EngineOutput {
     }
 
     // 3. Models (§6.5): suitability → yield → price → risk.
-    const suitability = suitabilityBaseline({
-      crop,
-      variant,
-      plot,
-      targetSowDate,
-      cell: input.cell,
-    });
-
-    // 2a. Water: drop crops that need more than the plot's sources give, unless the cell's season
-    // rain is enough for a rainfed crop (known only with cell features).
-    if (RANK[crop.waterNeed] > RANK[capacity] && !suitability.reasons.includes('rain_enough')) {
-      dropped = true;
-      if (!suitability.reasons.includes('rain_short')) reasons.push('water_too_little');
-    }
     const hist = input.districtYields
       ?.filter(
         (y) => y.cropId === crop.id && (y.season === variant.season || y.season === 'whole_year'),
       )
       .map((y) => ({ year: y.year, yieldTHa: y.yieldTHa }));
-    const yld = yieldBaseline({
+    const districtHistory = hist?.length ? hist : undefined;
+    const features = buildFeatures({
+      crop,
       variant,
-      suitability: suitability.value,
-      districtHistory: hist?.length ? hist : undefined,
+      plot,
+      targetSowDate,
+      cell: input.cell,
+      districtHistory,
       outlook: input.outlook,
-      irrigated,
     });
+    const missing = missingCount(features);
+
+    // Hard rules always use the baseline's reasons; a trained model, when active, gives the value.
+    const suitBase = suitabilityBaseline({ crop, variant, plot, targetSowDate, cell: input.cell });
+    const suitability = track(
+      usage,
+      'suitability',
+      missing,
+      predictOr(
+        input.models?.suitability,
+        features,
+        (o, m) => ({
+          ...suitBase,
+          value: unit(need(o.p)),
+          range: undefined,
+          confidence: 0.7,
+          modelVersion: m.modelVersion,
+        }),
+        () => suitBase,
+      ),
+    );
+
+    // 2a. Water: drop crops that need more than the plot's sources give, unless the cell's season
+    // rain is enough for a rainfed crop (known only with cell features).
+    if (RANK[crop.waterNeed] > RANK[capacity] && !suitBase.reasons.includes('rain_enough')) {
+      dropped = true;
+      if (!suitBase.reasons.includes('rain_short')) reasons.push('water_too_little');
+    }
+    const yieldBase = () =>
+      yieldBaseline({
+        variant,
+        suitability: suitability.value,
+        districtHistory,
+        outlook: input.outlook,
+        irrigated,
+      });
+    const yld = track(
+      usage,
+      'yield',
+      missing,
+      predictOr(input.models?.yield, features, quantilePrediction('yield_model'), yieldBase),
+    );
     const price = priceBaseline({
       harvestMonth: addMonths(targetSowDate, variant.durationDays),
       medianRsPerQtl: content.medianRsPerQtl[crop.id],
@@ -280,6 +327,8 @@ export function recommend(input: EngineInput): EngineOutput {
       floodProne: plot.floodProne,
       outlook: input.outlook,
     });
+    track(usage, 'price', missing, price);
+    track(usage, 'risk', missing, riskP);
     options.push({
       variantId: variant.id,
       cropId: crop.id,
@@ -404,11 +453,63 @@ export function recommend(input: EngineInput): EngineOutput {
     ranked,
     mix: mix.map((s, i) => ({ variantId: s.variant.id, share: shares[i]! })),
     engineVersion: ENGINE_VERSION,
-    modelVersions: ranking[0]?.modelVersions ?? { ...BASELINE_VERSIONS },
+    modelVersions: Object.fromEntries(
+      Object.entries({ ...BASELINE_VERSIONS, ...(ranking[0]?.modelVersions ?? {}) }).map(
+        ([k, v]) => [k, usage[k]?.modelVersion ?? v],
+      ),
+    ),
+    usage: Object.values(usage).length
+      ? {
+          ...usage,
+          profit: {
+            modelVersion: BASELINE_VERSIONS.profit,
+            predictions: 1,
+            baselineUsed: 0,
+            missingInputs: 0,
+          },
+        }
+      : {},
     alternatives,
     quick: [],
   };
 }
+
+function track<P extends Prediction>(usage: ModelUsage, model: string, missing: number, p: P): P {
+  const u = (usage[model] ??= {
+    modelVersion: p.modelVersion,
+    predictions: 0,
+    baselineUsed: 0,
+    missingInputs: 0,
+  });
+  u.modelVersion = p.modelVersion;
+  u.predictions++;
+  if (p.baselineUsed) u.baselineUsed++;
+  u.missingInputs += missing;
+  return p;
+}
+
+/** A required model output: missing → throw, so `predictOr` falls back to the baseline. */
+const need = (v: number | undefined) => {
+  if (v === undefined || !Number.isFinite(v)) throw new Error('model output missing');
+  return v;
+};
+const unit = (v: number) => Math.min(1, Math.max(0, v));
+
+/** p10/p50/p90 outputs (any order, clipped at 0) as a Prediction. */
+const quantilePrediction =
+  (reason: string) =>
+  (o: Record<string, number>, m: ModelFile): Prediction => {
+    const [p10, p50, p90] = [need(o.p10), need(o.p50), need(o.p90)]
+      .map((v) => Math.max(0, v))
+      .sort((a, b) => a - b) as [number, number, number];
+    return {
+      value: p50,
+      range: { p10, p50, p90 },
+      confidence: 0.7,
+      reasons: [reason],
+      modelVersion: m.modelVersion,
+    };
+  };
 
 const failedPenalty = (s: Scored, failed: Set<string>) =>
   failed.has(s.crop.id) ? 1 - ENGINE.failurePenalty : 1;
