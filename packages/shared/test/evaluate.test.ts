@@ -71,6 +71,15 @@ describe('M5 evaluator', () => {
     expect(evaluate(m, { rain: 150 }).p50).toBe(3); // ph missing → left
     expect(evaluate(m, [null, 8]).p50).toBe(0.5); // rain missing → left
     expect(evaluate(m, [150, Number.NaN]).p50).toBe(3);
+    // m: 1 sends a missing value right instead (LightGBM default_left = false).
+    const mr = loadModel({
+      ...tiny,
+      modelVersion: 'tiny-mr@1',
+      outputs: { p50: [[{ f: 0, t: 100, l: 1, r: 2, m: 1 }, { v: -0.5 }, { v: 2 }]] },
+    })!;
+    expect(evaluate(mr, { rain: 50 }).p50).toBe(0.5);
+    expect(evaluate(mr, { rain: 150 }).p50).toBe(3);
+    expect(evaluate(mr, {}).p50).toBe(3);
   });
 
   it('runs linear and lookup tables; data tables load but are not runnable', () => {
