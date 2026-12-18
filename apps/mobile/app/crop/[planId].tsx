@@ -233,9 +233,20 @@ export default function CropDetailScreen() {
           <SuggestionCard key={x.id} s={x} names={names} testID={`crop-suggestion-${x.kind}`} />
         ))}
 
-        <View className="flex-row flex-wrap gap-2">
-          {(['logAction', 'logProblem', 'logHarvest'] as const).map((k) => (
-            <Badge key={k} testID={`crop-${k}`} tone="soon" icon="clock-outline" label={`${t(`crop.${k}`)} · ${t('crop.soon')}`} />
+        {/* A24: logs (§8.1–8.3). Feedback shows once the crop is harvested. */}
+        <View className="gap-2">
+          {(data.plan.status === 'harvested'
+            ? (['feedback'] as const)
+            : (['action', 'problem', 'harvest'] as const)
+          ).map((k) => (
+            <BigButton
+              key={k}
+              testID={`crop-log-${k}`}
+              label={t(`log.open_${k}`)}
+              icon={k === 'action' ? 'clipboard-check-outline' : k === 'problem' ? 'alert-circle-outline' : k === 'harvest' ? 'basket-outline' : 'message-star-outline'}
+              variant="secondary"
+              onPress={() => router.push({ pathname: '/log/[planId]', params: { planId: data.plan.id, kind: k, crop: data.cropName } })}
+            />
           ))}
         </View>
         <BigButton testID="crop-back" label={t('crop.back')} icon="arrow-left" variant="secondary" onPress={() => router.back()} />

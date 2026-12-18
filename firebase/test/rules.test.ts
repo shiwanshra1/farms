@@ -483,8 +483,44 @@ describe('consents', () => {
 });
 
 describe('logs and alerts', () => {
-  it('Phase 1 logs are task completions only', async () => {
+  it('A24: a task log with harvest fields missing is refused', async () => {
     await assertFails(db('farmer').doc('farmers/f1/logs/l2').set({ ...logDoc, kind: 'harvest' }));
+  });
+  const base = { plotId: 'p1', date: '2026-12-12', ...meta };
+  const good: Record<string, Doc> = {
+    action: { kind: 'action', planId: 'c1', chip: 'fertiliser', qty: 50, qtyUnit: 'kg', costRs: 1400, ...base },
+    problem: { kind: 'problem', chip: 'pest', severity: 2, affectedPct: 20, note: 'leaf holes', ...base },
+    harvest: { kind: 'harvest', planId: 'c1', qty: 12, qtyUnit: 'qtl', soldNow: true, priceRsPerQtl: 2200, soldWhere: 'mandi', lastPicking: true, ...base },
+    feedback: { kind: 'feedback', planId: 'c1', overall: 4, adviceRight: 'partly', growAgain: true, wentWrong: ['weather'], ...base },
+  };
+  for (const [kind, doc] of Object.entries(good)) {
+    it(`A24: the farmer and staff of the zone may write a ${kind} log; others may not`, async () => {
+      await assertSucceeds(db('farmer').doc(`farmers/f1/logs/${kind}1`).set(doc));
+      await assertSucceeds(db('agent').doc(`farmers/f1/logs/${kind}2`).set(doc));
+      await assertFails(db('otherFarmer').doc(`farmers/f1/logs/${kind}3`).set(doc));
+      await assertFails(db('agentOther').doc(`farmers/f1/logs/${kind}4`).set(doc));
+    });
+  }
+  it('A24: bad values are refused', async () => {
+    const bad: Doc[] = [
+      { ...good.action, chip: 'dance' },
+      { ...good.action, costRs: -5 },
+      { ...good.problem, severity: 4 },
+      { ...good.problem, affectedPct: 150 },
+      { ...good.harvest, qtyUnit: 'ton' },
+      { ...good.harvest, lastPicking: 'yes' },
+      { ...good.harvest, planId: undefined },
+      { ...good.feedback, overall: 6 },
+      { ...good.feedback, adviceRight: 'maybe' },
+      { ...good.feedback, wentWrong: ['aliens'] },
+      { ...good.action, note: 'x'.repeat(501) },
+    ].map((d) => Object.fromEntries(Object.entries(d).filter(([, v]) => v !== undefined)));
+    for (const [i, d] of bad.entries()) await assertFails(db('farmer').doc(`farmers/f1/logs/bad${i}`).set(d));
+  });
+  it('A24: the last harvest may close the plan (status harvested)', async () => {
+    await assertSucceeds(
+      db('farmer').doc('farmers/f1/cropPlans/c1').update({ status: 'harvested', updatedAt: AT }),
+    );
   });
   it('a farmer cannot rewrite an alert’s text', async () => {
     await assertFails(

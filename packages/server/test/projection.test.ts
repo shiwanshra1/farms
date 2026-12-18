@@ -95,3 +95,21 @@ describe('cropProjection (UX 1.1 §10)', () => {
     expect(schema.parse(p)).toBeTruthy();
   });
 });
+
+describe('A24 logged costs flow into My actual costs', () => {
+  it('adds action costs per item; a typed item wins; other logs and deleted ones are ignored', async () => {
+    const { costsWithLogs } = await import('../src/projection');
+    const logs = [
+      { kind: 'action', chip: 'fertiliser', costRs: 1400 },
+      { kind: 'action', chip: 'fertiliser', costRs: 600 },
+      { kind: 'action', chip: 'spray', costRs: 850 },
+      { kind: 'action', costRs: 300 },
+      { kind: 'action', chip: 'weeding', costRs: 900, deletedAt: '2026-12-19' },
+      { kind: 'harvest', costRs: 5000 },
+      { kind: 'action', chip: 'sowing', costRs: 0 },
+    ];
+    expect(costsWithLogs(undefined, logs)).toEqual({ fertiliser: 2000, plant_protection: 850, other: 300 });
+    expect(costsWithLogs({ fertiliser: 2500, labour: 4000 }, logs)).toEqual({ fertiliser: 2500, plant_protection: 850, other: 300, labour: 4000 });
+    expect(costsWithLogs(undefined, [])).toBeUndefined();
+  });
+});
