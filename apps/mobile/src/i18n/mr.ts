@@ -188,6 +188,18 @@ export const mr: Messages = {
     notFound: 'हे शेत सापडले नाही.',
     back: 'माझ्या शेतांवर परत',
   },
+  layout: {
+    title: 'शेतात कसे बसेल',
+    pattern: 'पद्धत',
+    pattern_rows: 'ओळी',
+    pattern_grid: 'तुकडे',
+    pattern_border: 'मुख्य पिकाभोवती कडा',
+    pattern_alley: 'झाडांच्या ओळी, मध्ये पीक',
+    pattern_beds: 'वाफे',
+    cropLine: '{{crop}}: {{area}} एकर · सुमारे {{plants}} रोपे',
+    north: 'वर उत्तर आहे',
+    northShort: 'उ',
+  },
   plan: {
     tab_best: 'सर्वोत्तम पिके',
     tab_better: 'तुमच्या निवडीपेक्षा चांगली',

@@ -7,6 +7,7 @@ import { I18nProvider } from '@/i18n/context';
 import { requestPlan, saveCropPlans } from '@/features/plan/api';
 import { parseRec, type Rec } from '@/features/plan/plan';
 import { loadContent } from '@/features/content/api';
+import { loadPlots } from '@/features/plots/api';
 import * as content from '@anvaddya/content';
 import { engineSnapshotOf, recommend } from '@anvaddya/shared';
 
@@ -16,6 +17,16 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => mockParams,
   useFocusEffect: (cb: () => void) => jest.requireActual('react').useEffect(cb, [cb]),
 }));
+jest.mock('@maplibre/maplibre-react-native', () => {
+  const { View } = jest.requireActual('react-native');
+  const React = jest.requireActual('react');
+  return {
+    Map: ({ children }: { children: unknown }) => React.createElement(View, null, children),
+    Camera: () => null,
+    GeoJSONSource: ({ children }: { children: unknown }) => children,
+    Layer: () => null,
+  };
+});
 jest.mock('@/features/auth/session', () => {
   const user = { uid: 'u1' };
   return { useSession: () => ({ status: 'signedIn', user }) };
@@ -214,7 +225,7 @@ describe('A22 plan tabs', () => {
     await press('combo-maize+moong-select');
     expect(router.push).toHaveBeenCalledWith({
       pathname: '/plan/start',
-      params: { plotId: 'p1', rec: 'r1', v: 'maize-up-east-kharif,moong-up-east-zaid', s: '0.7,0.3' },
+      params: { plotId: 'p1', rec: 'r1', v: 'maize-up-east-kharif,moong-up-east-zaid', s: '0.7,0.3', c: 'maize+moong' },
     });
   });
 
@@ -250,6 +261,69 @@ describe('F16 Compare', () => {
 });
 
 describe('F17 Start season', () => {
+  it('A23: a combo draws its layout, follows the split and the pattern, and saves comboId + layout', async () => {
+    // About 1.65 acres (≈ 6,680 m²): 81.7 m × 81.7 m near Ballia.
+    const d = 81.7 / 2 / 111_000;
+    const boundary = [
+      { lat: 25.76 - d, lng: 84.15 - d },
+      { lat: 25.76 - d, lng: 84.15 + d },
+      { lat: 25.76 + d, lng: 84.15 + d },
+      { lat: 25.76 + d, lng: 84.15 - d },
+    ];
+    (loadPlots as jest.Mock).mockResolvedValueOnce([
+      { id: 'p1', name: 'North field', areaAcres: 1.65, areaLocal: 2.6, localUnit: 'bigha', boundary },
+    ]);
+    (loadContent as jest.Mock).mockResolvedValueOnce({
+      bundle: { version: 'cv1', crops: content.crops },
+      from: 'cache',
+      raw: '{}',
+    });
+    mockRec = parseRec(
+      'r1',
+      {
+        ...approved(),
+        combos: [
+          {
+            id: 'maize+moong',
+            label: '1 + 1',
+            items: [
+              { variantId: 'maize-up-east-kharif', share: 0.7, pattern: 'border' },
+              { variantId: 'moong-up-east-zaid', share: 0.3, pattern: 'border' },
+            ],
+            totals: { investmentRs: 1, profitRs: { low: 1, high: 2 }, riskPct: 1 },
+            reasons: [],
+          },
+        ],
+      },
+      1,
+    );
+    mockParams = { plotId: 'p1', rec: 'r1', v: 'maize-up-east-kharif,moong-up-east-zaid', s: '0.7,0.3', c: 'maize+moong' };
+    await wrap(<StartScreen />);
+    await screen.findByTestId('start-layout');
+    // The combo's split and pattern come first.
+    expect(screen.getByTestId('start-maize-up-east-kharif-area')).toHaveTextContent('1.15 of 1.65 acre');
+    expect(screen.getByTestId('start-pattern-border').props.accessibilityState).toEqual({ checked: true });
+    const line = () => screen.getByTestId('start-layout-maize').props.children as string;
+    expect(line()).toMatch(/^Maize: \d\.\d\d acre · about \d+ plants$/);
+    const before = line();
+    // Sum stays fixed; the layout follows the split at once.
+    await press('start-moong-up-east-zaid-more');
+    expect(screen.getByTestId('start-maize-up-east-kharif-area')).toHaveTextContent('1.05 of 1.65 acre');
+    expect(line()).not.toBe(before); // less maize area on the map too
+    await press('start-pattern-rows');
+    expect(screen.getByTestId('start-pattern-rows').props.accessibilityState).toEqual({ checked: true });
+    expect(screen.getByTestId('start-layout-map-north')).toBeTruthy();
+
+    await press('start-go');
+    expect(saveCropPlans).toHaveBeenCalledTimes(1); // one batch: one write per plan
+    const [, plans] = (saveCropPlans as jest.Mock).mock.calls[0];
+    expect(plans).toHaveLength(2);
+    for (const pl of plans) expect(pl).toMatchObject({ comboId: 'maize+moong', layout: { pattern: 'rows' } });
+    expect(plans[0].layout.share + plans[1].layout.share).toBeCloseTo(1, 2);
+    // Maize spacing 0.6 m × 0.2 m: plants ≈ area ÷ 0.12 m².
+    expect(plans[0].layout.plantCount).toBeGreaterThan(30000);
+  });
+
   it('splits the plot by the mix, keeps the sum when adjusted, and creates crop plans', async () => {
     mockRec = approved();
     mockParams = { plotId: 'p1', rec: 'r1', v: 'maize-up-east-kharif,moong-up-east-zaid' };
