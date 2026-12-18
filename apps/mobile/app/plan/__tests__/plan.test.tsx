@@ -157,6 +157,86 @@ describe('F15 Plan this season', () => {
   });
 });
 
+describe('A22 plan tabs', () => {
+  const phase2 = (): Rec =>
+    parseRec(
+      'r1',
+      {
+        ...approved(),
+        named: 'paddy',
+        ranked: [
+          { ...crop('maize-up-east-kharif', 'maize', 'recommended', ['water_ok'], 40), riskAdjustedProfit: 60000 },
+          { ...crop('moong-up-east-zaid', 'moong', 'good_add_on', ['risk_low']), riskAdjustedProfit: 50000 },
+          { ...crop('paddy-up-east-kharif', 'paddy', 'good_backup', ['water_ok']), riskAdjustedProfit: 45000 },
+        ],
+        // A stale or wrong alternative earning less than paddy must never be shown.
+        alternatives: [
+          { ...crop('maize-up-east-kharif', 'maize', 'recommended', ['water_ok'], 40), riskAdjustedProfit: 60000 },
+          { ...crop('arhar-up-east-kharif', 'arhar', 'good_backup', ['water_ok']), riskAdjustedProfit: 40000 },
+        ],
+        quick: [{ ...crop('moong-up-east-zaid', 'moong', 'good_add_on', ['risk_low']), fitsFrom: '2027-06-20', fitsTo: '2027-08-24' }],
+        combos: [
+          {
+            id: 'maize+moong',
+            label: '1 + 1',
+            items: [
+              { variantId: 'maize-up-east-kharif', share: 0.7, pattern: 'rows' },
+              { variantId: 'moong-up-east-zaid', share: 0.3, pattern: 'rows' },
+            ],
+            totals: { investmentRs: 30000, profitRs: { low: 40000, high: 90000 }, riskPct: 25 },
+            reasons: ['combo_diverse'],
+          },
+        ],
+      },
+      1,
+    )!;
+
+  it('shows four tabs; Better shows only crops earning more, with the difference', async () => {
+    mockRec = phase2();
+    await wrap(<PlanScreen />);
+    for (const k of ['best', 'better', 'quick', 'combos']) await screen.findByTestId(`plan-tab-${k}`);
+    expect(screen.getByTestId('plan-tab-best').props.accessibilityState).toEqual({ checked: true });
+
+    await press('plan-tab-better');
+    expect(screen.getByTestId('plan-your-choice')).toHaveTextContent('Your choice: Paddy (Rice)');
+    expect(screen.getByTestId('crop-maize-up-east-kharif-fact-5')).toHaveTextContent(
+      'About ₹15,000 more per acre after risk',
+    );
+    expect(screen.queryByTestId('crop-arhar-up-east-kharif')).toBeNull();
+
+    await press('plan-tab-quick');
+    expect(screen.getByTestId('crop-moong-up-east-zaid-fact-5')).toHaveTextContent('In the field 2027-06-20 to 2027-08-24');
+    expect(screen.queryByTestId('crop-maize-up-east-kharif')).toBeNull();
+
+    await press('plan-tab-combos');
+    expect(screen.getByTestId('combo-maize+moong-fact-0')).toHaveTextContent('Maize 70% + Green Gram (Moong) 30%');
+    expect(screen.getByTestId('combo-maize+moong-fact-3')).toHaveTextContent('Profit: ₹40,000 to ₹90,000');
+    await press('combo-maize+moong-select');
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/plan/start',
+      params: { plotId: 'p1', rec: 'r1', v: 'maize-up-east-kharif,moong-up-east-zaid', s: '0.7,0.3' },
+    });
+  });
+
+  it('empty tabs explain themselves; a named crop is sent with Ask', async () => {
+    mockRec = approved();
+    await wrap(<PlanScreen />);
+    await press(await screen.findByTestId('plan-tab-better').then(() => 'plan-tab-better'));
+    expect(screen.getByTestId('plan-better-empty')).toHaveTextContent(/Pick the crop you plan to grow/);
+    await press('plan-tab-quick');
+    expect(screen.getByTestId('plan-quick-empty')).toBeTruthy();
+    await press('plan-tab-combos');
+    expect(screen.getByTestId('plan-combos-empty')).toBeTruthy();
+  });
+
+  it('screen reader: each card speaks its summary', async () => {
+    mockRec = phase2();
+    await wrap(<PlanScreen />);
+    await press(await screen.findByTestId('plan-tab-combos').then(() => 'plan-tab-combos'));
+    expect(screen.getByTestId('combo-maize+moong-listen')).toBeTruthy();
+  });
+});
+
 describe('F16 Compare', () => {
   it('shows the chosen crops side by side', async () => {
     mockRec = approved();

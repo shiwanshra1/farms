@@ -414,4 +414,51 @@ describe('B15 engine 2.0 (ML interfaces)', () => {
     expect(arhar(nino).returnPerAcre).toBeLessThan(arhar(neutral).returnPerAcre);
     expect(arhar(nino).reasons).toContain('outlook_el_nino');
   });
+
+  it('A22: alternatives always earn more after risk than the named crop', () => {
+    for (const named of ['maize', 'paddy', 'arhar']) {
+      const out = recommend(base({ content, named }));
+      const own = Math.max(
+        ...out.ranked.filter((r) => r.cropId === named).map((r) => r.riskAdjustedProfit!),
+      );
+      for (const a of out.alternatives) expect(a.riskAdjustedProfit!).toBeGreaterThan(own);
+    }
+  });
+
+  it('A22: quick crops are the kept short-cycle ones, with the days they take', () => {
+    const c2 = {
+      ...content,
+      crops: [...crops, mkCrop('moong', { waterNeed: 'low', shortCycle: true })],
+      variants: [...content.variants, mkVariant('moong', { durationDays: 65 })],
+      medianRsPerQtl: { ...content.medianRsPerQtl, moong: 7000 },
+    };
+    const out = recommend(base({ content: c2 }));
+    expect(out.quick.map((q) => q.cropId)).toEqual(['moong']);
+    expect(out.quick[0]).toMatchObject({ fitsFrom: '2027-06-10', fitsTo: '2027-08-14' });
+    expect(recommend(base({ content })).combos).toEqual([]); // no compatibility content → no combos
+  });
+
+  it('A22: combos come from M-COMBO, never put an avoid pair together, and fit the stored shape', async () => {
+    const { combo } = await import('@anvaddya/shared');
+    const reason = { en: 'x', hi: 'x' };
+    const c3 = {
+      ...content,
+      crops: [...crops, mkCrop('moong', { waterNeed: 'low', family: 'pulse' })],
+      variants: [...content.variants, mkVariant('moong', { durationDays: 65 })],
+      medianRsPerQtl: { ...content.medianRsPerQtl, moong: 7000 },
+      compatibility: [
+        { a: 'paddy', b: 'arhar', relation: 'avoid' as const, reason },
+        { a: 'maize', b: 'moong', relation: 'companion' as const, reason },
+      ],
+    };
+    const out = recommend(base({ content: c3, plot: { ...base().plot, areaAcres: 2 } }));
+    expect(out.combos.length).toBeGreaterThanOrEqual(3);
+    for (const c of out.combos) {
+      expect(() => combo.parse(c)).not.toThrow();
+      const ids = c.items.map((i) => i.variantId);
+      expect(ids.includes('paddy-v') && ids.includes('arhar-v')).toBe(false);
+      expect(c.items.reduce((a, i) => a + i.share, 0)).toBeCloseTo(1, 6);
+      expect(c.totals.profitRs.low).toBeLessThanOrEqual(c.totals.profitRs.high);
+    }
+  });
 });

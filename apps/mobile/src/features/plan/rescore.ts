@@ -30,6 +30,9 @@ export function engineContent(bundle: ContentBundle, raw: string): EngineContent
       crops: bundle.crops ?? [],
       variants: bundle.variants ?? [],
       riskCalendar: bundle.riskCalendar ?? [],
+      ...(bundle.compatibility ? { compatibility: bundle.compatibility } : {}),
+      ...(bundle.combos ? { combos: bundle.combos } : {}),
+      ...(bundle.livestock ? { livestock: bundle.livestock } : {}),
       medianRsPerQtl: Object.fromEntries(
         Object.entries(medians).filter((e): e is [string, number] => typeof e[1] === 'number'),
       ),
