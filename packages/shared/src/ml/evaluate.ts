@@ -12,7 +12,7 @@ import { modelFile, type ModelFile, type Prediction, type TreeNode } from './typ
  *   runs, otherwise the baseline with `baselineUsed: true`.
  *
  * Trees: a split sends a value `<= t` left, `> t` right; a missing value (null, undefined, NaN)
- * goes left, as the exporter writes it. Tree outputs are summed, plus `baseScore`, then transformed.
+ * goes left, or right where the node says `m: 1` (the exporter copies LightGBM's choice). Tree outputs are summed, plus `baseScore`, then transformed.
  */
 
 /** Features by name (missing → null) or as an array in the model's `features` order. */
@@ -127,6 +127,8 @@ interface Packed {
   thr: Float64Array;
   left: Int32Array;
   right: Int32Array;
+  /** 1: a missing value goes right. */
+  missRight: Uint8Array;
 }
 const packedCache = new WeakMap<ModelFile, Record<string, Packed[]>>();
 
@@ -137,6 +139,7 @@ function pack(tree: readonly TreeNode[]): Packed {
     thr: new Float64Array(n),
     left: new Int32Array(n),
     right: new Int32Array(n),
+    missRight: new Uint8Array(n),
   };
   for (let i = 0; i < n; i++) {
     const node = tree[i]!;
@@ -148,6 +151,7 @@ function pack(tree: readonly TreeNode[]): Packed {
       p.thr[i] = node.t;
       p.left[i] = node.l;
       p.right[i] = node.r;
+      p.missRight[i] = node.m === 1 ? 1 : 0;
     }
   }
   return p;
@@ -166,7 +170,15 @@ function walk(t: Packed, x: Float64Array): number {
   let i = 0;
   // Child indices always point forward (checked on load), so this ends.
   for (let f = t.feat[0]!; f >= 0; f = t.feat[i]!) {
-    i = x[f]! > t.thr[i]! ? t.right[i]! : t.left[i]!; // NaN > t is false: missing goes left
+    const v = x[f]!;
+    i =
+      v > t.thr[i]!
+        ? t.right[i]!
+        : v <= t.thr[i]!
+          ? t.left[i]!
+          : t.missRight[i]
+            ? t.right[i]!
+            : t.left[i]!;
   }
   return t.thr[i]!;
 }

@@ -36,6 +36,8 @@ def make_tree(rng: random.Random, depth: int) -> list[dict]:
         l, r = len(nodes), len(nodes) + 1
         nodes += [{}, {}]
         nodes[i] = {'f': f, 't': round(rng.uniform(lo, hi), 4), 'l': l, 'r': r}
+        if rng.random() < 0.3:
+            nodes[i]['m'] = 1  # missing goes right (LightGBM default_left = false)
         queue += [(l, d + 1), (r, d + 1)]
     return nodes
 
@@ -44,7 +46,10 @@ def walk(tree: list[dict], x: list[float | None]) -> float:
     n = tree[0]
     while 'v' not in n:
         v = x[n['f']]
-        n = tree[n['r'] if v is not None and v > n['t'] else n['l']]
+        if v is None:
+            n = tree[n['r'] if n.get('m') == 1 else n['l']]
+        else:
+            n = tree[n['r'] if v > n['t'] else n['l']]
     return n['v']
 
 

@@ -111,13 +111,17 @@ const modelMeta = {
   serverOnly: z.boolean().default(false),
 };
 
-/** A tree node: a split (feature index, threshold, children) or a leaf (value). Missing values go left. */
+/**
+ * A tree node: a split (feature index, threshold, children) or a leaf (value). A value `<= t` goes
+ * left, `> t` right; a missing value goes left, or right when `m` is 1 (as LightGBM decided).
+ */
 export const treeNode = z.union([
   z.object({
     f: z.number().int().nonnegative(),
     t: z.number(),
     l: z.number().int().nonnegative(),
     r: z.number().int().nonnegative(),
+    m: z.literal(1).optional(),
   }),
   z.object({ v: z.number() }),
 ]);
