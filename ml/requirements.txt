@@ -1,0 +1,7 @@
+# M1 pipelines (H3 maths runs in Node with h3-js from the repo: ml/pipelines/h3cells.mjs)
+# (Python 3.11+): python -m venv ml/.venv && ml/.venv/Scripts/python -m pip install -r ml/requirements.txt
+numpy==2.5.5
+pandas==3.1.2
+pyarrow==26.0.1
+rasterio==1.5.2
+shapely==2.2.0

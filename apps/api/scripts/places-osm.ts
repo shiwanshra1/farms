@@ -251,7 +251,12 @@ function main() {
   if (remote && only) throw new Error('Upload needs every zone: drop --zone.');
   for (const t of TARGETS.filter((x) => !only || x.zone === only)) {
     const file = `${root}osm/${t.zone}-latest.osm.pbf`;
-    if (!existsSync(file)) throw new Error(`Missing ${file}`);
+    if (!existsSync(file)) {
+      // M1 needs only the pilot states: a dry run skips a missing zone; an upload needs every zone.
+      if (remote) throw new Error(`Missing ${file}`);
+      say(`\n== ${t.state}: skipped, no ${file}`);
+      continue;
+    }
     const state = lgd.states.find((s) => s.name.en.toLowerCase() === t.state.toLowerCase());
     if (!state) throw new Error(`No LGD state ${t.state}`);
     const stateDistricts = lgd.districts.filter((d) => d.stateLgd === state.lgd);

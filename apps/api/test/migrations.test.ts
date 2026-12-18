@@ -10,7 +10,7 @@ interface SqliteDb {
 type NodeSqlite = { DatabaseSync: new (path: string) => SqliteDb };
 type NodeFs = { readdirSync(p: URL): string[]; readFileSync(p: URL, enc: 'utf8'): string };
 
-const TABLES = ['audit_log', 'd1_writes', 'job_runs', 'mandi_map', 'mandi_markets', 'mandi_prices', 'mandi_series', 'message_log', 'weather_history'];
+const TABLES = ['audit_log', 'cell_features', 'd1_writes', 'district_crop_stats', 'job_runs', 'mandi_map', 'mandi_markets', 'mandi_prices', 'mandi_series', 'message_log', 'outlook_history', 'weather_history'];
 
 describe('D1 migrations', () => {
   it('apply cleanly (files without ALTER also twice) and create the TRD §7.5 + 1.1 tables', async () => {
@@ -41,5 +41,13 @@ describe('D1 migrations', () => {
     const sql = fs.readFileSync(new URL('../migrations/0001_init.sql', import.meta.url), 'utf8');
     expect(sql).toMatch(/wa_id_hash/);
     expect(sql).not.toMatch(/\b(phone|email|name)\s+TEXT/i);
+  });
+
+  it('M1: the ML feature tables hold no personal data (areas and districts only)', async () => {
+    const fs = (await import('node:fs' as string)) as NodeFs;
+    const sql = fs.readFileSync(new URL('../migrations/0004_ml.sql', import.meta.url), 'utf8').replace(/--.*$/gm, '');
+    const cols = [...sql.matchAll(/^\s+([a-z_0-9]+)\s+(TEXT|REAL|INTEGER)/gm)].map((m) => m[1]);
+    expect(cols).toContain('cell');
+    for (const c of cols) expect(c).not.toMatch(/phone|email|name|uid|user|farmer|plot|lat|lng|lon|address/);
   });
 });
