@@ -5,6 +5,7 @@ import { localDate, rupees } from './primitives';
 import { lgdCode, placeDistrict, placeState, placeSubDistrict, placeVillage } from './places';
 import { priceForecast } from './forecast';
 import { cropProjection } from './projection';
+import { daySummary } from './models/ops';
 
 /**
  * Contracts between the app/console and the API Worker (TRD §9). Each B step
@@ -182,3 +183,15 @@ export const adminHealthRes = z.object({
   mandiSkipped: z.number().int().nonnegative().optional(),
 });
 export type AdminHealthRes = z.infer<typeof adminHealthRes>;
+
+/**
+ * GET /v1/weather/:cell (A20): the forecast of a plot's H3 cell when `weatherCells/{cell}` does not
+ * exist yet (a plot added since the last scan). The Worker fetches MET Norway once, writes the cell
+ * and adds it to the scan list. Signed-in farmers; at most 10 fetches a day each.
+ */
+export const weatherCellRes = z.object({
+  cell: z.string().min(1),
+  days: z.array(daySummary).max(10),
+  fetchedAt: z.string(),
+});
+export type WeatherCellRes = z.infer<typeof weatherCellRes>;
