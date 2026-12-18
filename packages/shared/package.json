@@ -10,7 +10,8 @@
   },
   "scripts": {
     "typecheck": "tsc -p .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "ml:parity": "python ../../ml/export/parity.py && vitest run test/evaluate.test.ts"
   },
   "dependencies": {
     "@turf/area": "~7.5.1",
