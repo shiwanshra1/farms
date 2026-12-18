@@ -194,7 +194,12 @@ export const commodity = z.object({
 export type Commodity = z.infer<typeof commodity>;
 
 /** MSP, ₹/qtl, entered by the founder each season (D8). */
-export const mspEntry = z.object({ cropId: z.string(), year: z.string().regex(/^\d{4}-\d{2}$/), season, rsPerQtl: rupees });
+export const mspEntry = z.object({
+  cropId: z.string(),
+  year: z.string().regex(/^\d{4}-\d{2}$/),
+  season,
+  rsPerQtl: rupees,
+});
 export type MspEntry = z.infer<typeof mspEntry>;
 
 /** Default cost of cultivation per acre, by crop and state (D8; PLACEHOLDER until entered). */
@@ -203,7 +208,15 @@ export const costRow = z.object({
   /** Empty = all states. */
   stateId: stateId.optional(),
   perAcreRs: z.partialRecord(
-    z.enum(['seed', 'fertiliser', 'plant_protection', 'labour', 'irrigation', 'machinery', 'other']),
+    z.enum([
+      'seed',
+      'fertiliser',
+      'plant_protection',
+      'labour',
+      'irrigation',
+      'machinery',
+      'other',
+    ]),
     rupees.nonnegative(),
   ),
 });
@@ -249,5 +262,10 @@ export const contentBundle = z.object({
   thresholds11: thresholds11.optional(),
   /** Phase 2 (D14): pilot districts and their status. */
   pilotRegions: z.array(pilotRegion).optional(),
+  /**
+   * M7: trained model files the phone may run (never `serverOnly`), checked with `loadModel` when
+   * used. The phone takes the one whose version a plan names.
+   */
+  models: z.array(z.unknown()).max(20).optional(),
 });
 export type ContentBundle = z.infer<typeof contentBundle>;
