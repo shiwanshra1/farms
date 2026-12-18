@@ -493,6 +493,8 @@ export const en = {
       land_buy: 'Buy land',
       land_lease_in: 'Take land on lease',
       land_lease_out: 'Give land on lease',
+      organic_help: 'Organic farming help',
+      export_help: 'Export help',
     },
     where: 'Where',
     useLocation: 'Use my current location',

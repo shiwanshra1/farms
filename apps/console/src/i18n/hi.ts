@@ -290,6 +290,8 @@ export const consoleHi: ConsoleMessages = {
     land_buy: 'ज़मीन: खरीदनी है',
     land_lease_in: 'ज़मीन: पट्टे पर लेनी है',
     land_lease_out: 'ज़मीन: पट्टे पर देनी है',
+    organic_help: 'जैविक खेती में मदद',
+    export_help: 'निर्यात में मदद',
   },
   requestStatus: {
     sent: 'नया',

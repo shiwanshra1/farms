@@ -1,10 +1,11 @@
 import { z } from 'zod';
 
 /**
- * Login roles (TRD §6.4). Partners have no login in Phase 1.
+ * Login roles (TRD §6.4). Phase 2 adds `partner` (workers, machine owners, drone operators,
+ * experts; same app, role-based) and `buyer` (marketplace buyers who do not farm).
  * Staff roles are Firebase custom claims set only by the API Worker.
  */
-export const ROLES = ['farmer', 'agent', 'zone_manager', 'admin'] as const;
+export const ROLES = ['farmer', 'agent', 'zone_manager', 'admin', 'partner', 'buyer'] as const;
 export const role = z.enum(ROLES);
 export type Role = z.infer<typeof role>;
 

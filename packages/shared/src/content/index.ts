@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { pilotRegion } from '../pilot';
 import { i18nText, rupees } from '../primitives';
 import { languageCode } from '../languages';
 import { stateId } from '../geo';
@@ -246,5 +247,7 @@ export const contentBundle = z.object({
   /** stateId → agro region for districts without their own content. */
   stateDefaultRegion: z.record(z.string(), z.string()).optional(),
   thresholds11: thresholds11.optional(),
+  /** Phase 2 (D14): pilot districts and their status. */
+  pilotRegions: z.array(pilotRegion).optional(),
 });
 export type ContentBundle = z.infer<typeof contentBundle>;

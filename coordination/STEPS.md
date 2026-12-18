@@ -97,3 +97,54 @@ Spec and acceptance criteria: `docs/UX_REVAMP_1_1.md` §15. Fast path §18 appli
 ## Merge order that avoids waiting
 
 Saturday: merge S0b, then S1 as soon as they are done (the console uses the shared models), then C1, C2, A1, S2 as they finish. After that, merge any finished step from either track. Changes to `packages/shared` always merge before the console screens that use them.
+
+## Phase 2 (approved 18 Dec 2026) — one release, 0.3.0
+
+Spec: `docs/PHASE_2_SPEC.md`; order, pilot regions and pacing: `docs/PHASE_2_ROADMAP.md`. The founder gave the console lane to the app agent (14 Dec), so the **app** agent (Claude Code) owns every step below unless the founder reassigns console steps to Antigravity. `ml/` is in the app lane. Steps merge to `main` one by one; testers get nothing new until step 44 builds 0.3.0.
+
+| Order | Step | Notes |
+|---|---|---|
+| 1 | S4 Docs and shared models for Phase 2 | founder OK given (18 Dec); shared and docs in separate commits |
+| 2 | P0 Pilot regions + D1 write budget | content `pilotRegions.json`; mandi import, live top-up, history limited to pilot districts |
+| 3 | A19 Button routing bug | needs the founder's button list |
+| 4 | A20 Weather and risk on Crop and Plot detail | |
+| 5 | D8 Place coordinates | |
+| 6 | A21 Map search bar | |
+| 7 | C12a Wave 1 crop content (MP, Rajasthan) | PLACEHOLDER |
+| 8 | A37a Marathi | native speaker check before Wave 2 goes live |
+| 9 | C12b Wave 2 crop content | PLACEHOLDER |
+| 10 | D9 Data probes | |
+| 11 | M1 Feature pipelines (pilot districts only) | Python in `ml/` |
+| 12 | M2 Baseline models | |
+| 13 | M5 Shared evaluator + parity | |
+| 14 | B15 Engine 2.0 | |
+| 15 | M6 Models in the Worker | |
+| 16 | M3 First trained model | founder approves before it replaces the baseline |
+| 17 | K1 ML console page | |
+| 18 | M7 Models on the phone | |
+| 19 | M8 Monitoring | |
+| 20 | C12c Combo content | PLACEHOLDER |
+| 21 | M4 Combo and layout engine | |
+| 22 | A22 Plan screens 2.0 | |
+| 23 | A23 Layout + Start season with combos | |
+| 24 | A24 Logs | |
+| 25 | A34 Edit boundary + crop variety | |
+| 26 | A25 + B16 Plan next season | |
+| 27 | A26 Organic toolkit | |
+| 28 | B17 Bookings API | |
+| 29 | A27 Booking for farmers | |
+| 30 | A28 Partner mode | |
+| 31 | A29 + C16–C19 Setup projects and console dispatch | |
+| 32 | A30 UPI pay | |
+| 33 | B18 Marketplace API | |
+| 34 | A31 Sell my produce, byproducts, buyers | |
+| 35 | A32 Export section | |
+| 36 | B19 + A33 Land listings | no uploads (D15) |
+| 37 | A35 Policy and nominee | |
+| 38 | A36 Field agent mode | |
+| 39 | A37b Punjabi and Gujarati | native speaker check |
+| 40 | B20 + A38 Razorpay premium | built switched off until the founder gives the premium list and test keys |
+| 41 | K2–K8 Remaining console pages | |
+| 42 | A37c Telugu, Kannada, Malayalam, Assamese | native speaker check |
+| 43 | C12d Wave 4 crop content | PLACEHOLDER |
+| 44 | R0.3.0 Release | full checks, phones APK 0.3.0 |

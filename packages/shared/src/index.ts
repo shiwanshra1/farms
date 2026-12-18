@@ -13,4 +13,6 @@ export * from './forecast';
 export * from './projection';
 export * from './suggest';
 export * from './places';
+export * from './ml';
+export * from './pilot';
 export * from './api';

@@ -1,5 +1,5 @@
 /**
- * Firestore paths for the Phase 1 collections (TRD §1A), in one place.
+ * Firestore paths (TRD §1A; Phase 2 collections from docs/PHASE_2_SPEC.md §16.1), in one place.
  * Shaped around one rule: a farmer opening the app costs about one read.
  */
 export const col = {
@@ -13,6 +13,21 @@ export const col = {
   riskEvents: 'riskEvents',
   serviceRequests: 'serviceRequests',
   content: 'content',
+  // Phase 2 (§16.1)
+  partners: 'partners',
+  rateCards: 'rateCards',
+  bookings: 'bookings',
+  setupProjects: 'setupProjects',
+  listings: 'listings',
+  orders: 'orders',
+  buyers: 'buyers',
+  landListings: 'landListings',
+  landInterests: 'landInterests',
+  subscriptions: 'subscriptions',
+  ledger: 'ledger',
+  tickets: 'tickets',
+  zones: 'zones',
+  agentTasks: 'agentTasks',
 } as const;
 
 export const sub = {
@@ -22,6 +37,7 @@ export const sub = {
   logs: 'logs',
   alerts: 'alerts',
   consents: 'consents',
+  policies: 'policies',
 } as const;
 
 const farmerSub = (farmerId: string, s: string) => `${col.farmers}/${farmerId}/${s}`;
@@ -46,4 +62,21 @@ export const path = {
   riskEvent: (id: string) => `${col.riskEvents}/${id}`,
   serviceRequest: (id: string) => `${col.serviceRequests}/${id}`,
   content: (version: string) => `${col.content}/${version}`,
+  // Phase 2
+  policies: (farmerId: string) => farmerSub(farmerId, sub.policies),
+  partner: (id: string) => `${col.partners}/${id}`,
+  rateCard: (zoneId: string, service: string, unit: string) => `${col.rateCards}/${zoneId}_${service}_${unit}`,
+  booking: (id: string) => `${col.bookings}/${id}`,
+  setupProject: (id: string) => `${col.setupProjects}/${id}`,
+  listing: (id: string) => `${col.listings}/${id}`,
+  order: (id: string) => `${col.orders}/${id}`,
+  orderContact: (id: string) => `${col.orders}/${id}/private/contact`,
+  buyer: (id: string) => `${col.buyers}/${id}`,
+  landListing: (id: string) => `${col.landListings}/${id}`,
+  landInterest: (id: string) => `${col.landInterests}/${id}`,
+  subscription: (uid: string) => `${col.subscriptions}/${uid}`,
+  ledgerEntry: (id: string) => `${col.ledger}/${id}`,
+  ticket: (id: string) => `${col.tickets}/${id}`,
+  zone: (id: string) => `${col.zones}/${id}`,
+  agentTask: (id: string) => `${col.agentTasks}/${id}`,
 } as const;
