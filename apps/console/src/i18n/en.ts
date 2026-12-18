@@ -271,6 +271,10 @@ export const consoleEn = {
       costs: 'Cost of cultivation per acre · 1.1',
       stateDefaultRegion: 'Default agro region per state · 1.1',
       thresholds11: 'Projection and suggestion thresholds · 1.1',
+      compatibility: 'Crop pairs (companion / avoid) · Phase 2',
+      combos: 'Combos and intercrops · Phase 2',
+      livestock: 'Livestock and fish units · Phase 2',
+      rotations: 'Rotation rules · Phase 2',
     },
   },
   requestTypes: {

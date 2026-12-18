@@ -16,6 +16,10 @@ export const CONTENT_FILES = [
   'costs',
   'stateDefaultRegion',
   'thresholds11',
+  'compatibility',
+  'combos',
+  'livestock',
+  'rotations',
 ] as const;
 export type ContentFileKey = (typeof CONTENT_FILES)[number];
 
@@ -33,7 +37,9 @@ const isPlaceholder = (rec: unknown): boolean => {
   return typeof r._placeholderNote === 'string' && r._placeholderNote.includes('PLACEHOLDER');
 };
 
-export function contentSummary(data: Record<ContentFileKey, unknown> = contentData): ContentFileRow[] {
+export function contentSummary(
+  data: Record<ContentFileKey, unknown> = contentData,
+): ContentFileRow[] {
   return CONTENT_FILES.map((key) => {
     const value = data[key];
     const list = Array.isArray(value) ? (value as unknown[]) : [value];

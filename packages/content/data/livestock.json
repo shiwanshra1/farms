@@ -1,0 +1,112 @@
+[
+  {
+    "id": "dairy-2",
+    "kind": "dairy",
+    "name": {
+      "hi": "डेयरी",
+      "en": "Dairy"
+    },
+    "unit": {
+      "hi": "2 गाय",
+      "en": "2 cows"
+    },
+    "spaceSqm": 60,
+    "waterLitresPerDay": 200,
+    "setupCostRs": 120000,
+    "runningCostRsPerYear": 60000,
+    "incomeRsPerYear": 110000,
+    "feedFromResidue": ["wheat", "paddy", "maize", "bajra", "jowar", "chana", "moong"],
+    "manureKgPerYear": 9000,
+    "minPlotAcres": 1,
+    "labourHoursPerDay": 3,
+    "_placeholderNote": "PLACEHOLDER — founder to verify"
+  },
+  {
+    "id": "poultry-100",
+    "kind": "poultry",
+    "name": {
+      "hi": "घर के पीछे मुर्गी पालन",
+      "en": "Backyard poultry"
+    },
+    "unit": {
+      "hi": "100 मुर्गियाँ",
+      "en": "100 birds"
+    },
+    "spaceSqm": 40,
+    "waterLitresPerDay": 30,
+    "setupCostRs": 40000,
+    "runningCostRsPerYear": 30000,
+    "incomeRsPerYear": 55000,
+    "feedFromResidue": ["maize", "bajra", "jowar"],
+    "manureKgPerYear": 1500,
+    "minPlotAcres": 0.5,
+    "labourHoursPerDay": 1,
+    "_placeholderNote": "PLACEHOLDER — founder to verify"
+  },
+  {
+    "id": "fish-pond-quarter",
+    "kind": "fish_pond",
+    "name": {
+      "hi": "मछली तालाब",
+      "en": "Fish pond"
+    },
+    "unit": {
+      "hi": "0.25 एकड़ तालाब",
+      "en": "0.25-acre pond"
+    },
+    "spaceSqm": 1000,
+    "waterLitresPerDay": 0,
+    "setupCostRs": 90000,
+    "runningCostRsPerYear": 35000,
+    "incomeRsPerYear": 80000,
+    "feedFromResidue": [],
+    "manureKgPerYear": 0,
+    "minPlotAcres": 2,
+    "labourHoursPerDay": 1,
+    "_placeholderNote": "PLACEHOLDER — founder to verify"
+  },
+  {
+    "id": "goat-10",
+    "kind": "goat",
+    "name": {
+      "hi": "बकरी पालन",
+      "en": "Goats"
+    },
+    "unit": {
+      "hi": "10 बकरी + 1 बकरा",
+      "en": "10 goats + 1 buck"
+    },
+    "spaceSqm": 50,
+    "waterLitresPerDay": 60,
+    "setupCostRs": 70000,
+    "runningCostRsPerYear": 20000,
+    "incomeRsPerYear": 60000,
+    "feedFromResidue": ["arhar", "chana", "moong", "groundnut", "soybean"],
+    "manureKgPerYear": 4000,
+    "minPlotAcres": 0.5,
+    "labourHoursPerDay": 2,
+    "_placeholderNote": "PLACEHOLDER — founder to verify"
+  },
+  {
+    "id": "bee-10",
+    "kind": "bee_boxes",
+    "name": {
+      "hi": "मधुमक्खी बक्से",
+      "en": "Bee boxes"
+    },
+    "unit": {
+      "hi": "10 बक्से",
+      "en": "10 boxes"
+    },
+    "spaceSqm": 20,
+    "waterLitresPerDay": 5,
+    "setupCostRs": 40000,
+    "runningCostRsPerYear": 8000,
+    "incomeRsPerYear": 35000,
+    "feedFromResidue": [],
+    "manureKgPerYear": 0,
+    "minPlotAcres": 0.5,
+    "labourHoursPerDay": 0.5,
+    "_placeholderNote": "PLACEHOLDER — founder to verify"
+  }
+]

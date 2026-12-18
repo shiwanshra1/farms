@@ -84,6 +84,11 @@ export interface ContentFiles {
   thresholds11?: unknown;
   /** Phase 2 (D14): pilot districts; not agronomy, so no PLACEHOLDER mark. */
   pilotRegions?: unknown[];
+  /** Phase 2 combo content (C12c): PLACEHOLDER until verified. */
+  compatibility?: unknown[];
+  combos?: unknown[];
+  livestock?: unknown[];
+  rotations?: unknown[];
   /** M7: trained model files for the phone (not `serverOnly`; checked by the content script). */
   models?: unknown[];
 }
@@ -102,6 +107,10 @@ const AGRONOMIC_LISTS = [
   'commodities',
   'msp',
   'costs',
+  'compatibility',
+  'combos',
+  'livestock',
+  'rotations',
 ] as const;
 const AGRONOMIC_OBJECTS = [
   'thresholds',
@@ -139,6 +148,54 @@ export function unmarkedRecords(files: ContentFiles): string[] {
 
 export class ContentError extends Error {}
 
+/**
+ * C12c cross-checks the schemas cannot do: every crop and family named exists, a pair is listed
+ * once, a combo never puts an `avoid` pair together, and a quick crop (`shortCycle`) really is ≤ 90
+ * days in every variant. Returns readable problems (empty when fine).
+ */
+export function comboProblems(b: FullBundle): string[] {
+  const out: string[] = [];
+  const crops = new Set(b.crops.map((c) => c.id));
+  const families = new Set(b.crops.map((c) => c.family).filter(Boolean));
+  const crop = (where: string, id: string) => {
+    if (!crops.has(id)) out.push(`${where}: unknown crop "${id}"`);
+  };
+  const key = (a: string, c: string) => [a, c].sort().join('|');
+  const avoid = new Set<string>();
+  const seen = new Set<string>();
+  for (const p of b.compatibility ?? []) {
+    crop(`compatibility ${p.a}+${p.b}`, p.a);
+    crop(`compatibility ${p.a}+${p.b}`, p.b);
+    const k = key(p.a, p.b);
+    if (seen.has(k)) out.push(`compatibility: ${p.a}+${p.b} is listed twice`);
+    seen.add(k);
+    if (p.relation === 'avoid') avoid.add(k);
+  }
+  for (const c of b.combos ?? []) {
+    c.crops.forEach((x) => crop(`combo ${c.id}`, x.cropId));
+    for (let i = 0; i < c.crops.length; i++)
+      for (let j = i + 1; j < c.crops.length; j++)
+        if (avoid.has(key(c.crops[i]!.cropId, c.crops[j]!.cropId)))
+          out.push(
+            `combo ${c.id}: ${c.crops[i]!.cropId} and ${c.crops[j]!.cropId} are marked avoid`,
+          );
+  }
+  for (const l of b.livestock ?? [])
+    l.feedFromResidue.forEach((id) => crop(`livestock ${l.id}`, id));
+  for (const r of b.rotations ?? [])
+    for (const x of [r.after, ...r.next]) {
+      if (x.cropId) crop(`rotation ${r.id}`, x.cropId);
+      if (x.family && !families.has(x.family))
+        out.push(`rotation ${r.id}: unknown family "${x.family}"`);
+    }
+  for (const c of b.crops.filter((x) => x.shortCycle)) {
+    const days = b.variants.filter((v) => v.cropId === c.id).map((v) => v.durationDays);
+    if (!days.length || Math.max(...days) > 90)
+      out.push(`crop ${c.id}: marked shortCycle but a variant takes more than 90 days`);
+  }
+  return out;
+}
+
 async function sha256Hex(text: string): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -175,6 +232,10 @@ export async function buildBundle(
       : {}),
     ...(files.thresholds11 ? { thresholds11: files.thresholds11 } : {}),
     ...(files.pilotRegions ? { pilotRegions: files.pilotRegions } : {}),
+    ...(files.compatibility ? { compatibility: files.compatibility } : {}),
+    ...(files.combos ? { combos: files.combos } : {}),
+    ...(files.livestock ? { livestock: files.livestock } : {}),
+    ...(files.rotations ? { rotations: files.rotations } : {}),
     ...(files.models?.length ? { models: files.models } : {}),
   };
   const modelBytes = files.models?.length ? JSON.stringify(files.models).length : 0;
@@ -190,6 +251,8 @@ export async function buildBundle(
     ...content,
   });
   if (!checked.success) throw new ContentError(z.prettifyError(checked.error));
+  const broken = comboProblems(checked.data);
+  if (broken.length) throw new ContentError(broken.join('\n'));
   const { version: _v, publishedAt: _p, ...body } = checked.data;
   const version = (await sha256Hex(JSON.stringify(body))).slice(0, 16);
   const bundle: FullBundle = { ...checked.data, version };

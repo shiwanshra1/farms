@@ -1,0 +1,152 @@
+[
+  {
+    "id": "cereal-then-pulse",
+    "after": {
+      "family": "cereal"
+    },
+    "next": [
+      {
+        "family": "pulse"
+      }
+    ],
+    "kind": "prefer",
+    "bonus": 0.3,
+    "reason": {
+      "hi": "अनाज के बाद दलहन मिट्टी में नाइट्रोजन लौटाती है।",
+      "en": "A pulse after a cereal puts nitrogen back in the soil."
+    },
+    "_placeholderNote": "PLACEHOLDER — founder to verify"
+  },
+  {
+    "id": "cereal-then-oilseed",
+    "after": {
+      "family": "cereal"
+    },
+    "next": [
+      {
+        "family": "oilseed"
+      }
+    ],
+    "kind": "prefer",
+    "bonus": 0.15,
+    "reason": {
+      "hi": "अलग परिवार की फ़सल अनाज के कीट-चक्र को तोड़ती है।",
+      "en": "A different family breaks the cereal pest cycle."
+    },
+    "_placeholderNote": "PLACEHOLDER — founder to verify"
+  },
+  {
+    "id": "pulse-then-cereal",
+    "after": {
+      "family": "pulse"
+    },
+    "next": [
+      {
+        "family": "cereal"
+      },
+      {
+        "family": "millet"
+      }
+    ],
+    "kind": "prefer",
+    "bonus": 0.25,
+    "reason": {
+      "hi": "अनाज दलहन की छोड़ी नाइट्रोजन का उपयोग करता है।",
+      "en": "A cereal uses the nitrogen the pulse left."
+    },
+    "_placeholderNote": "PLACEHOLDER — founder to verify"
+  },
+  {
+    "id": "cotton-then-wheat",
+    "after": {
+      "cropId": "cotton"
+    },
+    "next": [
+      {
+        "cropId": "wheat"
+      },
+      {
+        "cropId": "chana"
+      }
+    ],
+    "kind": "prefer",
+    "bonus": 0.1,
+    "reason": {
+      "hi": "आम क्रम; चना नाइट्रोजन भी जोड़ता है।",
+      "en": "Common sequence; chana also adds nitrogen."
+    },
+    "_placeholderNote": "PLACEHOLDER — founder to verify"
+  },
+  {
+    "id": "paddy-then-paddy",
+    "after": {
+      "cropId": "paddy"
+    },
+    "next": [
+      {
+        "cropId": "paddy"
+      }
+    ],
+    "kind": "avoid",
+    "bonus": -0.2,
+    "reason": {
+      "hi": "धान के बाद धान से कीट बढ़ते हैं और मिट्टी थकती है।",
+      "en": "Rice after rice builds up pests and tires the soil."
+    },
+    "_placeholderNote": "PLACEHOLDER — founder to verify"
+  },
+  {
+    "id": "potato-then-tomato",
+    "after": {
+      "cropId": "potato"
+    },
+    "next": [
+      {
+        "cropId": "tomato"
+      }
+    ],
+    "kind": "avoid",
+    "bonus": -0.4,
+    "reason": {
+      "hi": "एक ही परिवार: झुलसा और कीट आगे बढ़ते हैं।",
+      "en": "Same family: blight and pests carry over."
+    },
+    "_placeholderNote": "PLACEHOLDER — founder to verify"
+  },
+  {
+    "id": "tomato-then-potato",
+    "after": {
+      "cropId": "tomato"
+    },
+    "next": [
+      {
+        "cropId": "potato"
+      }
+    ],
+    "kind": "avoid",
+    "bonus": -0.4,
+    "reason": {
+      "hi": "एक ही परिवार: झुलसा और कीट आगे बढ़ते हैं।",
+      "en": "Same family: blight and pests carry over."
+    },
+    "_placeholderNote": "PLACEHOLDER — founder to verify"
+  },
+  {
+    "id": "sugarcane-then-pulse",
+    "after": {
+      "cropId": "sugarcane"
+    },
+    "next": [
+      {
+        "family": "pulse"
+      }
+    ],
+    "kind": "prefer",
+    "bonus": 0.2,
+    "reason": {
+      "hi": "लंबी, ज़्यादा खाद लेने वाली फ़सल के बाद दलहन नाइट्रोजन लौटाती है।",
+      "en": "A pulse rebuilds nitrogen after a long, hungry crop."
+    },
+    "_placeholderNote": "PLACEHOLDER — founder to verify"
+  }
+]

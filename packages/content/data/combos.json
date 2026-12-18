@@ -1,0 +1,203 @@
+[
+  {
+    "id": "maize-moong-1-2",
+    "name": {
+      "hi": "मक्का + मूँग (1:2 कतारें)",
+      "en": "Maize + moong (1:2 rows)"
+    },
+    "kind": "intercrop",
+    "crops": [
+      {
+        "cropId": "maize",
+        "role": "main",
+        "rows": 1
+      },
+      {
+        "cropId": "moong",
+        "role": "intercrop",
+        "rows": 2
+      }
+    ],
+    "layout": "rows",
+    "seasons": ["kharif"],
+    "_placeholderNote": "PLACEHOLDER — founder to verify"
+  },
+  {
+    "id": "arhar-soybean-2-4",
+    "name": {
+      "hi": "अरहर + सोयाबीन (2:4 कतारें)",
+      "en": "Arhar + soybean (2:4 rows)"
+    },
+    "kind": "intercrop",
+    "crops": [
+      {
+        "cropId": "arhar",
+        "role": "main",
+        "rows": 2
+      },
+      {
+        "cropId": "soybean",
+        "role": "intercrop",
+        "rows": 4
+      }
+    ],
+    "layout": "rows",
+    "seasons": ["kharif"],
+    "_placeholderNote": "PLACEHOLDER — founder to verify"
+  },
+  {
+    "id": "bajra-arhar-2-1",
+    "name": {
+      "hi": "बाजरा + अरहर (2:1 कतारें)",
+      "en": "Bajra + arhar (2:1 rows)"
+    },
+    "kind": "intercrop",
+    "crops": [
+      {
+        "cropId": "bajra",
+        "role": "main",
+        "rows": 2
+      },
+      {
+        "cropId": "arhar",
+        "role": "intercrop",
+        "rows": 1
+      }
+    ],
+    "layout": "rows",
+    "seasons": ["kharif"],
+    "_placeholderNote": "PLACEHOLDER — founder to verify"
+  },
+  {
+    "id": "cotton-moong-1-1",
+    "name": {
+      "hi": "कपास + मूँग (1:1 कतारें)",
+      "en": "Cotton + moong (1:1 rows)"
+    },
+    "kind": "intercrop",
+    "crops": [
+      {
+        "cropId": "cotton",
+        "role": "main",
+        "rows": 1
+      },
+      {
+        "cropId": "moong",
+        "role": "intercrop",
+        "rows": 1
+      }
+    ],
+    "layout": "rows",
+    "seasons": ["kharif"],
+    "_placeholderNote": "PLACEHOLDER — founder to verify"
+  },
+  {
+    "id": "sugarcane-potato",
+    "name": {
+      "hi": "गन्ना + कतारों के बीच आलू",
+      "en": "Sugarcane + potato between rows"
+    },
+    "kind": "intercrop",
+    "crops": [
+      {
+        "cropId": "sugarcane",
+        "role": "main",
+        "rows": 1
+      },
+      {
+        "cropId": "potato",
+        "role": "intercrop",
+        "rows": 1
+      }
+    ],
+    "layout": "rows",
+    "seasons": ["rabi"],
+    "_placeholderNote": "PLACEHOLDER — founder to verify"
+  },
+  {
+    "id": "chana-mustard-border",
+    "name": {
+      "hi": "चना, किनारे पर सरसों",
+      "en": "Chana with a mustard border"
+    },
+    "kind": "border",
+    "crops": [
+      {
+        "cropId": "chana",
+        "role": "main"
+      },
+      {
+        "cropId": "mustard",
+        "role": "border"
+      }
+    ],
+    "layout": "border",
+    "seasons": ["rabi"],
+    "_placeholderNote": "PLACEHOLDER — founder to verify"
+  },
+  {
+    "id": "wheat-mustard-border",
+    "name": {
+      "hi": "गेहूँ, किनारे पर सरसों",
+      "en": "Wheat with a mustard border"
+    },
+    "kind": "border",
+    "crops": [
+      {
+        "cropId": "wheat",
+        "role": "main"
+      },
+      {
+        "cropId": "mustard",
+        "role": "border"
+      }
+    ],
+    "layout": "border",
+    "seasons": ["rabi"],
+    "_placeholderNote": "PLACEHOLDER — founder to verify"
+  },
+  {
+    "id": "orange-moong-alley",
+    "name": {
+      "hi": "नया संतरा बाग़ + पेड़ों की कतारों के बीच मूँग",
+      "en": "Young orange orchard + moong between tree rows"
+    },
+    "kind": "tree_understorey",
+    "crops": [
+      {
+        "cropId": "orange",
+        "role": "main"
+      },
+      {
+        "cropId": "moong",
+        "role": "understorey"
+      }
+    ],
+    "layout": "alley",
+    "seasons": ["kharif"],
+    "minAcres": 1,
+    "_placeholderNote": "PLACEHOLDER — founder to verify"
+  },
+  {
+    "id": "pomegranate-moong-alley",
+    "name": {
+      "hi": "नया अनार बाग़ + पेड़ों की कतारों के बीच मूँग",
+      "en": "Young pomegranate orchard + moong between tree rows"
+    },
+    "kind": "tree_understorey",
+    "crops": [
+      {
+        "cropId": "pomegranate",
+        "role": "main"
+      },
+      {
+        "cropId": "moong",
+        "role": "understorey"
+      }
+    ],
+    "layout": "alley",
+    "seasons": ["kharif"],
+    "minAcres": 1,
+    "_placeholderNote": "PLACEHOLDER — founder to verify"
+  }
+]

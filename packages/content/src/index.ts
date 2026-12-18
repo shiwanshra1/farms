@@ -1,16 +1,20 @@
 import agroRegions from '../data/agroRegions.json';
 import careTemplates from '../data/careTemplates.json';
+import combos from '../data/combos.json';
 import commodities from '../data/commodities.json';
+import compatibility from '../data/compatibility.json';
 import costs from '../data/costs.json';
 import crops from '../data/crops.json';
 import districts from '../data/districts.json';
 import districtSoil from '../data/districtSoil.json';
+import livestock from '../data/livestock.json';
 import mandiPlaceholders from '../data/mandiPlaceholders.json';
 import msp from '../data/msp.json';
 import pilotRegions from '../data/pilotRegions.json';
 import playbooks from '../data/playbooks.json';
 import privacyNotice from '../data/privacyNotice.json';
 import riskCalendar from '../data/riskCalendar.json';
+import rotations from '../data/rotations.json';
 import schemes from '../data/schemes.json';
 import stateDefaultRegion from '../data/stateDefaultRegion.json';
 import thresholds from '../data/thresholds.json';
@@ -42,10 +46,19 @@ export const contentData = {
   thresholds11,
   // Phase 2 (D14)
   pilotRegions,
+  // Phase 2 combo content (C12c)
+  compatibility,
+  combos,
+  livestock,
+  rotations,
 } as const;
 
 export {
   agroRegions,
+  combos,
+  compatibility,
+  livestock,
+  rotations,
   careTemplates,
   commodities,
   costs,
