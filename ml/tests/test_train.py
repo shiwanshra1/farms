@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from export.trees_to_json import booster_trees, walk  # noqa: E402
+from export.trees_to_json import bin_index, booster_trees, input_hist, walk  # noqa: E402
 from train.features import FEATURES, growing_months, med5, row, ts_features  # noqa: E402
 
 
@@ -57,3 +57,19 @@ class TreeExport(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class DriftReference(unittest.TestCase):
+    def test_bins_like_the_ts_drift_code(self):
+        edges = [500.0, 800.0, 1100.0]
+        self.assertEqual([bin_index(edges, v) for v in (100.0, 500.0, 799.9, 800.0, 1100.0, 5000.0, None)], [0, 1, 1, 2, 3, 3, 4])
+
+    def test_input_hist_counts_every_row_and_missing(self):
+        h = input_hist({'rain': [float(v) for v in range(100)] + [None] * 5, 'empty': [None, None]})
+        self.assertNotIn('empty', h)
+        r = h['rain']
+        self.assertEqual(len(r['counts']), len(r['edges']) + 2)
+        self.assertEqual(sum(r['counts']), 105)
+        self.assertEqual(r['counts'][-1], 5)
+        self.assertEqual(r['edges'], sorted(set(r['edges'])))
+

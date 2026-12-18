@@ -21,6 +21,7 @@ const TABLES = [
   'mandi_prices',
   'mandi_series',
   'message_log',
+  'ml_outcomes',
   'ml_runs',
   'outlook_history',
   'weather_history',
@@ -72,6 +73,30 @@ describe('D1 migrations', () => {
     expect(cols).toContain('cell');
     for (const c of cols)
       expect(c).not.toMatch(/phone|email|name|uid|user|farmer|plot|lat|lng|lon|address/);
+  });
+
+  it('M8: ml_outcomes and the ml_runs histogram hold no personal data', async () => {
+    const fs = (await import('node:fs' as string)) as NodeFs;
+    const sql = fs
+      .readFileSync(new URL('../migrations/0006_ml_monitor.sql', import.meta.url), 'utf8')
+      .replace(/--.*$/gm, '');
+    const cols = [...sql.matchAll(/^\s+([a-z_0-9]+)\s+(TEXT|REAL|INTEGER)/gm)].map((m) => m[1]);
+    expect(cols).toEqual([
+      'period',
+      'model',
+      'model_version',
+      'harvests',
+      'inside',
+      'abs_err',
+      'feedback_yes',
+      'feedback_partly',
+      'feedback_no',
+    ]);
+    expect(sql).toMatch(/ALTER TABLE ml_runs ADD COLUMN hist TEXT/);
+    for (const c of [...cols, 'hist'])
+      expect(c).not.toMatch(
+        /phone|email|name|uid|user|farmer|plot|lat|lng|lon|address|cell|district/,
+      );
   });
 
   it('M6: ml_runs holds counters only, no personal data', async () => {

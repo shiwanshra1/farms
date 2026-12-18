@@ -1,5 +1,6 @@
 import { EmailError, sendEmail, type VerifiedUser } from '@anvaddya/server';
 import { SERVICE_REQUESTS_PER_DAY, col, path, serviceRequest } from '@anvaddya/shared';
+import { runMlMonitor } from './mlMonitor';
 import type { Env } from '../env';
 import { ApiError } from '../lib/errors';
 import { firestore } from '../lib/firebase';
@@ -70,8 +71,15 @@ export async function notifyServiceRequest(
   if (opts.user && opts.user.role !== 'admin' && opts.user.farmerId !== req.farmerId) {
     throw new ApiError(403, 'forbidden', 'You do not have access to this.');
   }
-  if (req.emailStatus === 'sent') return { id, emailStatus: 'sent', emailAttempts: req.emailAttempts, skipped: 'already_sent' };
-  if (req.emailAttempts >= MAX_EMAIL_ATTEMPTS) return { id, emailStatus: req.emailStatus, emailAttempts: req.emailAttempts, skipped: 'max_attempts' };
+  if (req.emailStatus === 'sent')
+    return { id, emailStatus: 'sent', emailAttempts: req.emailAttempts, skipped: 'already_sent' };
+  if (req.emailAttempts >= MAX_EMAIL_ATTEMPTS)
+    return {
+      id,
+      emailStatus: req.emailStatus,
+      emailAttempts: req.emailAttempts,
+      skipped: 'max_attempts',
+    };
 
   // 5 requests per farmer per day (Resend free: 100 emails a day). Counted on the first attempt only.
   if (opts.user && req.emailAttempts === 0) {
@@ -79,8 +87,16 @@ export async function notifyServiceRequest(
     const count = Number((await env.KV.get(key)) ?? '0');
     if (count >= SERVICE_REQUESTS_PER_DAY) {
       // Kept for the console, never emailed or retried.
-      await fs.set(path.serviceRequest(id), { emailStatus: 'failed', emailAttempts: MAX_EMAIL_ATTEMPTS, updatedAt: new Date() }, { merge: true });
-      throw new ApiError(429, 'too_many_requests', 'You have sent 5 requests today. Our team will call you; try again tomorrow.');
+      await fs.set(
+        path.serviceRequest(id),
+        { emailStatus: 'failed', emailAttempts: MAX_EMAIL_ATTEMPTS, updatedAt: new Date() },
+        { merge: true },
+      );
+      throw new ApiError(
+        429,
+        'too_many_requests',
+        'You have sent 5 requests today. Our team will call you; try again tomorrow.',
+      );
     }
     await env.KV.put(key, String(count + 1), { expirationTtl: 2 * 86_400 });
   }
@@ -97,7 +113,9 @@ export async function notifyServiceRequest(
     id,
     req,
     farmer: farmer ? { name: str(f.name), phone: str(f.phone), language: str(f.language) } : null,
-    plot: p ? { name: str(p.name), areaAcres: typeof p.areaAcres === 'number' ? p.areaAcres : undefined } : null,
+    plot: p
+      ? { name: str(p.name), areaAcres: typeof p.areaAcres === 'number' ? p.areaAcres : undefined }
+      : null,
     place: where,
     consoleBaseUrl: env.CONSOLE_BASE_URL ?? 'http://localhost:3000',
     from: env.REQUEST_EMAIL_FROM,
@@ -112,7 +130,11 @@ export async function notifyServiceRequest(
     if (!(e instanceof EmailError) && !(e instanceof TypeError)) throw e;
     status = 'failed';
   }
-  await fs.set(path.serviceRequest(id), { emailStatus: status, emailAttempts: attempts, updatedAt: new Date() }, { merge: true });
+  await fs.set(
+    path.serviceRequest(id),
+    { emailStatus: status, emailAttempts: attempts, updatedAt: new Date() },
+    { merge: true },
+  );
   return { id, emailStatus: status, emailAttempts: attempts };
 }
 
@@ -123,12 +145,21 @@ export interface DailyResult {
 }
 
 /** `daily` (TRD §10, 02:30 IST), email part: retry failed and stale pending requests. */
-export async function retryServiceRequestEmails(env: Env, opts: { fetchImpl?: typeof fetch; now?: Date } = {}): Promise<DailyResult> {
+export async function retryServiceRequestEmails(
+  env: Env,
+  opts: { fetchImpl?: typeof fetch; now?: Date } = {},
+): Promise<DailyResult> {
   const fs = firestore(env);
   const now = (opts.now ?? new Date()).getTime();
   const [failed, pending] = await Promise.all([
-    fs.query(col.serviceRequests, { where: [['emailStatus', 'EQUAL', 'failed']], limit: 3 * RETRIES_PER_RUN }),
-    fs.query(col.serviceRequests, { where: [['emailStatus', 'EQUAL', 'pending']], limit: 3 * RETRIES_PER_RUN }),
+    fs.query(col.serviceRequests, {
+      where: [['emailStatus', 'EQUAL', 'failed']],
+      limit: 3 * RETRIES_PER_RUN,
+    }),
+    fs.query(col.serviceRequests, {
+      where: [['emailStatus', 'EQUAL', 'pending']],
+      limit: 3 * RETRIES_PER_RUN,
+    }),
   ]);
   const due = [
     ...failed.filter((d) => Number(d.data.emailAttempts ?? 0) < MAX_EMAIL_ATTEMPTS),
@@ -152,7 +183,10 @@ export async function retryServiceRequestEmails(env: Env, opts: { fetchImpl?: ty
 }
 
 /** The `daily` cron. Retention checks arrive with their own step; this run records its result. */
-export async function runDaily(env: Env, opts: { fetchImpl?: typeof fetch; now?: Date } = {}): Promise<{ emails: DailyResult }> {
+export async function runDaily(
+  env: Env,
+  opts: { fetchImpl?: typeof fetch; now?: Date } = {},
+): Promise<{ emails: DailyResult }> {
   const started = new Date().toISOString();
   let emails: DailyResult = { tried: 0, sent: 0, failed: 0 };
   let ok = 1;
@@ -162,8 +196,14 @@ export async function runDaily(env: Env, opts: { fetchImpl?: typeof fetch; now?:
   } catch {
     ok = 0;
   }
-  await env.DB.prepare('INSERT OR REPLACE INTO job_runs (job, started_at, finished_at, ok, notes) VALUES (?, ?, ?, ?, ?)')
-    .bind('daily', started, new Date().toISOString(), ok, JSON.stringify({ emails }))
+  // M8: weekly model monitoring (drift, outcomes); its failure never stops the daily job.
+  const ml: unknown = await runMlMonitor(env, { now: opts.now }).catch((e: unknown) => ({
+    error: e instanceof Error ? e.message.slice(0, 120) : 'failed',
+  }));
+  await env.DB.prepare(
+    'INSERT OR REPLACE INTO job_runs (job, started_at, finished_at, ok, notes) VALUES (?, ?, ?, ?, ?)',
+  )
+    .bind('daily', started, new Date().toISOString(), ok, JSON.stringify({ emails, ml }))
     .run();
   return { emails };
 }

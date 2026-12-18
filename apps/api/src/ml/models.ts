@@ -14,6 +14,10 @@ export const ML_ACTIVE_KEY = 'ml:active';
 export const ML_REGISTRY_KEY = 'ml:registry';
 /** The founder's seasonal outlook entry (K1 / C13). */
 export const ML_OUTLOOK_KEY = 'ml:outlook';
+/** M8: the weekly drift result (console ML page, Data health). */
+export const ML_DRIFT_KEY = 'ml:drift';
+/** M8: when the weekly monitoring last ran and from which day logs are still to be counted. */
+export const ML_MONITOR_KEY = 'ml:monitor';
 export const mlModelKey = (version: string) => `ml:model:${version}`;
 /** Models the engine can run today (others in `ml:active` are ignored). */
 export const SERVED_MODELS = ['suitability', 'yield'] as const;

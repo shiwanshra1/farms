@@ -1,6 +1,13 @@
 import type { AdminMlRes } from '@anvaddya/shared';
 import { describe, expect, it } from 'vitest';
-import { metricPairs, modelCards, usageTotals, verdict } from '../src/features/ml/view';
+import {
+  driftRows,
+  metricPairs,
+  modelCards,
+  outcomeRows,
+  usageTotals,
+  verdict,
+} from '../src/features/ml/view';
 import { consoleEn } from '../src/i18n/en';
 import { consoleHi } from '../src/i18n/hi';
 
@@ -94,6 +101,53 @@ describe('K1 ML and data page', () => {
       { key: 'states', model: '2 / 2' },
       { key: 'testYear', model: '2014' },
     ]);
+  });
+
+  it('M8: drift flagged first; coverage of predicted ranges against the 80% target', () => {
+    const withMonitor: AdminMlRes = {
+      ...res,
+      drift: {
+        computedAt: '2026-12-24',
+        models: {
+          suitability: { modelVersion: 's@1', rows: 90, flagged: false, top: [] },
+          yield: {
+            modelVersion: 'yield-lgbm@1',
+            rows: 120,
+            flagged: true,
+            top: [{ feature: 'season_rain_mm', psi: 0.41 }],
+          },
+        },
+      },
+      outcomes: [
+        {
+          model: 'yield',
+          modelVersion: 'yield-lgbm@1',
+          harvests: 20,
+          coverage: 0.75,
+          meanAbsError: 2.1,
+          feedback: { yes: 4, partly: 1, no: 1 },
+        },
+        {
+          model: 'price',
+          modelVersion: 'price-base@1',
+          harvests: 10,
+          coverage: 0.4,
+          meanAbsError: 310,
+          feedback: { yes: 0, partly: 0, no: 0 },
+        },
+      ],
+    };
+    expect(driftRows(withMonitor).map((d) => [d.model, d.flagged])).toEqual([
+      ['yield', true],
+      ['suitability', false],
+    ]);
+    expect(
+      outcomeRows(withMonitor).map((o) => [o.model, o.coveragePct, o.onTarget, o.feedbackTotal]),
+    ).toEqual([
+      ['yield', 75, true, 6],
+      ['price', 40, false, 0],
+    ]);
+    expect(outcomeRows(res)).toEqual([]);
   });
 
   it('has every ML page string in Hindi', () => {

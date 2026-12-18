@@ -8,7 +8,7 @@ Going live also needs the founder's approval on the console ML page (K1); until 
 
 - Data: 4,287 district × crop × season × years (34 districts, 12 crops, 1997–2014); data version `m1:71eacd41ad22`.
 - Split by time: train ≤ 2011 (3,632 rows), validate 2012–2013 (460), test 2014 (195).
-- Model: LightGBM quantile regression for P10/P50/P90; ≤ 300 trees, depth ≤ 6; trees kept (early stopping on validation): {'p10': 209, 'p50': 251, 'p90': 257}. 35,107 nodes, 1232 KiB.
+- Model: LightGBM quantile regression for P10/P50/P90; ≤ 300 trees, depth ≤ 6; trees kept (early stopping on validation): {'p10': 209, 'p50': 251, 'p90': 257}. 35,107 nodes, 1234 KiB.
 - Range calibration: the P10–P90 band is widened by 0.55 qtl/acre at each end, the residual that gives 80% coverage on the validation years (conformalized quantile regression); it is a one-leaf tree in the exported file.
 - Baseline: yield-base@1 at district level (5-year median of earlier years when ≥ 3, else the content figure).
 - Export check: the JSON model walked with the TS evaluator's rules matches LightGBM within 3.1e-13 on 100 test rows.

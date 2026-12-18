@@ -169,7 +169,8 @@ describe('M6 serving trained models', () => {
     ]);
     for (const r of db.rows) {
       expect(r[0]).toBe('2026-12-19');
-      expect(r.slice(3).every((n) => Number.isInteger(n))).toBe(true);
+      expect(r.slice(3, 6).every((n) => Number.isInteger(n))).toBe(true);
+      expect(r[6]).toBeNull(); // no histogram: the fixture model has no training reference (M8)
     }
     expect(db.rows.find((r) => r[1] === 'yield')![2]).toBe('yield-fixture@1');
     expect(await recordMlRuns(fakeEnv({}, { rows: [], fail: true }).env, out.usage)).toBe(0);

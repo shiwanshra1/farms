@@ -66,3 +66,35 @@ def walk(nodes: list[dict], x: list[float | None]) -> float:
         else:
             n = nodes[n['r'] if v > n['t'] else n['l']]
     return n['v']
+
+
+def input_hist(columns: dict[str, list[float | None]], bins: int = 10) -> dict[str, dict]:
+    """Training reference for drift (M8), per feature: decile edges and counts, binned exactly as
+    packages/shared/src/ml/drift.ts `binIndex` does (below the first edge 0; edges[i-1] <= v <
+    edges[i] → i; at or above the last edge len(edges); missing len(edges) + 1)."""
+    import numpy as np
+
+    out: dict[str, dict] = {}
+    for name, values in columns.items():
+        arr = np.array([np.nan if v is None else float(v) for v in values], dtype='float64')
+        present = arr[~np.isnan(arr)]
+        if not len(present):
+            continue
+        qs = np.quantile(present, [i / bins for i in range(1, bins)])
+        edges = sorted({round(float(q), 4) for q in qs})
+        counts = [0] * (len(edges) + 2)
+        for v in arr:
+            counts[len(edges) + 1 if np.isnan(v) else int(np.searchsorted(edges, v, side='right'))] += 1
+        out[name] = {'edges': edges, 'counts': counts}
+    return out
+
+
+def bin_index(edges: list[float], v: float | None) -> int:
+    """Python twin of the TS `binIndex` (tests)."""
+    import bisect
+    import math
+
+    if v is None or (isinstance(v, float) and math.isnan(v)):
+        return len(edges) + 1
+    return bisect.bisect_right(edges, v)
+

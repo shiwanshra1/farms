@@ -1,6 +1,14 @@
 import { Hono } from 'hono';
 import { setCustomClaims } from '@anvaddya/server';
-import { D1_DAILY_WRITE_BUDGET, SCHEMA_VERSION, adminHealthRes, path, setRoleReq, type AdminHealthRes, type User } from '@anvaddya/shared';
+import {
+  D1_DAILY_WRITE_BUDGET,
+  SCHEMA_VERSION,
+  adminHealthRes,
+  path,
+  setRoleReq,
+  type AdminHealthRes,
+  type User,
+} from '@anvaddya/shared';
 import type { AppEnv } from '../env';
 import { ApiError } from '../lib/errors';
 import { firebaseConfig, firestore } from '../lib/firebase';
@@ -17,6 +25,7 @@ import { istToday, MANDI_CURSOR_KEY, type MandiCursor } from '../jobs/mandiImpor
 import { FORECAST_CACHE } from '../mandi/forecastData';
 import { PLACES_META_KEY, PLACES_POLY_INDEX_KEY } from '../places/store';
 import { addDaysIso } from '@anvaddya/server';
+import { ML_DRIFT_KEY } from '../ml/models';
 
 /**
  * POST /v1/admin/staff/:uid/role (TRD §6.4): sets role + zones claims and mirrors them in
@@ -46,7 +55,11 @@ export const admin = new Hono<AppEnv>().post(
 
     const keepZones = role === 'agent' || role === 'zone_manager' ? zones : undefined;
     const farmerId = role === 'farmer' ? existing.farmerId : undefined;
-    const claims = normalizeClaims({ role, ...(keepZones ? { zones: keepZones } : {}), ...(farmerId ? { farmerId } : {}) });
+    const claims = normalizeClaims({
+      role,
+      ...(keepZones ? { zones: keepZones } : {}),
+      ...(farmerId ? { farmerId } : {}),
+    });
     await setCustomClaims(firebaseConfig(c.env), uid, claims);
 
     const now = new Date().toISOString();
@@ -75,7 +88,10 @@ export const auditReq = z.object({
   action: z.string().regex(/^[a-z][a-z0-9_]{2,39}$/),
   target: z.string().regex(/^[A-Za-z0-9_/-]{1,120}$/),
   meta: z
-    .record(z.string().regex(/^[a-zA-Z][a-zA-Z0-9_]{0,30}$/), z.union([z.string().regex(/^[A-Za-z0-9_.:-]{0,64}$/), z.number(), z.boolean(), z.null()]))
+    .record(
+      z.string().regex(/^[a-zA-Z][a-zA-Z0-9_]{0,30}$/),
+      z.union([z.string().regex(/^[A-Za-z0-9_.:-]{0,64}$/), z.number(), z.boolean(), z.null()]),
+    )
     .refine((m) => Object.keys(m).length <= 10, 'At most 10 meta keys.')
     .optional(),
 });
@@ -106,14 +122,21 @@ admin.get('/privacy/:farmerId/export', requireAuth, requireAdmin, async (c) => {
  * POST /v1/admin/privacy/:farmerId/erase (PRD §6.6 erasure, C23): deletes the farmer's data and
  * login. Needs `{ "confirm": "<farmerId>" }` so it is never a slip. 1 audit row with counts only.
  */
-admin.post('/privacy/:farmerId/erase', requireAuth, requireAdmin, validateJson(z.object({ confirm: z.string() })), async (c) => {
-  const farmerId = farmerIdParam.safeParse(c.req.param('farmerId'));
-  if (!farmerId.success) throw new ApiError(400, 'bad_farmer', 'Unknown farmer id.');
-  if (c.get('body').confirm !== farmerId.data) throw new ApiError(400, 'confirm_mismatch', 'Type the farmer id to confirm.');
-  const counts = await eraseFarmer(firestore(c.env), firebaseConfig(c.env), farmerId.data);
-  await audit(c.env, c.get('user').uid, 'privacy_erase', farmerId.data, counts);
-  return c.json({ farmerId: farmerId.data, deleted: counts });
-});
+admin.post(
+  '/privacy/:farmerId/erase',
+  requireAuth,
+  requireAdmin,
+  validateJson(z.object({ confirm: z.string() })),
+  async (c) => {
+    const farmerId = farmerIdParam.safeParse(c.req.param('farmerId'));
+    if (!farmerId.success) throw new ApiError(400, 'bad_farmer', 'Unknown farmer id.');
+    if (c.get('body').confirm !== farmerId.data)
+      throw new ApiError(400, 'confirm_mismatch', 'Type the farmer id to confirm.');
+    const counts = await eraseFarmer(firestore(c.env), firebaseConfig(c.env), farmerId.data);
+    await audit(c.env, c.get('user').uid, 'privacy_erase', farmerId.data, counts);
+    return c.json({ farmerId: farmerId.data, deleted: counts });
+  },
+);
 
 /**
  * GET /v1/admin/health (C11 "Data health"): the last mandi import, an import still running, mandis
@@ -123,24 +146,34 @@ admin.post('/privacy/:farmerId/erase', requireAuth, requireAdmin, validateJson(z
  */
 admin.get('/health', requireAuth, requireStaff, async (c) => {
   const today = istToday();
-  const [run, markets, cursorRaw, metaRaw, polyIndex, writes, contentVersion, d1Writes] = await Promise.all([
-    c.env.DB.prepare("SELECT started_at, finished_at, ok, notes FROM job_runs WHERE job = 'mandiImport' ORDER BY started_at DESC LIMIT 1").first<{
-      started_at: string;
-      finished_at: string | null;
-      ok: number;
-      notes: string | null;
-    }>(),
-    c.env.DB.prepare('SELECT COUNT(*) AS n, MAX(last_seen) AS latest FROM mandi_markets WHERE last_seen >= ?')
-      .bind(addDaysIso(today, -30))
-      .first<{ n: number; latest: string | null }>(),
-    c.env.KV.get(MANDI_CURSOR_KEY),
-    c.env.KV.get(PLACES_META_KEY),
-    c.env.KV.get(PLACES_POLY_INDEX_KEY),
-    c.env.KV.get(`${FORECAST_CACHE.prefix}writes:${today}`),
-    c.env.KV.get(CONTENT_VERSION_KEY),
-    d1WritesToday(c.env),
-  ]);
-  const notes = run?.notes ? (JSON.parse(run.notes) as Partial<MandiCursor> & { matchedPct?: number; districts?: number }) : {};
+  const [run, markets, cursorRaw, metaRaw, polyIndex, writes, contentVersion, d1Writes, driftRaw] =
+    await Promise.all([
+      c.env.DB.prepare(
+        "SELECT started_at, finished_at, ok, notes FROM job_runs WHERE job = 'mandiImport' ORDER BY started_at DESC LIMIT 1",
+      ).first<{
+        started_at: string;
+        finished_at: string | null;
+        ok: number;
+        notes: string | null;
+      }>(),
+      c.env.DB.prepare(
+        'SELECT COUNT(*) AS n, MAX(last_seen) AS latest FROM mandi_markets WHERE last_seen >= ?',
+      )
+        .bind(addDaysIso(today, -30))
+        .first<{ n: number; latest: string | null }>(),
+      c.env.KV.get(MANDI_CURSOR_KEY),
+      c.env.KV.get(PLACES_META_KEY),
+      c.env.KV.get(PLACES_POLY_INDEX_KEY),
+      c.env.KV.get(`${FORECAST_CACHE.prefix}writes:${today}`),
+      c.env.KV.get(CONTENT_VERSION_KEY),
+      d1WritesToday(c.env),
+      c.env.KV.get(ML_DRIFT_KEY, 'json') as Promise<{
+        models?: Record<string, { flagged?: boolean }>;
+      } | null>,
+    ]);
+  const notes = run?.notes
+    ? (JSON.parse(run.notes) as Partial<MandiCursor> & { matchedPct?: number; districts?: number })
+    : {};
   const cursor = cursorRaw ? (JSON.parse(cursorRaw) as MandiCursor) : null;
   const res: AdminHealthRes = {
     mandiImport: run
@@ -158,7 +191,10 @@ admin.get('/health', requireAuth, requireStaff, async (c) => {
           failures: notes.failures ?? [],
         }
       : null,
-    mandiRunning: cursor && cursor.phase !== 'done' ? { date: cursor.date, phase: cursor.phase, page: cursor.page } : null,
+    mandiRunning:
+      cursor && cursor.phase !== 'done'
+        ? { date: cursor.date, phase: cursor.phase, page: cursor.page }
+        : null,
     mandiMarkets30d: markets?.n ?? 0,
     latestPriceDate: markets?.latest ?? null,
     placesVersion: metaRaw ? ((JSON.parse(metaRaw) as { version?: string }).version ?? null) : null,
@@ -170,7 +206,10 @@ admin.get('/health', requireAuth, requireStaff, async (c) => {
     d1WriteBudget: D1_DAILY_WRITE_BUDGET,
     pilotDataDistricts: PILOT_DATA_DISTRICTS.size,
     mandiSkipped: notes.skipped ?? 0,
+    // M8: models whose inputs drifted at the last weekly check (1 KV read).
+    mlDriftFlagged: Object.entries(driftRaw?.models ?? {})
+      .filter(([, m]) => m.flagged)
+      .map(([id]) => id),
   };
   return c.json(adminHealthRes.parse(res));
 });
-

@@ -24,6 +24,8 @@ import {
   type Recommendation,
   type User,
   engineSnapshotOf,
+  histOf,
+  type LiveHist,
   type EngineInput,
 } from '@anvaddya/shared';
 import { rebuildHome } from '../jobs/homeBuilder';
@@ -164,8 +166,14 @@ async function runEngine(
     },
   };
   const out = recommend(input);
+  // M8: inputs of each trained model that answered, binned with its training edges (drift).
+  const hists: Record<string, LiveHist> = {};
+  for (const [id, file] of Object.entries(trained)) {
+    if (file?.inputHist && out.usage[id]?.modelVersion === file.modelVersion)
+      hists[id] = histOf(Object.values(out.featureRows), file.inputHist);
+  }
   // M7: what the plan was made from, so the phone re-scores it offline with the same engine.
-  return { ...out, engineInputs: engineSnapshotOf(input, out) };
+  return { ...out, engineInputs: engineSnapshotOf(input, out), hists };
 }
 
 export const plans = new Hono<AppEnv>()
@@ -187,7 +195,7 @@ export const plans = new Hono<AppEnv>()
 
     const targetSowDate = body.targetSowDate ?? istToday();
     const out = await runEngine(c.env, farmerId, body.plotId, targetSowDate, body.named);
-    await recordMlRuns(c.env, out.usage);
+    await recordMlRuns(c.env, out.usage, undefined, out.hists);
     const now = new Date().toISOString();
     const doc: Omit<Recommendation, 'createdAt' | 'updatedAt'> & Record<string, unknown> = {
       farmerId,
@@ -200,6 +208,7 @@ export const plans = new Hono<AppEnv>()
       engineVersion: out.engineVersion,
       modelVersions: out.modelVersions,
       engineInputs: out.engineInputs,
+      predicted: out.predicted,
       ...(body.named ? { named: body.named, alternatives: out.alternatives } : {}),
       quick: out.quick,
       schemaVersion: SCHEMA_VERSION,
@@ -300,7 +309,7 @@ export const plans = new Hono<AppEnv>()
       );
     }
     const out = await runEngine(c.env, rec.farmerId, rec.plotId, rec.targetSowDate, rec.named);
-    await recordMlRuns(c.env, out.usage);
+    await recordMlRuns(c.env, out.usage, undefined, out.hists);
     await fs.set(
       path.recommendation(id),
       {
@@ -310,6 +319,7 @@ export const plans = new Hono<AppEnv>()
         engineVersion: out.engineVersion,
         modelVersions: out.modelVersions,
         engineInputs: out.engineInputs,
+        predicted: out.predicted,
         ...(rec.named ? { alternatives: out.alternatives } : {}),
         quick: out.quick,
         updatedAt: new Date().toISOString(),
