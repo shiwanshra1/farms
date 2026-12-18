@@ -181,6 +181,18 @@ export const en = {
     notFound: 'This field was not found.',
     back: 'Back to My Farm',
   },
+  layout: {
+    title: 'How it sits in your field',
+    pattern: 'Pattern',
+    pattern_rows: 'Rows',
+    pattern_grid: 'Blocks',
+    pattern_border: 'Border around the main crop',
+    pattern_alley: 'Tree rows with crops between',
+    pattern_beds: 'Beds',
+    cropLine: '{{crop}}: {{area}} acre · about {{plants}} plants',
+    north: 'North is up',
+    northShort: 'N',
+  },
   plan: {
     tab_best: 'Best crops',
     tab_better: 'Better than your choice',

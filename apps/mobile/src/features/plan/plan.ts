@@ -1,4 +1,4 @@
-import { cropPlan, recommendation, type Combo, type RankedCrop } from '@anvaddya/shared';
+import { cropPlan, recommendation, type Combo, type LayoutPattern, type RankedCrop } from '@anvaddya/shared';
 import type { z } from 'zod';
 
 const recFields = recommendation.omit({ createdAt: true, updatedAt: true });
@@ -93,10 +93,17 @@ export type CropPlanDoc = z.infer<typeof cropPlanFields>;
 /** F17: one active crop plan per chosen crop, validated with the shared schema. */
 export function cropPlanDocs(
   plotId: string,
-  picks: { cropId: string; variantId: string; areaAcres: number }[],
+  picks: {
+    cropId: string;
+    variantId: string;
+    areaAcres: number;
+    /** A23: where this crop sits in the plot's layout. */
+    layout?: { pattern: LayoutPattern; share: number; plantCount?: number };
+  }[],
   sowDate: string,
   contentVersion: string,
   recommendationId: string | undefined,
+  comboId?: string,
 ): CropPlanDoc[] {
   return picks.map((p) =>
     cropPlanFields.parse({
@@ -108,6 +115,8 @@ export function cropPlanDocs(
       areaAcres: p.areaAcres,
       status: 'active',
       ...(recommendationId ? { recommendationId } : {}),
+      ...(comboId ? { comboId } : {}),
+      ...(p.layout ? { layout: p.layout } : {}),
       schemaVersion: 1,
     }),
   );
@@ -150,6 +159,12 @@ export function harvestMonth(sowDate: string, durationDays: number | undefined):
 }
 
 /** Variant ids and shares of a combo, for Start season (`v`, `s` params). */
-export function comboParams(c: Combo): { v: string; s: string } {
-  return { v: c.items.map((i) => i.variantId).join(','), s: c.items.map((i) => i.share).join(',') };
+export function comboParams(c: Combo): { v: string; s: string; c: string } {
+  return { v: c.items.map((i) => i.variantId).join(','), s: c.items.map((i) => i.share).join(','), c: c.id };
+}
+
+/** A23: roles for the layout: the first crop is the main one; on a border pattern the rest edge it. */
+export function layoutRole(pattern: LayoutPattern, i: number): 'main' | 'border' | 'intercrop' {
+  if (i === 0) return 'main';
+  return pattern === 'border' ? 'border' : 'intercrop';
 }

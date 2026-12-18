@@ -183,6 +183,18 @@ export const hi: Messages = {
     notFound: 'यह खेत नहीं मिला।',
     back: 'मेरे खेत पर वापस',
   },
+  layout: {
+    title: 'खेत में कैसे लगेगा',
+    pattern: 'तरीक़ा',
+    pattern_rows: 'कतारें',
+    pattern_grid: 'टुकड़े',
+    pattern_border: 'मुख्य फ़सल के चारों ओर किनारा',
+    pattern_alley: 'पेड़ों की कतारें, बीच में फ़सल',
+    pattern_beds: 'क्यारियाँ',
+    cropLine: '{{crop}}: {{area}} एकड़ · लगभग {{plants}} पौधे',
+    north: 'ऊपर उत्तर है',
+    northShort: 'उ',
+  },
   plan: {
     tab_best: 'सबसे अच्छी फ़सलें',
     tab_better: 'आपकी पसंद से बेहतर',

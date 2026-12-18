@@ -122,7 +122,12 @@ export default function PlanScreen() {
     }
   };
 
-  const go = (pathname: '/plan/compare' | '/plan/start', variants: string[], shares?: string) =>
+  const go = (
+    pathname: '/plan/compare' | '/plan/start',
+    variants: string[],
+    shares?: string,
+    comboId?: string,
+  ) =>
     router.push({
       pathname,
       params: {
@@ -130,6 +135,7 @@ export default function PlanScreen() {
         rec: data.rec!.id,
         v: variants.join(','),
         ...(shares ? { s: shares } : {}),
+        ...(comboId ? { c: comboId } : {}),
       },
     });
   const duration = (variantId: string) =>
@@ -387,7 +393,7 @@ export default function PlanScreen() {
                 ...(stock.length ? [t('plan.comboLivestock', { names: stock.join(', ') })] : []),
               ];
               const title = t('plan.comboTitle', { label: cb.label });
-              const { v, s: sh } = comboParams(cb);
+              const { v, s: sh, c: comboId } = comboParams(cb);
               return (
                 <Card
                   key={cb.id}
@@ -411,7 +417,7 @@ export default function PlanScreen() {
                     testID={`combo-${cb.id}-select`}
                     label={t('plan.selectCombo')}
                     icon="sprout"
-                    onPress={() => go('/plan/start', v.split(','), sh)}
+                    onPress={() => go('/plan/start', v.split(','), sh, comboId)}
                   />
                 </Card>
               );

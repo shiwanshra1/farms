@@ -4,8 +4,9 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { fallbackChain } from '@anvaddya/i18n';
 import { useT } from '@/i18n/context';
-import { formatINR, mixTotals } from '@anvaddya/shared';
-import { AppText, BigButton, Card, OfflineBanner, Skeleton, TextField } from '@/components';
+import { LAYOUT_PATTERNS, formatINR, layoutPlot, mixTotals, type LayoutPattern } from '@anvaddya/shared';
+import { AppText, BigButton, Card, ChoiceRow, OfflineBanner, Skeleton, TextField } from '@/components';
+import { LayoutMap, layoutColor } from '@/features/layout/LayoutMap';
 import { localName } from '@/features/farm/farm';
 import { saveCropPlans } from '@/features/plan/api';
 import {
@@ -14,6 +15,7 @@ import {
   adjustArea,
   cropPlanDocs,
   istToday,
+  layoutRole,
   splitArea,
 } from '@/features/plan/plan';
 import { usePlan } from '@/features/plan/usePlan';
@@ -39,13 +41,15 @@ export default function StartScreen() {
     rec: recId,
     v,
     s: shareParam,
-  } = useLocalSearchParams<{ plotId: string; rec: string; v: string; s?: string }>();
+    c: comboId,
+  } = useLocalSearchParams<{ plotId: string; rec: string; v: string; s?: string; c?: string }>();
   const { data, reload } = usePlan(plotId);
   const [sowDate, setSowDate] = useState(istToday());
   const [areas, setAreas] = useState<number[] | null>(null);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ text: string; bad?: boolean } | null>(null);
   const [costs, setCosts] = useState<Record<string, string>>({});
+  const [pattern, setPattern] = useState<LayoutPattern | null>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -74,6 +78,26 @@ export default function StartScreen() {
   }, [data, areas, picks, total, shareParam]);
 
   const mine = useMemo(() => ownCosts(costs), [costs]);
+  // A23: the combo's pattern first (or rows), changeable; the layout follows the split at once.
+  const chosenPattern: LayoutPattern =
+    pattern ?? data?.rec?.combos?.find((x) => x.id === comboId)?.items[0]?.pattern ?? 'rows';
+  const layout = useMemo(() => {
+    if (!data || !areas || picks.length < 2 || (data.plot.boundary?.length ?? 0) < 3) return null;
+    try {
+      return layoutPlot(
+        data.plot.boundary,
+        chosenPattern,
+        picks.map((p, i) => ({
+          cropId: p.cropId,
+          share: total ? areas[i]! / total : 0,
+          role: layoutRole(chosenPattern, i),
+          spacingM: data.bundle.crops.find((x) => x.id === p.cropId)?.spacingM,
+        })),
+      );
+    } catch {
+      return null;
+    }
+  }, [data, areas, picks, total, chosenPattern]);
   const out = useMemo(
     () => (data?.rec ? rescore(data.rec, data.engine, mine) : null),
     [data, mine],
@@ -115,10 +139,27 @@ export default function StartScreen() {
     try {
       const plans = cropPlanDocs(
         data.plot.id,
-        picks.map((p, i) => ({ cropId: p.cropId, variantId: p.variantId, areaAcres: areas[i]! })),
+        picks.map((p, i) => {
+          const f = layout?.features[i]?.properties;
+          return {
+            cropId: p.cropId,
+            variantId: p.variantId,
+            areaAcres: areas[i]!,
+            ...(layout
+              ? {
+                  layout: {
+                    pattern: chosenPattern,
+                    share: Math.round((areas[i]! / total) * 1000) / 1000,
+                    ...(f && f.plantCount !== null ? { plantCount: f.plantCount } : {}),
+                  },
+                }
+              : {}),
+          };
+        }),
         sowDate,
         data.bundle.version,
         recId ?? data.rec!.id,
+        comboId,
       );
       const write = saveCropPlans(data.farmerId, plans);
       write.then(
@@ -222,6 +263,52 @@ export default function StartScreen() {
             ) : null}
           </Card>
         ))}
+
+        {layout ? (
+          <Card
+            testID="start-layout"
+            title={t('layout.title')}
+            speak={`${t('layout.title')}. ${t(`layout.pattern_${chosenPattern}`)}. ${layout.features
+              .map((f) =>
+                t('layout.cropLine', {
+                  crop: name(f.properties.cropId),
+                  area: f.properties.areaAcres.toFixed(2),
+                  plants: f.properties.plantCount ?? '—',
+                }),
+              )
+              .join('. ')}`}
+          >
+            <LayoutMap
+              testID="start-layout-map"
+              boundary={data.plot.boundary}
+              layout={layout}
+              names={Object.fromEntries(picks.map((p) => [p.cropId, name(p.cropId)]))}
+              height={220}
+            />
+            {layout.features.map((f, i) => (
+              <View key={f.properties.cropId} className="flex-row items-center gap-2">
+                <View style={{ width: 16, height: 16, borderRadius: 4, backgroundColor: layoutColor(i) }} />
+                <AppText testID={`start-layout-${f.properties.cropId}`}>
+                  {t('layout.cropLine', {
+                    crop: name(f.properties.cropId),
+                    area: f.properties.areaAcres.toFixed(2),
+                    plants: f.properties.plantCount ?? '—',
+                  })}
+                </AppText>
+              </View>
+            ))}
+            <AppText weight="medium">{t('layout.pattern')}</AppText>
+            {LAYOUT_PATTERNS.map((k) => (
+              <ChoiceRow
+                key={k}
+                testID={`start-pattern-${k}`}
+                label={t(`layout.pattern_${k}`)}
+                selected={chosenPattern === k}
+                onPress={() => setPattern(k)}
+              />
+            ))}
+          </Card>
+        ) : null}
 
         {totals ? (
           <Card
