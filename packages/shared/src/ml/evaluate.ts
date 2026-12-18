@@ -118,14 +118,57 @@ const transforms = {
   exp: (v: number) => Math.exp(v),
 } as const;
 
-function walk(tree: readonly TreeNode[], x: Float64Array): number {
-  let n = tree[0]!;
-  // Child indices always point forward (checked on load), so this ends.
-  while (!('v' in n)) {
-    const v = x[n.f]!;
-    n = tree[v > n.t ? n.r : n.l]!; // NaN > t is false: missing goes left
+/**
+ * A tree packed into typed arrays (built once per model, cached): `feat[i] < 0` marks a leaf whose
+ * value is `thr[i]`. Walking flat arrays is several times faster than walking the JSON objects.
+ */
+interface Packed {
+  feat: Int32Array;
+  thr: Float64Array;
+  left: Int32Array;
+  right: Int32Array;
+}
+const packedCache = new WeakMap<ModelFile, Record<string, Packed[]>>();
+
+function pack(tree: readonly TreeNode[]): Packed {
+  const n = tree.length;
+  const p: Packed = {
+    feat: new Int32Array(n),
+    thr: new Float64Array(n),
+    left: new Int32Array(n),
+    right: new Int32Array(n),
+  };
+  for (let i = 0; i < n; i++) {
+    const node = tree[i]!;
+    if ('v' in node) {
+      p.feat[i] = -1;
+      p.thr[i] = node.v;
+    } else {
+      p.feat[i] = node.f;
+      p.thr[i] = node.t;
+      p.left[i] = node.l;
+      p.right[i] = node.r;
+    }
   }
-  return n.v;
+  return p;
+}
+
+function packed(model: Extract<ModelFile, { kind: 'trees' }>): Record<string, Packed[]> {
+  let p = packedCache.get(model);
+  if (!p) {
+    p = Object.fromEntries(Object.entries(model.outputs).map(([k, trees]) => [k, trees.map(pack)]));
+    packedCache.set(model, p);
+  }
+  return p;
+}
+
+function walk(t: Packed, x: Float64Array): number {
+  let i = 0;
+  // Child indices always point forward (checked on load), so this ends.
+  for (let f = t.feat[0]!; f >= 0; f = t.feat[i]!) {
+    i = x[f]! > t.thr[i]! ? t.right[i]! : t.left[i]!; // NaN > t is false: missing goes left
+  }
+  return t.thr[i]!;
 }
 
 /** Runs a model already returned by `loadModel`. Throws for a table that is not runnable. */
@@ -134,7 +177,7 @@ export function evaluate(model: ModelFile, input: FeatureInput): ModelOutput {
   const out: ModelOutput = {};
   if (model.kind === 'trees') {
     const f = transforms[model.transform];
-    for (const [name, trees] of Object.entries(model.outputs)) {
+    for (const [name, trees] of Object.entries(packed(model))) {
       let s = model.baseScore;
       for (const tree of trees) s += walk(tree, x);
       out[name] = f(s);
