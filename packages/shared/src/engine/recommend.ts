@@ -1,4 +1,15 @@
-import type { Crop, CropRegionVariant, RiskCalendarEntry, Threat, WaterSource } from '../content';
+import type {
+  ComboPattern,
+  CompatibilityPair,
+  Crop,
+  CropRegionVariant,
+  LivestockUnit,
+  RiskCalendarEntry,
+  Threat,
+  WaterSource,
+} from '../content';
+import type { Combo } from '../models';
+import { COMBO, comboCandidates, searchCombos } from '../ml/combo';
 import type { HistoryEntry, Plot, RankedCrop } from '../models';
 import { type EngineSnapshot, type ModelOutputs } from './snapshot';
 import {
@@ -125,6 +136,10 @@ export interface EngineInput {
     riskCalendar: RiskCalendarEntry[];
     /** Median mandi price per quintal by crop (bundle placeholders until B9). */
     medianRsPerQtl: Record<string, number>;
+    /** Phase 2 combo content (C12c); without it the combos list stays empty. */
+    compatibility?: CompatibilityPair[];
+    combos?: ComboPattern[];
+    livestock?: LivestockUnit[];
   };
   /** D1 `cell_features` of the plot's cell (M1), when loaded. */
   cell?: CellFeatures;
@@ -159,8 +174,10 @@ export interface EngineOutput {
   modelVersions: Record<string, string>;
   /** Up to 3 crops with a higher risk-adjusted profit than `named` (empty without one). */
   alternatives: RankedCrop[];
-  /** Short-cycle crops that fit around the main one: empty until content marks them (C12c). */
-  quick: RankedCrop[];
+  /** Short-cycle crops (content `shortCycle`) with the days they occupy from the sowing date. */
+  quick: (RankedCrop & { fitsFrom: string; fitsTo: string })[];
+  /** M-COMBO (§7.4): 3–6 combos of crops that grow well together, best first. */
+  combos: Combo[];
   /** For the D1 `ml_runs` counters (no personal data). */
   usage: ModelUsage;
   /** Raw outputs of the trained models that answered (empty when only baselines did). */
@@ -475,6 +492,7 @@ export function recommend(input: EngineInput): EngineOutput {
           ? 'good_add_on'
           : 'good_backup',
     reasons: s.reasons,
+    riskAdjustedProfit: Math.round(s.riskAdjustedProfit),
   });
   const ranked = [...kept, ...scored.filter((s) => s.dropped)].map(toRanked);
 
@@ -493,6 +511,43 @@ export function recommend(input: EngineInput): EngineOutput {
         .filter((s, i, all) => all.findIndex((t) => t.crop.id === s.crop.id) === i)
         .slice(0, 3)
         .map(toRanked)
+    : [];
+
+  // 7. Quick crops (§7.3): kept short-cycle crops, with the days they take from the sowing date.
+  const quick = kept
+    .filter((s) => s.crop.shortCycle)
+    .filter((s, i, all) => all.findIndex((t) => t.crop.id === s.crop.id) === i)
+    .slice(0, 6)
+    .map((s) => ({
+      ...toRanked(s),
+      fitsFrom: targetSowDate,
+      fitsTo: new Date(
+        Date.parse(`${targetSowDate}T00:00:00Z`) + s.variant.durationDays * 86_400_000,
+      )
+        .toISOString()
+        .slice(0, 10),
+    }));
+
+  // 8. Combos (§7.4): M-COMBO over the kept crops, when the content has the compatibility table.
+  const keptRanked = kept.map(toRanked);
+  const combos: Combo[] = content.compatibility
+    ? toCombos(
+        searchCombos({
+          candidates: comboCandidates(
+            keptRanked,
+            content.crops,
+            Object.fromEntries(kept.map((s) => [s.variant.id, s.variant.durationDays])),
+          ),
+          compatibility: content.compatibility,
+          plotAcres: areaAcres,
+          waterSource: bestComboWater(plot.waterSources),
+          livestock: content.livestock,
+        }),
+        keptRanked,
+        content.combos ?? [],
+        areaAcres,
+        profitPerAcre,
+      )
     : [];
 
   return {
@@ -516,12 +571,74 @@ export function recommend(input: EngineInput): EngineOutput {
         }
       : {},
     alternatives,
-    quick: [],
+    quick,
+    combos,
     outputs,
     profitPerAcre,
     predicted,
     featureRows,
   };
+}
+
+// ---------- M-COMBO → stored combos ----------
+
+/** The source that gives the most water decides what a combo may use. */
+function bestComboWater(sources: WaterSource[]): string {
+  return (
+    [...sources].sort((a, b) => (COMBO.waterCapacity[b] ?? 0) - (COMBO.waterCapacity[a] ?? 0))[0] ??
+    'rainfed'
+  );
+}
+
+/** M-COMBO results in the stored `combo` shape: pattern from a content combo with the same crops. */
+function toCombos(
+  found: ReturnType<typeof searchCombos>,
+  ranked: RankedCrop[],
+  patterns: ComboPattern[],
+  acres: number,
+  profit: Record<string, { p10: number; p50: number; p90: number }>,
+): Combo[] {
+  return found.map((c) => {
+    const ids = c.parts
+      .map((p) => p.cropId)
+      .sort()
+      .join('|');
+    const named = patterns.find(
+      (p) =>
+        p.crops
+          .map((x) => x.cropId)
+          .sort()
+          .join('|') === ids,
+    );
+    const pattern = named?.layout ?? 'rows';
+    const sum = (f: (p: (typeof c.parts)[number]) => number) =>
+      Math.round(c.parts.reduce((a, p) => a + f(p), 0));
+    const inv = (p: (typeof c.parts)[number]) =>
+      p.share * acres * (ranked.find((r) => r.variantId === p.variantId)?.investmentPerAcre ?? 0);
+    const reasons = [
+      ...(c.label.length > 1 ? ['combo_diverse'] : []),
+      ...(named ? ['combo_known'] : []),
+      ...(c.livestock.length ? ['combo_livestock'] : []),
+    ];
+    return {
+      id: c.parts
+        .map((p) => p.cropId)
+        .join('+')
+        .slice(0, 40),
+      label: c.label.map((l) => l.n).join(' + '),
+      items: c.parts.map((p) => ({ variantId: p.variantId, share: p.share, pattern })),
+      ...(c.livestock.length ? { livestock: c.livestock.slice(0, 2) } : {}),
+      totals: {
+        investmentRs: sum(inv),
+        profitRs: {
+          low: sum((p) => p.share * acres * (profit[p.variantId]?.p10 ?? 0)),
+          high: sum((p) => p.share * acres * (profit[p.variantId]?.p90 ?? 0)),
+        },
+        riskPct: Math.min(100, c.riskPct),
+      },
+      reasons,
+    };
+  });
 }
 
 // ---------- M7: the same plan on the phone ----------
