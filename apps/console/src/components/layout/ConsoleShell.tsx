@@ -2,6 +2,7 @@
 
 import {
   Activity,
+  BrainCircuit,
   CheckSquare,
   Clock,
   FileText,
@@ -32,6 +33,7 @@ const PHASE1_ICONS = {
   requests: Inbox,
   content: FileText,
   health: Activity,
+  ml: BrainCircuit,
 } as const;
 
 export function ConsoleShell({ children }: { children: React.ReactNode }) {

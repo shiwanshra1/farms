@@ -19,6 +19,7 @@ import {
 import {
   MAX_MODEL_NODES,
   ML_ACTIVE_KEY,
+  ML_REGISTRY_KEY,
   SERVED_MODELS,
   mlModelKey,
   nodeCount,
@@ -165,6 +166,20 @@ async function main() {
       '--remote',
     ]);
   }
+  // Registry (console ML page) before the active list.
+  const registry = ml.files.map((f) => ({
+    model: f.model.model,
+    modelVersion: f.model.modelVersion,
+    trainedAt: f.model.trainedAt,
+    dataVersion: f.model.dataVersion,
+    serverOnly: f.model.serverOnly,
+    metrics: f.model.metrics,
+    nodes: nodeCount(f.model),
+    bytes: f.json.length,
+  }));
+  const regPath = `${dir}ml-registry.json`;
+  writeFileSync(regPath, JSON.stringify(registry));
+  wrangler(['kv', 'key', 'put', ML_REGISTRY_KEY, '--path', regPath, '--binding', 'KV', '--remote']);
   wrangler([
     'kv',
     'key',

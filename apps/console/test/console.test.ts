@@ -53,7 +53,7 @@ describe('C3 console role guard', () => {
 
 describe('C3 navigation & Coming soon coverage (PRD §4A)', () => {
   it('lists Phase 1 pages and every later-phase page with unique slugs', () => {
-    expect(PHASE1_NAV_ITEMS.map((i) => i.href)).toEqual(['/dashboard', '/approvals', '/farmers', '/requests', '/content', '/health']);
+    expect(PHASE1_NAV_ITEMS.map((i) => i.href)).toEqual(['/dashboard', '/approvals', '/farmers', '/requests', '/content', '/health', '/ml']);
 
     const slugs = LATER_NAV_ITEMS.map((i) => i.slug);
     expect(new Set(slugs).size).toBe(slugs.length);

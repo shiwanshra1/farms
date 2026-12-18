@@ -6,6 +6,7 @@ import { lgdCode, placeDistrict, placeState, placeSubDistrict, placeVillage } fr
 import { priceForecast } from './forecast';
 import { cropProjection } from './projection';
 import { daySummary } from './models/ops';
+import { modelId, seasonOutlook } from './ml/types';
 
 /**
  * Contracts between the app/console and the API Worker (TRD §9). Each B step
@@ -69,11 +70,17 @@ export const placesStatesRes = z.object({ version: z.string(), states: z.array(p
 export type PlacesStatesRes = z.infer<typeof placesStatesRes>;
 
 /** GET /v1/places/districts?state=<lgd> */
-export const placesDistrictsRes = z.object({ version: z.string(), districts: z.array(placeDistrict) });
+export const placesDistrictsRes = z.object({
+  version: z.string(),
+  districts: z.array(placeDistrict),
+});
 export type PlacesDistrictsRes = z.infer<typeof placesDistrictsRes>;
 
 /** GET /v1/places/subdistricts?district=<lgd> */
-export const placesSubDistrictsRes = z.object({ version: z.string(), subDistricts: z.array(placeSubDistrict) });
+export const placesSubDistrictsRes = z.object({
+  version: z.string(),
+  subDistricts: z.array(placeSubDistrict),
+});
 export type PlacesSubDistrictsRes = z.infer<typeof placesSubDistrictsRes>;
 
 /** GET /v1/places/villages?district=<lgd> */
@@ -99,7 +106,9 @@ export const placesNearestRes = z.object({
   stateLgd: lgdCode,
   districtLgd: lgdCode,
   subDistrictLgd: lgdCode.optional(),
-  villages: z.array(z.object({ lgd: lgdCode, name: z.string(), distanceKm: z.number().nonnegative() })).max(10),
+  villages: z
+    .array(z.object({ lgd: lgdCode, name: z.string(), distanceKm: z.number().nonnegative() }))
+    .max(10),
 });
 export type PlacesNearestRes = z.infer<typeof placesNearestRes>;
 
@@ -151,7 +160,11 @@ export const mandiPrice = z.object({
 export type MandiPrice = z.infer<typeof mandiPrice>;
 
 /** GET /v1/mandi?district=<lgd>&market= (1.1 shape) */
-export const mandiLatestRes = z.object({ districtLgd: lgdCode, market: z.string().optional(), prices: z.array(mandiPrice) });
+export const mandiLatestRes = z.object({
+  districtLgd: lgdCode,
+  market: z.string().optional(),
+  prices: z.array(mandiPrice),
+});
 export type MandiLatestRes = z.infer<typeof mandiLatestRes>;
 
 /** GET /v1/mandi/forecast?district=&commodity=&market=&granularity=month|day */
@@ -191,7 +204,9 @@ export const adminHealthRes = z.object({
     })
     .nullable(),
   /** An import still running (cron slices), if any. */
-  mandiRunning: z.object({ date: z.string(), phase: z.string(), page: z.number().int() }).nullable(),
+  mandiRunning: z
+    .object({ date: z.string(), phase: z.string(), page: z.number().int() })
+    .nullable(),
   mandiMarkets30d: z.number().int().nonnegative(),
   latestPriceDate: z.string().nullable(),
   placesVersion: z.string().nullable(),
@@ -220,3 +235,74 @@ export const weatherCellRes = z.object({
   fetchedAt: z.string(),
 });
 export type WeatherCellRes = z.infer<typeof weatherCellRes>;
+
+// ------------------------------------------------------------------ K1 ML and data (console)
+
+/** One uploaded model file (KV `ml:registry`, written by content:publish). No personal data. */
+export const mlRegistryEntry = z.object({
+  model: modelId,
+  modelVersion: z.string().min(1),
+  trainedAt: z.string(),
+  dataVersion: z.string(),
+  serverOnly: z.boolean(),
+  /** As the training script wrote them (MAE, coverage, baseline's, states won…). */
+  metrics: z.record(z.string(), z.number()),
+  nodes: z.number().int().nonnegative(),
+  bytes: z.number().int().nonnegative(),
+});
+export type MlRegistryEntry = z.infer<typeof mlRegistryEntry>;
+
+/** GET /v1/admin/ml (staff): model registry, what is live, feature store status, usage, outlook. */
+export const adminMlRes = z.object({
+  registry: z.array(mlRegistryEntry),
+  /** Model id → active trained version (absent: the baseline answers). */
+  active: z.record(z.string(), z.string()),
+  /** Model id → baseline version. */
+  baselines: z.record(z.string(), z.string()),
+  /** Models the Worker can serve trained today. */
+  served: z.array(modelId),
+  /** D1 feature store (M1): rows and freshness per table; null when the table is not loaded. */
+  data: z.object({
+    cellFeatures: z.object({ rows: z.number().int(), builtAt: z.string().nullable() }).nullable(),
+    districtCropStats: z
+      .object({ rows: z.number().int(), lastYear: z.number().int().nullable() })
+      .nullable(),
+    outlookHistory: z
+      .object({ rows: z.number().int(), lastMonth: z.string().nullable() })
+      .nullable(),
+  }),
+  /** D1 ml_runs, last 7 days (M6). */
+  usage: z.array(
+    z.object({
+      date: z.string(),
+      model: z.string(),
+      modelVersion: z.string(),
+      predictions: z.number().int(),
+      baselineUsed: z.number().int(),
+      missingInputs: z.number().int(),
+    }),
+  ),
+  /** The founder's seasonal outlook entry (C13), if any; it wins over the automatic one while recent. */
+  outlook: seasonOutlook.nullable(),
+  /** The newest automatic outlook month in D1 (NOAA ONI / DMI). */
+  outlookAuto: z
+    .object({
+      month: z.string(),
+      enso: z.string().nullable(),
+      oni: z.number().nullable(),
+      iod: z.number().nullable(),
+    })
+    .nullable(),
+});
+export type AdminMlRes = z.infer<typeof adminMlRes>;
+
+/** POST /v1/admin/ml/active (admin): make a trained version live, or `null` to go back to the baseline. */
+export const mlActiveReq = z.object({
+  model: modelId,
+  modelVersion: z.string().min(1).max(80).nullable(),
+});
+export type MlActiveReq = z.infer<typeof mlActiveReq>;
+
+/** PUT /v1/admin/ml/outlook (admin): the seasonal outlook entry; `null` removes it. */
+export const mlOutlookReq = z.object({ outlook: seasonOutlook.nullable() });
+export type MlOutlookReq = z.infer<typeof mlOutlookReq>;

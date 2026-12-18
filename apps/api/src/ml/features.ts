@@ -5,12 +5,13 @@ import {
   type SeasonOutlook,
 } from '@anvaddya/shared';
 import type { Env } from '../env';
+import { ML_OUTLOOK_KEY } from './models';
 
 /**
  * Engine 2.0 inputs from the M1 feature store in D1 (B15). Every read is optional: a missing table
  * (before the production load), a missing row or a bad value gives `undefined`, and the engine uses
  * the content figures as B5 did. No personal data: cells, district codes and months only.
- * Cost: up to 3 D1 reads per plan (one per table).
+ * Cost: up to 3 D1 reads per plan (one per table) and 1 KV read (the founder's outlook entry).
  */
 
 interface CellRow {
@@ -151,9 +152,27 @@ export async function mlInputs(
       }>(),
     ),
   ]);
+  const founder = await founderOutlook(env, opts.today);
   return {
     cell: cellRow ? cellFromRow(cellRow) : undefined,
     districtYields: yields?.length ? yields : undefined,
-    outlook: outlookRow ? outlookFromRow(outlookRow, opts.today) : undefined,
+    outlook: founder ?? (outlookRow ? outlookFromRow(outlookRow, opts.today) : undefined),
   };
+}
+
+const monthsBetween = (from: string, to: string) =>
+  (Number(to.slice(0, 4)) - Number(from.slice(0, 4))) * 12 +
+  Number(to.slice(5, 7)) -
+  Number(from.slice(5, 7));
+
+/**
+ * The founder's outlook entry (K1 / C13; KV, 1 read), used instead of the automatic one while it is
+ * at most OUTLOOK_MAX_AGE_MONTHS old: it can carry the IMD forecast, which the indices do not.
+ */
+export async function founderOutlook(env: Env, today: string): Promise<SeasonOutlook | undefined> {
+  const raw = await safe(() => env.KV.get(ML_OUTLOOK_KEY, 'json'));
+  const r = seasonOutlook.safeParse(raw);
+  if (!r.success) return undefined;
+  const age = monthsBetween(r.data.asOf, today);
+  return age >= 0 && age <= OUTLOOK_MAX_AGE_MONTHS ? r.data : undefined;
 }
