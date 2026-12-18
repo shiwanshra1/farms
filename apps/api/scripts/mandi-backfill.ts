@@ -4,7 +4,9 @@
  *   pnpm --filter @anvaddya/api mandi:backfill fetch [--states "Uttar Pradesh,Haryana"]
  *       page the history per state × Phase 1 commodity (1 request/second, retries), launch states
  *       first, one result file per pair in .cache/mandi-backfill/ (a re-run skips finished pairs)
- *   pnpm --filter @anvaddya/api mandi:backfill sql      write part_N.sql files, ≤ 30,000 rows each
+ *   pnpm --filter @anvaddya/api mandi:backfill sql      write part_N.sql files, ≤ 30,000 rows each, with
+ *       series of pilot data districts only (D14); after changing the pilot list, delete loaded.json's
+ *       entries for parts not yet run before writing the files again
  *   pnpm --filter @anvaddya/api mandi:backfill load     run the next unloaded file on remote D1
  *       (one a day: each row costs ~3 written rows with the indexes, D1 Free allows 100k a day);
  *       once every launch-state pair is loaded it sets KV `mandi:history:v1`, which lets the daily
@@ -19,6 +21,7 @@ import { MANDI_HISTORY_READY_KEY } from '../src/jobs/mandiImport';
 import { AGMARK_DISTRICTS } from '../src/mandi/districtMap';
 import { matchDistricts, pairKey } from '../src/mandi/districtMatch';
 import { planFiles, rollUp, seriesUpsertSql, type PriceObs, type SeriesUpdate } from '../src/mandi/series';
+import { isPilotDataDistrict } from '../src/pilot';
 import { dataGovKey, sleep } from './lgd';
 import { lgdNames, writeDistrictMap } from './mandi-district-map';
 
@@ -148,7 +151,8 @@ function tasksInOrder(): TaskFile[] {
 }
 
 function writeSql() {
-  const files = planFiles(tasksInOrder(), BACKFILL.rowsPerFile);
+  const tasks = tasksInOrder().map((t) => ({ ...t, series: t.series.filter((s) => isPilotDataDistrict(s.district)) }));
+  const files = planFiles(tasks, BACKFILL.rowsPerFile);
   const today = ymd(new Date());
   files.forEach((f, i) => {
     writeFileSync(`${DIR}part_${i}.sql`, f.series.map((s) => seriesUpsertSql(s, today)).join('\n'));

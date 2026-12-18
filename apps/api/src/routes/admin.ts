@@ -1,12 +1,14 @@
 import { Hono } from 'hono';
 import { setCustomClaims } from '@anvaddya/server';
-import { SCHEMA_VERSION, adminHealthRes, path, setRoleReq, type AdminHealthRes, type User } from '@anvaddya/shared';
+import { D1_DAILY_WRITE_BUDGET, SCHEMA_VERSION, adminHealthRes, path, setRoleReq, type AdminHealthRes, type User } from '@anvaddya/shared';
 import type { AppEnv } from '../env';
 import { ApiError } from '../lib/errors';
 import { firebaseConfig, firestore } from '../lib/firebase';
 import { normalizeClaims } from '../lib/claims';
 import { validateJson } from '../lib/validate';
 import { audit } from '../lib/audit';
+import { d1WritesToday } from '../lib/d1Budget';
+import { PILOT_DATA_DISTRICTS } from '../pilot';
 import { requireAdmin, requireAuth, requireStaff } from '../middleware/auth';
 import { z } from 'zod';
 import { eraseFarmer, exportFarmer } from '../privacy/farmerData';
@@ -115,12 +117,13 @@ admin.post('/privacy/:farmerId/erase', requireAuth, requireAdmin, validateJson(z
 
 /**
  * GET /v1/admin/health (C11 "Data health"): the last mandi import, an import still running, mandis
- * seen in 30 days, the places and content versions, forecast cache writes today. Public data only.
- * Cost: 2 D1 queries, 5 KV reads, 0 Firestore reads.
+ * seen in 30 days, the places and content versions, forecast cache writes today, D1 rows written
+ * today against the budget (D14). Public data only.
+ * Cost: 3 D1 queries, 5 KV reads, 0 Firestore reads.
  */
 admin.get('/health', requireAuth, requireStaff, async (c) => {
   const today = istToday();
-  const [run, markets, cursorRaw, metaRaw, polyIndex, writes, contentVersion] = await Promise.all([
+  const [run, markets, cursorRaw, metaRaw, polyIndex, writes, contentVersion, d1Writes] = await Promise.all([
     c.env.DB.prepare("SELECT started_at, finished_at, ok, notes FROM job_runs WHERE job = 'mandiImport' ORDER BY started_at DESC LIMIT 1").first<{
       started_at: string;
       finished_at: string | null;
@@ -135,6 +138,7 @@ admin.get('/health', requireAuth, requireStaff, async (c) => {
     c.env.KV.get(PLACES_POLY_INDEX_KEY),
     c.env.KV.get(`${FORECAST_CACHE.prefix}writes:${today}`),
     c.env.KV.get(CONTENT_VERSION_KEY),
+    d1WritesToday(c.env),
   ]);
   const notes = run?.notes ? (JSON.parse(run.notes) as Partial<MandiCursor> & { matchedPct?: number; districts?: number }) : {};
   const cursor = cursorRaw ? (JSON.parse(cursorRaw) as MandiCursor) : null;
@@ -162,6 +166,10 @@ admin.get('/health', requireAuth, requireStaff, async (c) => {
     forecastWritesToday: Number(writes ?? 0),
     forecastWriteCap: FORECAST_CACHE.dailyWriteCap,
     contentVersion,
+    d1WritesToday: d1Writes,
+    d1WriteBudget: D1_DAILY_WRITE_BUDGET,
+    pilotDataDistricts: PILOT_DATA_DISTRICTS.size,
+    mandiSkipped: notes.skipped ?? 0,
   };
   return c.json(adminHealthRes.parse(res));
 });

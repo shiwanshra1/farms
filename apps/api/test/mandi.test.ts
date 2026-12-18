@@ -2,7 +2,7 @@ import { SignJWT, exportJWK, generateKeyPair, type JWK } from 'jose';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as data from '@anvaddya/content';
 import { AGMARKNET_CURRENT, JWKS_CACHE_KEY, monthMinus } from '@anvaddya/server';
-import { adminHealthRes, type MandiCompareRes, type MandiForecastRes, type MandiLatestRes, type MandiMarketsRes, type Role } from '@anvaddya/shared';
+import { D1_DAILY_WRITE_BUDGET, adminHealthRes, type MandiCompareRes, type MandiForecastRes, type MandiLatestRes, type MandiMarketsRes, type Role } from '@anvaddya/shared';
 import { FORECAST_CACHE } from '../src/mandi/forecastData';
 import { createApp } from '../src/app';
 import type { Env } from '../src/env';
@@ -10,6 +10,9 @@ import { buildBundle, CONTENT_BUNDLE_KEY, type ContentFiles } from '../src/conte
 import { istToday, MANDI_HISTORY_READY_KEY, MANDI_IMPORT, runMandiImport } from '../src/jobs/mandiImport';
 import type { AgmarkDistrictMap } from '../src/mandi/districtMap';
 import { mergeMonths, SERIES_UPSERT } from '../src/mandi/series';
+import { topUpDistrict } from '../src/mandi/live';
+import { d1Remaining, istDate } from '../src/lib/d1Budget';
+import { PILOT_DATA_DISTRICTS, PILOT_REGIONS } from '../src/pilot';
 
 const PROJECT = 'demo-anvaddya-test';
 
@@ -525,5 +528,54 @@ describe('C11 GET /v1/admin/health (Data health)', () => {
     const env = await makeEnv();
     const body = adminHealthRes.parse(await (await createApp().request('/v1/admin/health', { headers: { authorization: `Bearer ${await token('zone_manager')}` } }, env)).json());
     expect(body).toMatchObject({ mandiImport: null, mandiRunning: null, mandiMarkets30d: 0, placesVersion: null, gpsDataLoaded: false });
+  });
+});
+
+describe('pilot districts and the D1 write budget (D14, P0)', () => {
+  const onlyBallia: ReadonlySet<string> = new Set(['126']);
+
+  it('the import saves only pilot data districts and counts the rest', async () => {
+    const env = await makeEnv();
+    const r = await runMandiImport(env, { start: true, fetchImpl: fakeDataGov().impl, map: MAP, pagesPerRun: 20, allow: onlyBallia });
+    const db = raw(env);
+    const districts = db.prepare('SELECT DISTINCT district_lgd AS d FROM mandi_prices').all() as { d: string }[];
+    expect(districts.map((x) => x.d)).toEqual(['126']);
+    expect(r!.skipped).toBe(2 * 2833);
+    expect(r!.written).toBeGreaterThan(0);
+    const w = db.prepare('SELECT rows FROM d1_writes WHERE date = ?').get(istDate()) as { rows: number };
+    expect(w.rows).toBeGreaterThanOrEqual(r!.written!);
+  });
+
+  it('every content pilot district is a real LGD district with prices once matched', () => {
+    expect(PILOT_REGIONS).toHaveLength(55);
+    expect(PILOT_DATA_DISTRICTS.has('126')).toBe(true); // Ballia, wave 1
+    expect(PILOT_DATA_DISTRICTS.has('484')).toBe(true); // Nagpur, wave 2 (next)
+    expect(PILOT_DATA_DISTRICTS.has('566')).toBe(false); // Thrissur, wave 4 (planned)
+  });
+
+  it('stops for the day once the budget is used', async () => {
+    const env = await makeEnv();
+    raw(env).prepare('INSERT INTO d1_writes (date, rows) VALUES (?, ?)').run(istDate(), D1_DAILY_WRITE_BUDGET);
+    expect(await d1Remaining(env)).toBe(0);
+    const r = await runMandiImport(env, { start: true, fetchImpl: fakeDataGov().impl, map: MAP });
+    expect(r).toMatchObject({ phase: 'done', budgetStop: true, rows: 0 });
+    expect((raw(env).prepare('SELECT COUNT(*) AS n FROM mandi_prices').get() as { n: number }).n).toBe(0);
+    expect(await topUpDistrict(env, '126', { fetchImpl: fakeDataGov().impl, map: MAP })).toBe('skipped');
+  });
+
+  it('the live top-up skips districts outside the pilot without calling data.gov.in', async () => {
+    const env = await makeEnv();
+    const dg = fakeDataGov();
+    expect(await topUpDistrict(env, '67', { fetchImpl: dg.impl, map: MAP, allow: onlyBallia })).toBe('skipped');
+    expect(dg.calls).toHaveLength(0);
+  });
+
+  it('Data health shows the write count, budget and pilot districts', async () => {
+    const env = await makeEnv();
+    raw(env).prepare('INSERT INTO d1_writes (date, rows) VALUES (?, ?)').run(istDate(), 1234);
+    const res = await createApp().request('/v1/admin/health', { headers: { Authorization: `Bearer ${await token('admin')}` } }, env);
+    expect(res.status).toBe(200);
+    const body = adminHealthRes.parse(await res.json());
+    expect(body).toMatchObject({ d1WritesToday: 1234, d1WriteBudget: D1_DAILY_WRITE_BUDGET, pilotDataDistricts: 40 });
   });
 });

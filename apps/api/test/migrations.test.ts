@@ -10,7 +10,7 @@ interface SqliteDb {
 type NodeSqlite = { DatabaseSync: new (path: string) => SqliteDb };
 type NodeFs = { readdirSync(p: URL): string[]; readFileSync(p: URL, enc: 'utf8'): string };
 
-const TABLES = ['audit_log', 'job_runs', 'mandi_map', 'mandi_markets', 'mandi_prices', 'mandi_series', 'message_log', 'weather_history'];
+const TABLES = ['audit_log', 'd1_writes', 'job_runs', 'mandi_map', 'mandi_markets', 'mandi_prices', 'mandi_series', 'message_log', 'weather_history'];
 
 describe('D1 migrations', () => {
   it('apply cleanly (files without ALTER also twice) and create the TRD §7.5 + 1.1 tables', async () => {

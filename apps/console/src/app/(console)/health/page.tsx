@@ -90,6 +90,16 @@ export default function HealthPage() {
             <Row label={t('health.forecastWrites')}>
               {data.forecastWritesToday} / {data.forecastWriteCap}
             </Row>
+            {data.d1WriteBudget !== undefined && (
+              <Row label={t('health.d1Writes')}>
+                <Badge variant={(data.d1WritesToday ?? 0) >= data.d1WriteBudget ? 'danger' : 'default'}>
+                  {(data.d1WritesToday ?? 0).toLocaleString('en-IN')} / {data.d1WriteBudget.toLocaleString('en-IN')}
+                </Badge>
+              </Row>
+            )}
+            {data.pilotDataDistricts !== undefined && (
+              <Row label={t('health.pilot')}>{t('health.pilotValue', { count: data.pilotDataDistricts, skipped: data.mandiSkipped ?? 0 })}</Row>
+            )}
             <Row label={t('health.content')}>{data.contentVersion ?? none}</Row>
           </div>
         )}

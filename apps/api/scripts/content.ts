@@ -30,6 +30,7 @@ export async function buildFromPackage(now = new Date()) {
       costs: data.costs,
       stateDefaultRegion: data.stateDefaultRegion,
       thresholds11: data.thresholds11,
+      pilotRegions: data.pilotRegions,
     },
     now,
   );
