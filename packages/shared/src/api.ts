@@ -103,6 +103,31 @@ export const placesNearestRes = z.object({
 });
 export type PlacesNearestRes = z.infer<typeof placesNearestRes>;
 
+/**
+ * GET /v1/places/locate?kind=…&lgd=…&district=…[&sub=…][&state=…] (D8, PHASE_2_SPEC §5): where the
+ * map flies for a picked place. `district` is the district LGD (for a district, the same code);
+ * `sub` the village's sub-district (fallback); `state` the state LGD (kind state, or a fallback to
+ * outlines). Public place data; 1 KV read when the district's coordinates are loaded.
+ */
+export const LOCATE_KINDS = ['village', 'subdistrict', 'district', 'state'] as const;
+export const placesLocateQuery = z.object({
+  kind: z.enum(LOCATE_KINDS),
+  lgd: lgdCode,
+  district: lgdCode.optional(),
+  sub: lgdCode.optional(),
+  state: lgdCode.optional(),
+});
+export type PlacesLocateQuery = z.infer<typeof placesLocateQuery>;
+export const placesLocateRes = z.object({
+  lat: z.number().min(-90).max(90),
+  lng: z.number().min(-180).max(180),
+  /** [minLng, minLat, maxLng, maxLat] for districts and states: fit the map to it. */
+  bbox: z.tuple([z.number(), z.number(), z.number(), z.number()]).optional(),
+  approx: z.boolean(),
+  zoom: z.number().int().min(3).max(18),
+});
+export type PlacesLocateRes = z.infer<typeof placesLocateRes>;
+
 /** GET /v1/mandi/markets?district=<lgd> */
 export const mandiMarketsRes = z.object({
   districtLgd: lgdCode,

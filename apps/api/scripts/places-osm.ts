@@ -5,7 +5,8 @@
  * Inputs: Geofabrik India zone extracts in apps/api/.cache/osm/ (OpenStreetMap, ODbL) and the LGD
  * village lists `places:build` left in .cache/places/. Output: `places:v1:distpoly:index`,
  * `places:v1:distpoly:<stateLgd>` (simplified district outlines) and `places:v1:geo:<districtLgd>`
- * (`lgd,lat,lng` per matched village, 3 decimals). Unmatched villages simply have no coordinates.
+ * (`lgd,lat,lng` per matched village, 3 decimals, plus D8 district and sub-district centre lines).
+ * Unmatched villages have no line of their own: locate falls back to their sub-district centre.
  */
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -16,7 +17,7 @@ import simplify from '@turf/simplify';
 import { polygon } from '@turf/helpers';
 import type { PlaceDistrict, PlaceVillage } from '@anvaddya/shared';
 import { matchDistricts } from '../src/mandi/districtMatch';
-import { round3, inBox, inRings, geoLines, type BBox, type DistrictPolygons, type PolygonIndex } from '../src/places/geo';
+import { round3, inBox, inRings, geoLines, locLines, type BBox, type DistrictPolygons, type PolygonIndex } from '../src/places/geo';
 import { matchVillages, stitchRings, type OsmPlace } from '../src/places/osm';
 import { PLACES_DISTRICTS_KEY, PLACES_POLY_INDEX_KEY, PLACES_STATES_KEY, placesGeoKey, placesPolyKey, sliceDistrict } from '../src/places/store';
 
@@ -25,6 +26,16 @@ const TARGETS = [
   { zone: 'central-zone', state: 'Uttar Pradesh' },
   { zone: 'northern-zone', state: 'Haryana' },
   { zone: 'western-zone', state: 'Maharashtra' },
+  // Phase 2 pilot states (D14); each needs its Geofabrik zone file in .cache/osm/.
+  { zone: 'eastern-zone', state: 'Bihar' },
+  { zone: 'central-zone', state: 'Madhya Pradesh' },
+  { zone: 'northern-zone', state: 'Rajasthan' },
+  { zone: 'northern-zone', state: 'Punjab' },
+  { zone: 'western-zone', state: 'Gujarat' },
+  { zone: 'southern-zone', state: 'Andhra Pradesh' },
+  { zone: 'southern-zone', state: 'Karnataka' },
+  { zone: 'southern-zone', state: 'Kerala' },
+  { zone: 'north-eastern-zone', state: 'Assam' },
 ];
 /** OSM district names that differ from LGD's beyond what the fuzzy matcher accepts (OSM → LGD). */
 const DISTRICT_ALIASES: Record<string, string> = {
@@ -323,8 +334,17 @@ function main() {
     const vm = matchVillages(places, districtOf, new Map(stateDistricts.map((d) => [d.lgd, lgd.villages.get(d.lgd) ?? []])));
     const total = stateDistricts.reduce((n, d) => n + (lgd.villages.get(d.lgd)?.length ?? 0), 0);
     for (const d of stateDistricts) {
-      const rows = (lgd.villages.get(d.lgd) ?? []).filter((v) => vm.coords.has(v[0])).map((v) => [v[0], ...vm.coords.get(v[0])!] as [string, number, number]);
-      if (rows.length) out.push([placesGeoKey(d.lgd), geoLines(rows)]);
+      const vills = lgd.villages.get(d.lgd) ?? [];
+      const rows = vills.filter((v) => vm.coords.has(v[0])).map((v) => [v[0], ...vm.coords.get(v[0])!] as [string, number, number]);
+      // D8: district centre + box and sub-district centres, so locate needs this one key.
+      const loc = locLines(
+        polys.find((p) => p.lgd === d.lgd)?.bbox,
+        new Map(vills.map((v) => [v[0], v[3]])),
+        new Map(rows.map(([l, a, b]) => [l, [a, b] as [number, number]])),
+        vills.map((v) => v[3]),
+      );
+      const text = [geoLines(rows), loc].filter(Boolean).join('\n');
+      if (text) out.push([placesGeoKey(d.lgd), text]);
     }
     const pct = total ? Math.round((vm.coords.size / total) * 1000) / 10 : 0;
     say(
