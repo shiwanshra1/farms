@@ -8,7 +8,15 @@ import { i18nText, localDate } from '../primitives';
  * that the Worker and the phone both run with one evaluator (§6.6).
  */
 
-export const MODEL_IDS = ['suitability', 'yield', 'price', 'risk', 'profit', 'combo', 'next'] as const;
+export const MODEL_IDS = [
+  'suitability',
+  'yield',
+  'price',
+  'risk',
+  'profit',
+  'combo',
+  'next',
+] as const;
 export const modelId = z.enum(MODEL_IDS);
 export type ModelId = z.infer<typeof modelId>;
 
@@ -39,7 +47,24 @@ export const cellFeatures = z.object({
   agroRegionId: z.string().optional(),
   soil: z
     .object({
-      texture: z.enum(['sand', 'loamy_sand', 'sandy_loam', 'loam', 'silt_loam', 'silt', 'clay_loam', 'silty_clay', 'clay', 'other']).optional(),
+      // USDA classes as ml/pipelines/rasters.py writes them (M1).
+      texture: z
+        .enum([
+          'sand',
+          'loamy_sand',
+          'sandy_loam',
+          'loam',
+          'silt_loam',
+          'silt',
+          'sandy_clay_loam',
+          'clay_loam',
+          'silty_clay_loam',
+          'sandy_clay',
+          'silty_clay',
+          'clay',
+          'other',
+        ])
+        .optional(),
       ph: z.number().min(0).max(14).optional(),
       organicCarbonPct: z.number().min(0).max(100).optional(),
       nitrogenGPerKg: z.number().min(0).optional(),
@@ -88,7 +113,12 @@ const modelMeta = {
 
 /** A tree node: a split (feature index, threshold, children) or a leaf (value). Missing values go left. */
 export const treeNode = z.union([
-  z.object({ f: z.number().int().nonnegative(), t: z.number(), l: z.number().int().nonnegative(), r: z.number().int().nonnegative() }),
+  z.object({
+    f: z.number().int().nonnegative(),
+    t: z.number(),
+    l: z.number().int().nonnegative(),
+    r: z.number().int().nonnegative(),
+  }),
   z.object({ v: z.number() }),
 ]);
 export type TreeNode = z.infer<typeof treeNode>;
