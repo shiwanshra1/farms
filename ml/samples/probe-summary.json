@@ -1,0 +1,142 @@
+{
+ "soilgrids": {
+  "status": "usable",
+  "coverage": "5/5 pilot centres",
+  "values": {
+   "Ballia (UP)": {
+    "cec": 217,
+    "clay": 268,
+    "nitrogen": 125,
+    "phh2o": 73,
+    "sand": 282,
+    "soc": 128
+   },
+   "Karnal (HR)": {
+    "cec": 171,
+    "clay": 251,
+    "nitrogen": 143,
+    "phh2o": 74,
+    "sand": 388,
+    "soc": 171
+   },
+   "Nagpur (MH)": {
+    "cec": 435,
+    "clay": 439,
+    "nitrogen": 164,
+    "phh2o": 74,
+    "sand": 151,
+    "soc": 132
+   },
+   "Indore (MP)": {
+    "cec": 514,
+    "clay": 529,
+    "nitrogen": 98,
+    "phh2o": 74,
+    "sand": 105,
+    "soc": 86
+   },
+   "Kota (RJ)": {
+    "cec": 199,
+    "clay": 274,
+    "nitrogen": 112,
+    "phh2o": 72,
+    "sand": 423,
+    "soc": 101
+   }
+  },
+  "sample": "ml/samples/soilgrids-ballia.json (3 KB)"
+ },
+ "power": {
+  "status": "usable",
+  "coverage": "5/5 pilot centres",
+  "values": {
+   "Ballia (UP)": {
+    "T2M_ANN": 26.08,
+    "RAIN_mm_day_ANN": 2.77,
+    "JUL_rain_mm_day": 9.35
+   },
+   "Karnal (HR)": {
+    "T2M_ANN": 25.17,
+    "RAIN_mm_day_ANN": 2.07,
+    "JUL_rain_mm_day": 6.63
+   },
+   "Nagpur (MH)": {
+    "T2M_ANN": 26.91,
+    "RAIN_mm_day_ANN": 3.38,
+    "JUL_rain_mm_day": 11.66
+   },
+   "Indore (MP)": {
+    "T2M_ANN": 26.02,
+    "RAIN_mm_day_ANN": 2.52,
+    "JUL_rain_mm_day": 9.3
+   },
+   "Kota (RJ)": {
+    "T2M_ANN": 25.77,
+    "RAIN_mm_day_ANN": 2.08,
+    "JUL_rain_mm_day": 8.09
+   }
+  },
+  "sample": "ml/samples/power-climatology-ballia.json (2 KB)"
+ },
+ "cop_dem": {
+  "status": "usable",
+  "coverage": "5/5 tiles (90 m COG on AWS open data)",
+  "values": {
+   "Ballia (UP)": "Copernicus_DSM_COG_30_N25_00_E084_00_DEM: HTTP 200, 4945 KB",
+   "Karnal (HR)": "Copernicus_DSM_COG_30_N29_00_E076_00_DEM: HTTP 200, 4392 KB",
+   "Nagpur (MH)": "Copernicus_DSM_COG_30_N21_00_E079_00_DEM: HTTP 200, 4763 KB",
+   "Indore (MP)": "Copernicus_DSM_COG_30_N22_00_E075_00_DEM: HTTP 200, 4728 KB",
+   "Kota (RJ)": "Copernicus_DSM_COG_30_N25_00_E075_00_DEM: HTTP 200, 4617 KB"
+  },
+  "sample": "ml/samples/copernicus-dem-readme.html (8 KB)"
+ },
+ "worldcover": {
+  "status": "usable",
+  "coverage": "5/5 tiles",
+  "values": {
+   "Ballia (UP)": "ESA_WorldCover_10m_2021_v200_N24E084_Map.tif: HTTP 200, 117 MB",
+   "Karnal (HR)": "ESA_WorldCover_10m_2021_v200_N27E075_Map.tif: HTTP 200, 86 MB",
+   "Nagpur (MH)": "ESA_WorldCover_10m_2021_v200_N21E078_Map.tif: HTTP 200, 112 MB",
+   "Indore (MP)": "ESA_WorldCover_10m_2021_v200_N21E075_Map.tif: HTTP 200, 97 MB",
+   "Kota (RJ)": "ESA_WorldCover_10m_2021_v200_N24E075_Map.tif: HTTP 200, 92 MB"
+  }
+ },
+ "chirps": {
+  "status": "usable",
+  "coverage": "551 monthly global files, 1981.01 to 2026.11",
+  "sample": "ml/samples/chirps-monthly-index.txt (1 KB)",
+  "http": 200
+ },
+ "oni": {
+  "status": "usable",
+  "coverage": "922 seasons, last: ['SON', '2026', '29.44', '2.73']",
+  "sample": "ml/samples/noaa-oni.txt (22 KB)"
+ },
+ "iod": {
+  "status": "usable",
+  "coverage": "158 years, 1870 to 2026",
+  "sample": "ml/samples/noaa-psl-dmi-iod.txt (19 KB)"
+ },
+ "datagov_crop_apy": {
+  "status": "usable",
+  "coverage": "246091 rows; updated 2021-07-13T15:50:06Z; fields ['state_name', 'district_name', 'crop_year', 'season', 'crop', 'area_', 'production_']",
+  "sample": "ml/samples/datagov-crop-production.json (1 KB)"
+ },
+ "datagov_district_rain": {
+  "status": "usable",
+  "coverage": "3449903 rows; updated 2025-12-31T16:35:54Z; fields ['State', 'District', 'Date', 'Year', 'Month', 'Avg_rainfall', 'Agency_name']",
+  "sample": "ml/samples/datagov-district-rainfall.json (1 KB)"
+ },
+ "faostat": {
+  "status": "usable",
+  "coverage": "bulk crops/livestock zip HTTP 200, 32 MB, updated Wed, 31 Dec 2025 11:33:28 GMT (national, not district)"
+ },
+ "datagov_crop_apy_ballia": {
+  "status": "usable",
+  "coverage": "474 rows for the filter; years 1997 to 2014 (18 years)"
+ },
+ "datagov_rain_ballia": {
+  "status": "usable",
+  "coverage": "4511 rows for the filter; years 2018 to 2025 (8 years)"
+ }
+}

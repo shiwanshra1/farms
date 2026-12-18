@@ -1,0 +1,5 @@
+# Local only: raw downloads, built tables and the data.gov.in key never go in git.
+.env
+data/
+out/
+__pycache__/
