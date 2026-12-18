@@ -201,10 +201,10 @@ export const recommendation = z.object({
   /** The crop the farmer said they plan to grow, if any. */
   named: z.string().max(40).optional(),
   /** Up to 3 crops with higher risk-adjusted profit than `named`. */
-  alternatives: z.array(rankedCrop).max(3).default([]),
+  alternatives: z.array(rankedCrop).max(3).optional(),
   /** Short-cycle crops that fit before, after or under the main crop. */
-  quick: z.array(rankedCrop.extend({ fitsFrom: localDate.optional(), fitsTo: localDate.optional() })).max(6).default([]),
-  combos: z.array(combo).max(6).default([]),
+  quick: z.array(rankedCrop.extend({ fitsFrom: localDate.optional(), fitsTo: localDate.optional() })).max(6).optional(),
+  combos: z.array(combo).max(6).optional(),
   /** Model id → version used for this plan. */
   modelVersions: z.record(z.string(), z.string()).optional(),
   /** Non-personal cell features copied for on-device re-scoring (§6.8 stage 7). */

@@ -217,9 +217,7 @@ describe('Phase 2 changes to existing models', () => {
 
   it('recommendations keep working without Phase 2 fields and accept combos', () => {
     const r = { farmerId: 'f1', plotId: 'p1', targetSowDate: '2027-06-15', status: 'draft', ...meta };
-    const parsed = recommendation.parse(r);
-    expect(parsed.alternatives).toEqual([]);
-    expect(parsed.combos).toEqual([]);
+    expect(recommendation.safeParse(r).success).toBe(true);
     const c = {
       id: 'c1', label: '2 + 3',
       items: [{ variantId: 'guava', share: 0.6, pattern: 'alley' }, { variantId: 'dhania', share: 0.4, pattern: 'rows' }],
