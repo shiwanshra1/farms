@@ -26,6 +26,10 @@ import {
   ShoppingBasket,
   Landmark,
   Umbrella,
+  ListChecks,
+  FlaskConical,
+  CalendarRange,
+  CloudSunRain,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -58,6 +62,11 @@ const PHASE1_ICONS = {
   marketplace: ShoppingBasket,
   schemesDesk: Landmark,
   insuranceDesk: Umbrella,
+  cropLibrary: Sprout,
+  carePlans: ListChecks,
+  rulesBench: FlaskConical,
+  riskCalendars: CalendarRange,
+  weatherCentre: CloudSunRain,
 } as const;
 
 export function ConsoleShell({ children }: { children: React.ReactNode }) {
