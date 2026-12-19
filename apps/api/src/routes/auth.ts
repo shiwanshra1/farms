@@ -40,7 +40,9 @@ export const auth = new Hono<AppEnv>().post('/bootstrap', requireAuth, validateJ
   const email = token.email?.trim().toLowerCase();
 
   const existing = (await fs.get<User>(path.user(token.uid)))?.data;
-  const role = existing?.role ?? 'farmer';
+  // A39: a brand-new login may sign up as a buyer or a farm worker; existing roles never change here.
+  const signUpAs = c.get('body').as;
+  const role = existing?.role ?? (signUpAs === 'buyer' ? 'buyer' : signUpAs === 'worker' ? 'partner' : 'farmer');
   let farmerId = existing?.farmerId ?? (role === 'farmer' ? token.farmerId : undefined);
 
   // An agent may have created this farmer before they ever signed in (F43).

@@ -70,7 +70,7 @@ async function refresh(s: Session): Promise<Record<string, unknown>> {
 async function api(method: string, url: string, s: Session, body: unknown = {}) {
   const res = await createApp().request(
     url,
-    { method, headers: { authorization: `Bearer ${s.idToken}`, 'content-type': 'application/json' }, body: JSON.stringify(body) },
+    { method, headers: { authorization: `Bearer ${s.idToken}`, 'content-type': 'application/json' }, ...(method === 'GET' ? {} : { body: JSON.stringify(body) }) },
     env(),
   );
   return { status: res.status, body: (await res.json()) as Record<string, unknown> };
@@ -187,5 +187,49 @@ describe('founder becomes admin; admin assigns staff roles', () => {
     const run = await runMakeAdmin('ghost@example.test');
     expect(run.status).not.toBe(0);
     expect(run.out).toContain('No account with that email');
+  });
+});
+
+describe('A39 buyer and farm worker sign-up', () => {
+  it('a new login signs up as a buyer or worker; an existing login keeps its role', async () => {
+    const buyer = await googleSignIn('a39-buyer@example.test', 'Asha Buyer');
+    const b = await api('POST', '/v1/auth/bootstrap', buyer, { language: 'hi', as: 'buyer' });
+    expect(b.body).toMatchObject({ role: 'buyer', farmerId: null });
+    expect((await refresh(buyer)).role).toBe('buyer');
+    // Signing in again "as a farmer" never changes an existing role.
+    expect((await api('POST', '/v1/auth/bootstrap', buyer, { as: 'farmer' })).body).toMatchObject({ role: 'buyer', farmerId: null });
+
+    const worker = await googleSignIn('a39-worker@example.test', 'Ravi Worker');
+    expect((await api('POST', '/v1/auth/bootstrap', worker, { as: 'worker' })).body).toMatchObject({ role: 'partner', farmerId: null });
+    const claims = await refresh(worker);
+    expect(claims.role).toBe('partner');
+    expect(claims.partnerId).toBeUndefined();
+
+    const farmer = await googleSignIn('a39-farmer@example.test');
+    const f = await api('POST', '/v1/auth/bootstrap', farmer, {});
+    expect(f.body.role).toBe('farmer');
+    expect(typeof f.body.farmerId).toBe('string');
+  });
+
+  it('a buyer downloads and deletes their own data; a farmer cannot use these routes', async () => {
+    const buyer = await googleSignIn('a39-erase@example.test', 'Meena Buyer');
+    await api('POST', '/v1/auth/bootstrap', buyer, { as: 'buyer' });
+    await refresh(buyer);
+    const now = new Date().toISOString();
+    await fs.set(`buyerProfiles/${buyer.uid}`, { name: 'Meena', phone: '+919800000012', villageName: 'Rampur', districtId: 'up-ballia', stateId: 'UP', cell: '873da1b2bffffff', consent: { noticeVersion: 'v1', at: now, language: 'hi' }, createdAt: now, updatedAt: now, schemaVersion: 1 });
+    const exp = await api('GET', '/v1/me/export', buyer);
+    expect(exp.status).toBe(200);
+    expect(exp.body.buyerProfile).toMatchObject({ name: 'Meena', phone: '+919800000012' });
+    expect(JSON.stringify(exp.body)).not.toContain('fcmTokens');
+    expect((await api('POST', '/v1/me/erase', buyer, { confirm: 'yes' })).status).toBe(400);
+    const er = await api('POST', '/v1/me/erase', buyer, { confirm: 'DELETE' });
+    expect(er.status).toBe(200);
+    expect(await fs.get(`buyerProfiles/${buyer.uid}`)).toBeNull();
+    expect(await fs.get(`users/${buyer.uid}`)).toBeNull();
+
+    const farmer = await googleSignIn('a39-farmer2@example.test');
+    await api('POST', '/v1/auth/bootstrap', farmer, {});
+    await refresh(farmer);
+    expect((await api('GET', '/v1/me/export', farmer)).status).toBe(409);
   });
 });

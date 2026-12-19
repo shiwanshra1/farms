@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react';
 import { Redirect, type Href } from 'expo-router';
 import { useT } from '@/i18n/context';
 import { useSession } from '@/features/auth/session';
-import { agentZones, bootstrap, currentFarmerId, hasCurrentConsent } from '@/features/auth/api';
+import { agentZones, bootstrap, currentFarmerId, hasCurrentConsent, loginRole } from '@/features/auth/api';
+import { loadBuyerProfile } from '@/features/buyer/api';
 import {
   isFarmDone,
   isMarkedConsented,
   isMarkedProfiled,
+  loadSignUpAs,
   markConsented,
   markFarmDone,
   markProfiled,
@@ -30,7 +32,11 @@ export default function Gate() {
   useEffect(() => {
     if (!ready || session.status === 'loading') return;
     if (!chosen) return setTarget('/onboarding/language');
-    if (session.status === 'signedOut') return setTarget('/onboarding/consent');
+    if (session.status === 'signedOut') {
+      // A39: who are you (farmer, buyer, worker), asked once before the notice.
+      void loadSignUpAs().then((as) => setTarget(as ? '/onboarding/consent' : '/onboarding/role'));
+      return;
+    }
     const user = session.user;
     let live = true;
     (async () => {
@@ -43,6 +49,12 @@ export default function Gate() {
       const farmerId = (await currentFarmerId(user)) ?? (await bootstrap(user, lang)).farmerId;
       // A36: a field agent's login has no farm; it opens agent mode.
       if (!farmerId && (await agentZones(user))) return '/agent' as const;
+      // A39: a buyer opens the buyer home (sign-up first); a farm worker opens partner work.
+      if (!farmerId) {
+        const role = await loginRole(user);
+        if (role === 'buyer') return (await loadBuyerProfile(user.uid)) ? ('/buyer' as const) : ('/buyer/setup' as const);
+        if (role === 'partner') return '/partner' as const;
+      }
       if (!farmerId) return '/onboarding/consent' as const;
       if (!consented) {
         if (!(await hasCurrentConsent(farmerId))) return '/onboarding/consent' as const;

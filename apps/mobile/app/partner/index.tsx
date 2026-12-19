@@ -9,6 +9,7 @@ import { useSession } from '@/features/auth/session';
 import { currentPartnerId } from '@/features/auth/api';
 import { acceptJob, loadMyJobs, loadOffers, loadPartner, PartnerApiError, setAvailable, type MyJob, type MyPartner } from '@/features/partner/api';
 import { minutesLeft } from '@/features/partner/partner';
+import { WorkerAccount } from '@/features/buyer/WorkerAccount';
 
 type Tab = 'jobs' | 'mine' | 'earnings';
 
@@ -86,6 +87,7 @@ export default function PartnerScreen() {
               <BigButton testID="partner-become" label={t('partner.become')} icon="handshake-outline" onPress={() => router.push('/partner/apply')} />
             </Card>
           )}
+          <WorkerAccount />
         </ScrollView>
       </SafeAreaView>
     );
@@ -182,6 +184,7 @@ export default function PartnerScreen() {
             <AppText tone="muted">{t('partner.feesNote')}</AppText>
           </Card>
         ) : null}
+        <WorkerAccount />
       </ScrollView>
     </SafeAreaView>
   );

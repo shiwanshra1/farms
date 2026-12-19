@@ -58,3 +58,14 @@ export async function markFarmDone(uid: string): Promise<void> {
 export async function isFarmDone(uid: string): Promise<boolean> {
   return (await AsyncStorage.getItem(FARM(uid))) === '1';
 }
+
+const SIGN_UP_AS = 'anvaddya.signUpAs';
+export type SignUpChoice = 'farmer' | 'buyer' | 'worker';
+/** A39: who this phone's next new login signs up as (chosen before sign-in). */
+export async function saveSignUpAs(as: SignUpChoice): Promise<void> {
+  await AsyncStorage.setItem(SIGN_UP_AS, as);
+}
+export async function loadSignUpAs(): Promise<SignUpChoice | null> {
+  const v = await AsyncStorage.getItem(SIGN_UP_AS).catch(() => null);
+  return v === 'farmer' || v === 'buyer' || v === 'worker' ? v : null;
+}
