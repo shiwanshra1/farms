@@ -9,7 +9,7 @@ import { daySummary } from './models/ops';
 import { modelId, seasonOutlook } from './ml/types';
 import { e164, latLng as latLngSchema } from './primitives';
 import { upiId } from './models/farmer';
-import { BOOKING_SLOTS, BOOKING_STATUSES, bookingService, hhmm } from './models/phase2';
+import { BOOKING_SLOTS, BOOKING_STATUSES, bookingService, hhmm, LISTING_CATEGORIES, LISTING_UNITS, ORDER_STATUSES } from './models/phase2';
 
 /**
  * Contracts between the app/console and the API Worker (TRD §9). Each B step
@@ -396,3 +396,82 @@ export type BookingStatusReq = z.infer<typeof bookingStatusReq>;
 /** POST /v1/admin/partners/:id/status (approver, C17): verify (`active`) or pause (`suspended`). Sets the claims. */
 export const partnerStatusReq = z.object({ status: z.enum(['active', 'suspended']) });
 export type PartnerStatusReq = z.infer<typeof partnerStatusReq>;
+
+// ------------------------------------------------------------------ B18 marketplace (§9.1–9.3)
+
+const h3CellStr = z.string().regex(/^[0-9a-f]{15}$/);
+
+/** POST /v1/listings (seller): the Worker copies village, district and H3 cell from the plot or profile. */
+export const listingReq = z.object({
+  category: z.enum(LISTING_CATEGORIES),
+  itemKey: z.string().trim().min(1).max(40),
+  cropId: z.string().max(40).optional(),
+  plotId: z.string().max(128).optional(),
+  quantity: z.number().positive().max(1_000_000),
+  unit: z.enum(LISTING_UNITS),
+  priceRsPerUnit: rupees.positive(),
+  availableFrom: localDate,
+  availableTo: localDate,
+  delivery: z.enum(['pickup', 'delivery', 'both']),
+  radiusKm: z.number().positive().max(100),
+  organic: z.boolean().default(false),
+  grade: z.string().trim().max(20).optional(),
+});
+export type ListingReq = z.infer<typeof listingReq>;
+export const listingRes = z.object({ id: z.string(), status: z.enum(['active', 'paused', 'sold', 'expired']) });
+
+/** PATCH /v1/listings/:id (seller): quantity, price, dates or status. */
+export const listingPatchReq = z
+  .object({
+    quantity: z.number().positive().max(1_000_000),
+    priceRsPerUnit: rupees.positive(),
+    availableTo: localDate,
+    status: z.enum(['active', 'paused', 'sold']),
+  })
+  .partial()
+  .refine((v) => Object.keys(v).length > 0, 'Nothing to change');
+
+/**
+ * GET /v1/market/catalogue?cell=<h3 res 7> (any signed-in user): active listings in the buyer's ring
+ * from the D1 mirror. Never a seller's name, phone, id or exact place: only the village and a ring.
+ */
+export const catalogueItem = z.object({
+  id: z.string(),
+  category: z.enum(LISTING_CATEGORIES),
+  itemKey: z.string(),
+  cropId: z.string().optional(),
+  quantity: z.number(),
+  unit: z.enum(LISTING_UNITS),
+  priceRsPerUnit: rupees,
+  availableFrom: localDate,
+  availableTo: localDate,
+  delivery: z.enum(['pickup', 'delivery', 'both']),
+  organic: z.boolean(),
+  grade: z.string().optional(),
+  village: z.string(),
+  /** H3 steps from the buyer's cell (0 = same cell; ~2.4 km a step). */
+  ring: z.number().int().nonnegative(),
+});
+export type CatalogueItem = z.infer<typeof catalogueItem>;
+export const catalogueRes = z.object({ items: z.array(catalogueItem) });
+
+/** POST /v1/orders (buyer): items from the catalogue; contact kept private until a seller accepts. */
+export const orderReq = z.object({
+  items: z.array(z.object({ listingId: z.string().min(1).max(128), qty: z.number().positive().max(1_000_000) })).min(1).max(20),
+  buyerCell: h3CellStr,
+  buyerVillageId: z.string().max(20).optional(),
+  buyerName: z.string().trim().min(1).max(80),
+  buyerPhone: e164,
+});
+export type OrderReq = z.infer<typeof orderReq>;
+export const orderRes = z.object({ id: z.string(), status: z.enum(ORDER_STATUSES), offered: z.number().int() });
+
+/** POST /v1/orders/:id/accept (seller): optional pickup landmark text. */
+export const orderAcceptReq = z.object({ pickupNote: z.string().trim().max(200).optional() });
+
+/** POST /v1/orders/:id/status: seller forward (ready → handed_over → paid); buyer cancel or rate. */
+export const orderStatusReq = z.object({
+  status: z.enum(['ready', 'handed_over', 'paid', 'cancelled', 'rated']),
+  rating: z.number().int().min(1).max(5).optional(),
+});
+export type OrderStatusReq = z.infer<typeof orderStatusReq>;
