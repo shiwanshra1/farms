@@ -136,6 +136,8 @@ export const ACTION_CHIPS = ['sowing', 'irrigation', 'fertiliser', 'spray', 'wee
 export const PROBLEM_CHIPS = ['pest', 'disease', 'water_logging', 'dry_spell', 'hail', 'animal_damage', 'other'] as const;
 export const SOLD_WHERE = ['mandi', 'trader', 'marketplace', 'other'] as const;
 export const FEEDBACK_CHIPS = ['weather', 'pests', 'price', 'water', 'labour', 'seed', 'advice', 'other'] as const;
+/** A36 field agent visit (A04). */
+export const VISIT_PURPOSES = ['onboarding', 'advice', 'survey', 'follow_up', 'request', 'other'] as const;
 
 /** farmers/{farmerId}/logs/{logId}. Phase 1 wrote only `task_done`; Phase 2 adds the rest (§8). */
 export const farmLog = z.discriminatedUnion('kind', [
@@ -198,6 +200,18 @@ export const farmLog = z.discriminatedUnion('kind', [
     adviceRight: z.enum(['yes', 'partly', 'no']),
     growAgain: z.boolean(),
     wentWrong: z.array(z.enum(FEEDBACK_CHIPS)).max(8),
+    note: z.string().max(500).optional(),
+    ...docMeta,
+  }),
+  /** A36: a field agent's visit to the farmer (1 doc). The plot is optional (a new farmer has none). */
+  z.object({
+    kind: z.literal('visit'),
+    plotId: id.optional(),
+    date: localDate,
+    agentUid: id,
+    purpose: z.enum(VISIT_PURPOSES),
+    outcome: z.string().trim().max(300).optional(),
+    nextVisitOn: localDate.optional(),
     note: z.string().max(500).optional(),
     ...docMeta,
   }),
