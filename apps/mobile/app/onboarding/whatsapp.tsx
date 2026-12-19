@@ -21,8 +21,10 @@ export default function WhatsappSignInScreen() {
     async (customToken: string) => {
       if (!pending || pending === 'loading') throw new Error('no consent');
       const { uid, farmerId } = await signInWithWhatsapp(customToken, lang);
-      await writeConsent(farmerId, pending);
-      await markConsented(uid);
+      if (farmerId) {
+        await writeConsent(farmerId, pending);
+        await markConsented(uid);
+      }
       await clearPending();
       router.replace('/');
     },

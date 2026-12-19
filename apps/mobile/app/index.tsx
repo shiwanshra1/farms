@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Redirect, type Href } from 'expo-router';
 import { useT } from '@/i18n/context';
 import { useSession } from '@/features/auth/session';
-import { bootstrap, currentFarmerId, hasCurrentConsent } from '@/features/auth/api';
+import { agentZones, bootstrap, currentFarmerId, hasCurrentConsent } from '@/features/auth/api';
 import {
   isFarmDone,
   isMarkedConsented,
@@ -41,6 +41,8 @@ export default function Gate() {
       if (consented && profiled && farmDone) return '/today' as const;
       if (consented && profiled && hasDrafts) return '/onboarding/farm' as const;
       const farmerId = (await currentFarmerId(user)) ?? (await bootstrap(user, lang)).farmerId;
+      // A36: a field agent's login has no farm; it opens agent mode.
+      if (!farmerId && (await agentZones(user))) return '/agent' as const;
       if (!farmerId) return '/onboarding/consent' as const;
       if (!consented) {
         if (!(await hasCurrentConsent(farmerId))) return '/onboarding/consent' as const;

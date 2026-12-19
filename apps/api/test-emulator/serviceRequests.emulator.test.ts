@@ -103,6 +103,14 @@ describe('POST /v1/service-requests/:id/notify', () => {
     expect((await read(id)).emailStatus).toBe('pending');
   });
 
+  it('A36: a field agent in the farmer’s zone may send one they raised; an agent of another zone may not', async () => {
+    const id = await newRequest();
+    const agent = { uid: 'u-agent', role: 'agent', zones: ['z-ballia'] } as never;
+    const other = { uid: 'u-agent2', role: 'agent', zones: ['z-karnal'] } as never;
+    await expect(notifyServiceRequest(env(), id, { user: other, fetchImpl: resend })).rejects.toMatchObject({ status: 403 });
+    expect(await notifyServiceRequest(env(), id, { user: agent, fetchImpl: resend })).toMatchObject({ emailStatus: 'sent' });
+  });
+
   it('emails the founder once with the map and console links, then marks it sent (idempotent)', async () => {
     const id = await newRequest();
     const r = await notifyServiceRequest(env(), id, { user: { uid: 'u', role: 'farmer', farmerId: FARMER } as never, fetchImpl: resend });

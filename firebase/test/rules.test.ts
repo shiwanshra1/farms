@@ -205,7 +205,8 @@ const MATRIX: Case[] = [
     allow: STAFF,
     run: (d) => d.collection('farmers').where('zoneId', '==', ZONE).get(),
   },
-  { name: 'farmers create (staff, in zone)', op: 'create', allow: STAFF, run: create('farmers/f3', staffFarmer) },
+  // A36: staff need the consent record in the same batch (tested below), so alone it fails.
+  { name: 'farmers create (staff, in zone, no consent)', op: 'create', allow: [], run: create('farmers/f3', staffFarmer) },
   { name: 'farmers update', op: 'update', allow: OWNER_AND_STAFF, run: update('farmers/f1', { name: 'Ramesh' }) },
   { name: 'farmers delete', op: 'delete', allow: [], run: del('farmers/f1') },
 
@@ -341,7 +342,8 @@ const MATRIX: Case[] = [
     allow: STAFF,
     run: (d) => d.collection('serviceRequests').where('zoneId', '==', ZONE).get(),
   },
-  { name: 'serviceRequests create', op: 'create', allow: ['farmer'], run: create('serviceRequests/sr2', srDoc()) },
+  // A36: staff in the farmer's zone may raise one for the farmer (A05).
+  { name: 'serviceRequests create', op: 'create', allow: OWNER_AND_STAFF, run: create('serviceRequests/sr2', srDoc()) },
   {
     name: 'serviceRequests update (status)',
     op: 'update',
@@ -436,7 +438,7 @@ describe('console CSV import batch', () => {
     const d = db('agent');
     const b = d.batch();
     b.set(d.doc('farmers/f3'), staffFarmer('agent'));
-    b.set(d.doc('farmers/f3/consents/k1'), consentDoc('agent_verbal', 'u-agent'));
+    b.set(d.doc('farmers/f3/consents/onboarding'), consentDoc('agent_verbal', 'u-agent'));
     b.set(d.doc('phoneIndex/+919000000003'), { farmerId: 'f3', ...meta });
     await assertSucceeds(b.commit());
   });
@@ -1043,5 +1045,58 @@ describe('A35 policies, nominee relation and nomination requests', () => {
     await assertSucceeds(db('zoneManager').doc('dataRequests/D1').update({ status: 'done', outcome: 'Nominee recorded', updatedAt: AT }));
     await assertFails(db('zoneManager').doc('dataRequests/D1').update({ farmerId: 'f2', updatedAt: AT }));
     await assertFails(db('admin').doc('dataRequests/D1').delete());
+  });
+});
+
+describe('A36 field agent: consent with every new farmer, visits and tasks', () => {
+  const addWith = async (role: RoleKey, farmer: Doc, consentId = 'onboarding', witness = 'u-agent') => {
+    const d = db(role);
+    const b = d.batch();
+    b.set(d.doc('farmers/f3'), farmer);
+    b.set(d.doc(`farmers/f3/consents/${consentId}`), consentDoc('agent_verbal', witness));
+    return b.commit();
+  };
+  const visit = (p: Doc = {}): Doc => ({ kind: 'visit', date: '2026-12-19', agentUid: 'u-agent', purpose: 'onboarding', outcome: 'Added', nextVisitOn: '2027-01-05', ...meta, ...p });
+  const task = (p: Doc = {}): Doc => ({ agentUid: 'u-agent', farmerId: 'f1', kind: 'call', note: 'Call about the drip quote', dueOn: '2026-12-20', status: 'open', ...meta, ...p });
+
+  it('an agent saves a farmer only together with the onboarding consent they witnessed', async () => {
+    await assertFails(db('agent').doc('farmers/f3').set(staffFarmer('agent')));
+    await assertFails(addWith('agent', staffFarmer('agent'), 'k1'));
+    await assertFails(addWith('agent', staffFarmer('agent'), 'onboarding', 'u-someone'));
+    await assertFails(addWith('agent', { ...staffFarmer('agent'), zoneId: OTHER_ZONE }));
+    await assertFails(addWith('agent', { ...staffFarmer('agent'), createdBy: { uid: 'u-agent', role: 'admin' } }));
+    await assertSucceeds(addWith('agent', staffFarmer('agent')));
+  });
+  it('a visit is 1 log doc by the agent as themselves, in their zone; a farmer cannot write one', async () => {
+    await assertSucceeds(db('agent').doc('farmers/f1/logs/v1').set(visit()));
+    await assertSucceeds(db('agent').doc('farmers/f1/logs/v2').set(visit({ plotId: 'p1', purpose: 'survey' })));
+    await assertFails(db('agent').doc('farmers/f1/logs/v3').set(visit({ agentUid: 'u-agent2' })));
+    await assertFails(db('agent').doc('farmers/f1/logs/v4').set(visit({ purpose: 'chat' })));
+    await assertFails(db('agent').doc('farmers/f1/logs/v5').set(visit({ phone: '+919800000000' })));
+    await assertFails(db('agentOther').doc('farmers/f1/logs/v6').set(visit({ agentUid: 'u-agent2' })));
+    await assertFails(db('farmer').doc('farmers/f1/logs/v7').set(visit({ agentUid: 'u-f1' })));
+  });
+  it('tasks: approvers assign; the agent reads their own and marks it done, nothing else', async () => {
+    await assertFails(db('agent').doc('agentTasks/t1').set(task()));
+    await assertSucceeds(db('zoneManager').doc('agentTasks/t1').set(task()));
+    await assertSucceeds(db('agent').doc('agentTasks/t1').get());
+    await assertSucceeds(db('agent').collection('agentTasks').where('agentUid', '==', 'u-agent').get());
+    await assertFails(db('agentOther').doc('agentTasks/t1').get());
+    await assertFails(db('agent').doc('agentTasks/t1').update({ note: 'changed', updatedAt: AT }));
+    await assertSucceeds(db('agent').doc('agentTasks/t1').update({ status: 'done', updatedAt: AT }));
+    await assertFails(db('agent').doc('agentTasks/t1').delete());
+  });
+});
+
+describe('A36 agent: my zone farmers list and requests raised for a farmer', () => {
+  it('lists farmers only in my zones', async () => {
+    await assertSucceeds(db('agent').collection('farmers').where('zoneId', 'in', [ZONE]).get());
+    await assertFails(db('agent').collection('farmers').where('zoneId', 'in', [OTHER_ZONE]).get());
+    await assertFails(db('agent').collection('farmers').get());
+  });
+  it('raises a service request for a farmer in my zone, not elsewhere', async () => {
+    await assertSucceeds(db('agent').doc('serviceRequests/ag1').set(srDoc({ type: 'scheme_help' })));
+    await assertFails(db('agentOther').doc('serviceRequests/ag2').set(srDoc()));
+    await assertFails(db('agent').doc('serviceRequests/ag3').set(srDoc({ farmerId: 'f2', zoneId: OTHER_ZONE })));
   });
 });

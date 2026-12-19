@@ -30,8 +30,11 @@ export default function SignInScreen() {
     setError(null);
     try {
       const { uid, farmerId } = await signInWithGoogle(lang);
-      await writeConsent(farmerId, agreed);
-      await markConsented(uid);
+      // A36: a field agent has no farm of their own; the gate opens agent mode.
+      if (farmerId) {
+        await writeConsent(farmerId, agreed);
+        await markConsented(uid);
+      }
       await clearPending();
       router.replace('/');
     } catch (e) {
