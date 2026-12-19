@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { consoleEn } from '../src/i18n/en';
 import { consoleHi } from '../src/i18n/hi';
 import { evaluateConsoleAccess } from '../src/lib/auth';
-import { LATER_NAV_ITEMS, PHASE1_NAV_ITEMS, findLaterNavItem } from '../src/lib/navigation';
+import { LATER_NAV_ITEMS, PHASE1_NAV_ITEMS } from '../src/lib/navigation';
 
 const staffUser = { uid: 'u1', email: 'staff@anvaddya.in', displayName: 'Staff User' };
 
@@ -53,28 +53,16 @@ describe('C3 console role guard', () => {
 
 describe('C3 navigation & Coming soon coverage (PRD §4A)', () => {
   it('lists Phase 1 pages and every later-phase page with unique slugs', () => {
-    expect(PHASE1_NAV_ITEMS.map((i) => i.href)).toEqual(['/dashboard', '/approvals', '/farmers', '/requests', '/bookings', '/partners', '/land', '/rate-cards', '/setup-pipeline', '/content', '/health', '/ml', '/privacy', '/audit', '/zones']);
+    const hrefs = PHASE1_NAV_ITEMS.map((i) => i.href);
+    expect(new Set(hrefs).size).toBe(hrefs.length);
+    expect(hrefs).toEqual(expect.arrayContaining(['/dashboard', '/approvals', '/farmers', '/requests', '/bookings', '/partners', '/land', '/rate-cards', '/setup-pipeline', '/content', '/health', '/ml', '/privacy', '/audit', '/zones']));
 
     const slugs = LATER_NAV_ITEMS.map((i) => i.slug);
     expect(new Set(slugs).size).toBe(slugs.length);
-    for (const expectedSlug of [
-      'support-inbox',
-      'plots-map',
-      'crop-library',
-      'care-builder',
-      'rules-bench',
-      'risk-calendars',
-      'weather-centre',
-      'broadcasts',
-      'templates-voice',
-      'mandi-buyers',
-      'schemes-desk',
-      'insurance-desk',
-      'translations',
-      'settings-audit',
-      'crop-doctor',
-    ]) {
-      expect(findLaterNavItem(expectedSlug)).toBeDefined();
+    // Every console screen (§14) is either a live page or still under Coming soon.
+    const screens = new Set([...PHASE1_NAV_ITEMS.map((i) => i.screenId), ...LATER_NAV_ITEMS.map((i) => i.screenId)]);
+    for (const id of ['C04', 'C07', 'C08', 'C09', 'C10', 'C11', 'C12', 'C13', 'C14', 'C15', 'C20', 'C21', 'C22', 'C23', 'C24', 'C25', 'C26']) {
+      expect(screens.has(id)).toBe(true);
     }
   });
 

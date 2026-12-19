@@ -542,3 +542,9 @@ Spec `docs/PHASE_2_SPEC.md`, plan `docs/PHASE_2_ROADMAP.md` (44 steps, pilot reg
 - **Decisions 19 Dec (founder, in chat):**
   - Keep the Who are you? screen before sign-in. The founder's other idea (choose and switch role after sign-in, from Me, with one person able to be farmer, buyer and worker) is **for a later version**.
   - **Razorpay is out.** Step 40 (B20 + A38) is dropped: premium, if it comes later, should use Google Play Billing. Orders and services keep UPI intent.
+- [x] **41 K4: C04 Support inbox, C21 Schemes desk, C22 Insurance desk, Marketplace, Call list** (branch `phase2-k4`).
+  - Support inbox, Schemes desk and Insurance desk are the request inbox opened on its new groups (Contact us and other → support; scheme_help → schemes; insurance_help → insurance). Same status moves, ≤ 50 reads a view. The scheme catalogue and the policy list stay in content.
+  - Marketplace: orders by status with stuck orders flagged (handed to the team, or still placed after the ring ended), ≤ 25 reads a page (new index orders status + createdAt). Fees due per seller or partner from the ledger (≤ 100 reads, only on that tab). Read only.
+  - Call list: farmers in live alerts (approved or sent, still running) who have no app login and have a phone. Phone link, then Called / No answer, which writes an audit row (ids only). Cost on open: 2 queries + ≤ 50 farmer reads (new index riskEvents status + to).
+  - No rules change: approvers already read orders, the ledger, risk events and farmers.
+  - Verified: console 51 (+4 K4 tests; the nav tests now check every §14 screen is live or under Coming soon).

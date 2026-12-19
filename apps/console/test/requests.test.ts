@@ -30,7 +30,7 @@ describe('C11 requests inbox', () => {
   });
 
   it('counts open requests per group for the chips', () => {
-    expect(openCounts(items)).toEqual({ all: 3, land: 1, services: 1, privacy: 1 });
+    expect(openCounts(items)).toEqual({ all: 3, land: 1, services: 1, support: 0, schemes: 0, insurance: 0, privacy: 1 });
   });
 
   it('has a label for every request type and status in English and Hindi', () => {
