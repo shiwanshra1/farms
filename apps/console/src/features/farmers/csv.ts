@@ -104,7 +104,8 @@ export function buildFarmerWriteBundle(
   }
 
   const farmerId = makeId('frm', normalizedPhone);
-  const consentId = makeId('cns', normalizedPhone);
+  // A36: rules require a staff-created farmer's consent at this fixed id, in the same batch.
+  const consentId = 'onboarding';
   const isoNow = now.toISOString();
 
   const farmerCandidate = {

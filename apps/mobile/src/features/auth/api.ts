@@ -94,8 +94,21 @@ export async function currentFarmerId(user: User): Promise<string | null> {
   return typeof claims.farmerId === 'string' ? claims.farmerId : null;
 }
 
-/** F03 Continue with Google → Firebase → bootstrap. Returns the farmerId. */
-export async function signInWithGoogle(language: LanguageCode): Promise<{ uid: string; farmerId: string }> {
+/** A36: the zones of a field agent's login, or null for anyone else (token claims, no read). */
+export async function agentZones(user: User): Promise<string[] | null> {
+  const { claims } = await getIdTokenResult(user);
+  return claims.role === 'agent' ? (Array.isArray(claims.zones) ? claims.zones.filter((z): z is string => typeof z === 'string') : []) : null;
+}
+
+/** A team login with no farm: a field agent may use agent mode (A36); others use the console. */
+async function noFarm(boot: { role: string }): Promise<null> {
+  if (boot.role === 'agent') return null;
+  await signOut();
+  throw new SignInFailure('staffAccount');
+}
+
+/** F03 Continue with Google → Firebase → bootstrap. Returns the farmerId (null for a field agent). */
+export async function signInWithGoogle(language: LanguageCode): Promise<{ uid: string; farmerId: string | null }> {
   const cred = await googleCredential();
   let user: User;
   try {
@@ -104,15 +117,11 @@ export async function signInWithGoogle(language: LanguageCode): Promise<{ uid: s
     throw new SignInFailure('failed');
   }
   const boot = await bootstrap(user, language);
-  if (!boot.farmerId) {
-    await signOut();
-    throw new SignInFailure('staffAccount');
-  }
-  return { uid: user.uid, farmerId: boot.farmerId };
+  return { uid: user.uid, farmerId: boot.farmerId ?? (await noFarm(boot)) };
 }
 
-/** F03 Verify on WhatsApp, last leg: custom token → Firebase → bootstrap. Returns the farmerId. */
-export async function signInWithWhatsapp(customToken: string, language: LanguageCode): Promise<{ uid: string; farmerId: string }> {
+/** F03 Verify on WhatsApp, last leg: custom token → Firebase → bootstrap. Returns the farmerId (null for a field agent). */
+export async function signInWithWhatsapp(customToken: string, language: LanguageCode): Promise<{ uid: string; farmerId: string | null }> {
   let user: User;
   try {
     user = (await signInWithCustomToken(auth(), customToken)).user;
@@ -120,11 +129,7 @@ export async function signInWithWhatsapp(customToken: string, language: Language
     throw new SignInFailure('failed');
   }
   const boot = await bootstrap(user, language);
-  if (!boot.farmerId) {
-    await signOut();
-    throw new SignInFailure('staffAccount');
-  }
-  return { uid: user.uid, farmerId: boot.farmerId };
+  return { uid: user.uid, farmerId: boot.farmerId ?? (await noFarm(boot)) };
 }
 
 /**

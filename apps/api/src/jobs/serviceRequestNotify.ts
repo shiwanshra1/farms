@@ -17,6 +17,7 @@ export const PENDING_GRACE_MS = 15 * 60_000;
 
 const fields = serviceRequest.pick({
   farmerId: true,
+  zoneId: true,
   type: true,
   location: true,
   plotId: true,
@@ -68,7 +69,9 @@ export async function notifyServiceRequest(
   const parsed = fields.safeParse(doc.data);
   if (!parsed.success) throw new ApiError(422, 'invalid_request', 'This request is incomplete.');
   const req = parsed.data;
-  if (opts.user && opts.user.role !== 'admin' && opts.user.farmerId !== req.farmerId) {
+  // A36: a field agent or zone manager may send one they raised for a farmer in their zone.
+  const staffInZone = (u: VerifiedUser) => (u.role === 'agent' || u.role === 'zone_manager') && !!req.zoneId && (u.zones ?? []).includes(req.zoneId);
+  if (opts.user && opts.user.role !== 'admin' && opts.user.farmerId !== req.farmerId && !staffInZone(opts.user)) {
     throw new ApiError(403, 'forbidden', 'You do not have access to this.');
   }
   if (req.emailStatus === 'sent')

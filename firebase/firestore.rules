@@ -85,6 +85,15 @@ service cloud.firestore {
     }
     // UX 1.1 (U9): the farmer's own costs for a crop, per item, whole rupees.
     // ---- A24 logs (shared farmLog). planId optional for action and problem.
+    // A36: a field agent's visit (staff only, as themselves).
+    function validVisit(l) {
+      return l.kind == 'visit' && isStaff() && l.agentUid == request.auth.uid
+        && l.keys().hasOnly(['kind', 'plotId', 'date', 'agentUid', 'purpose', 'outcome', 'nextVisitOn', 'note', 'createdAt', 'updatedAt', 'schemaVersion'])
+        && (!('plotId' in l) || l.plotId is string)
+        && l.purpose in ['onboarding', 'advice', 'survey', 'follow_up', 'request', 'other']
+        && optString('outcome', 300)
+        && (!('nextVisitOn' in l) || isLocalDate(l.nextVisitOn));
+    }
     function optPlan(l) { return !('planId' in l) || l.planId is string; }
     function validTaskDone(l) {
       return l.kind == 'task_done' && l.planId is string && l.taskKey is string;
@@ -156,10 +165,12 @@ service cloud.firestore {
             && !('zoneId' in incoming())
             && incoming().createdBy.role == 'farmer')
           // Agent-created farmer (F43): in the agent's zone, no login attached yet.
+          // A36: never without the consent record, written in the same batch at consents/onboarding.
           || (isStaff()
             && inMyZone(incoming().get('zoneId', null))
             && incoming().createdBy.role == claims().role
-            && !('authUid' in incoming()))
+            && !('authUid' in incoming())
+            && existsAfter(/databases/$(database)/documents/farmers/$(fid)/consents/onboarding))
         );
 
       allow update: if hasMeta()
@@ -211,10 +222,12 @@ service cloud.firestore {
       match /logs/{logId} {
         allow read: if canUseFarm();
         allow create: if canUseFarm() && hasMeta()
-          && incoming().plotId is string && isLocalDate(incoming().date)
+          && isLocalDate(incoming().date)
           && optString('note', 500)
-          && (validTaskDone(incoming()) || validAction(incoming()) || validProblem(incoming())
-            || validHarvest(incoming()) || validFeedback(incoming()));
+          && ((incoming().plotId is string
+              && (validTaskDone(incoming()) || validAction(incoming()) || validProblem(incoming())
+                || validHarvest(incoming()) || validFeedback(incoming())))
+            || validVisit(incoming()));
         allow update: if canUseFarm() && hasMeta()
           && changedKeys().hasOnly(['note', 'deletedAt', 'updatedAt'])
           && optString('note', 500);
@@ -347,7 +360,8 @@ service cloud.firestore {
         || isAdmin()
         || (isStaff() && existing().zoneId in myZones());
 
-      allow create: if isFarmer(incoming().farmerId) && hasMeta()
+      // A36 (A05): a field agent raises one for a farmer in their zone.
+      allow create: if (isFarmer(incoming().farmerId) || staffForFarmer(incoming().farmerId)) && hasMeta()
         && incoming().keys().hasOnly(['farmerId', 'zoneId', 'type', 'location', 'plotId',
           'districtId', 'stateId', 'date', 'flexible', 'quantity', 'details', 'callPhone',
           'refId', 'land', 'status', 'emailStatus', 'emailAttempts', 'createdAt', 'updatedAt',
@@ -540,6 +554,20 @@ service cloud.firestore {
         allow read, write: if false;
       }
     }
+    // A36 agent tasks (A07): approvers assign; the agent reads their own and marks one done.
+    match /agentTasks/{id} {
+      allow read: if (signedIn() && existing().agentUid == request.auth.uid) || isApprover();
+      allow create: if isApprover() && hasMeta()
+        && incoming().kind in ['call', 'survey', 'visit', 'onboard', 'other']
+        && incoming().status == 'open' && isLocalDate(incoming().dueOn)
+        && incoming().note is string && incoming().note.size() <= 500;
+      allow update: if hasMeta() && (
+        (signedIn() && existing().agentUid == request.auth.uid
+          && changedKeys().hasOnly(['status', 'updatedAt']) && incoming().status == 'done')
+        || isApprover());
+      allow delete: if isApprover();
+    }
+
     // A35 DPDP rights requests (TRD §5): the farmer files one (today only nominations from the app;
     // the others still go by message); approvers work them. No personal data in the doc.
     match /dataRequests/{id} {
