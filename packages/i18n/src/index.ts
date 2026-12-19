@@ -3,17 +3,21 @@ import { LANGUAGES, type LanguageCode } from '@anvaddya/shared';
 import { en, type Messages } from './locales/en';
 import { hi } from './locales/hi';
 import { mr } from './locales/mr';
+import { pa } from './locales/pa';
+import { gu } from './locales/gu';
 
-export { en, hi, mr, type Messages };
+export { en, hi, mr, pa, gu, type Messages };
 
 /**
- * Packs shipped in the bundle. Marathi (A37a) is a draft awaiting a native speaker's check.
- * Languages without a pack yet (pa, gu, bn, as, te, kn, ml) fall back to Hindi, then English.
+ * Packs shipped in the bundle. Marathi (A37a), Punjabi and Gujarati (A37b) are drafts awaiting a
+ * native speaker's check. Languages without a pack yet (bn, as, te, kn, ml) fall back to Hindi, then English.
  */
 export const resources: Partial<Record<LanguageCode, { translation: Messages }>> = {
   en: { translation: en },
   hi: { translation: hi },
   mr: { translation: mr },
+  pa: { translation: pa },
+  gu: { translation: gu },
 };
 
 export const supportedLanguages = LANGUAGES;

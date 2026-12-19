@@ -17,3 +17,24 @@ describe('A37a Marathi texts sent by the Worker', () => {
     for (const t of Object.values(WA_TEXT)) expect((t as Record<string, string>).mr).toMatch(/[\u0900-\u097F]/);
   });
 });
+
+describe.each([
+  ['pa', /[਀-੿]/],
+  ['gu', /[઀-૿]/],
+] as const)('A37b %s texts sent by the Worker', (lang, script) => {
+  it('push, suggestions, risk alerts and WhatsApp replies are in its own script with the same placeholders', () => {
+    expect(pushText(lang).planReadyTitle).toMatch(script);
+    expect(suggestText(lang, 'suggest.sell_now.body', { crop: 'x', price: 2400 })).toMatch(/₹2400/);
+    const vars = (s: string) => [...s.matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]).sort().join();
+    for (const [kind, p] of Object.entries(SUGGEST_TEXT.en!)) {
+      for (const part of ['title', 'body', 'action'] as const) {
+        const tx = SUGGEST_TEXT[lang]![kind as 'hold'][part];
+        expect(vars(tx)).toBe(vars(p[part]));
+        expect(tx).toMatch(script);
+      }
+    }
+    for (const t of Object.values(THREAT_TITLE)) expect(pick(t, lang)).toMatch(script);
+    expect(pick(OPEN_APP, lang)).toMatch(script);
+    for (const t of Object.values(WA_TEXT)) expect((t as Record<string, string>)[lang]).toMatch(script);
+  });
+});

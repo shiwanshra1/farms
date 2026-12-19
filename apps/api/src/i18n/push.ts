@@ -16,7 +16,16 @@ const mr: PushText = {
   planReadyTitle: 'तुमची पीक योजना तयार आहे',
   planReadyBody: 'आमच्या टीमने ती तुमच्या शेतासाठी तपासली आहे. पाहण्यासाठी अॅप उघडा.',
 };
-const packs: Partial<Record<LanguageCode, PushText>> = { en, hi, mr };
+// A37b: Punjabi and Gujarati drafts, PLACEHOLDER — native speakers to verify.
+const pa: PushText = {
+  planReadyTitle: 'ਤੁਹਾਡੀ ਫ਼ਸਲ ਯੋਜਨਾ ਤਿਆਰ ਹੈ',
+  planReadyBody: 'ਸਾਡੀ ਟੀਮ ਨੇ ਇਸਨੂੰ ਤੁਹਾਡੇ ਖੇਤ ਲਈ ਜਾਂਚ ਲਿਆ ਹੈ। ਵੇਖਣ ਲਈ ਐਪ ਖੋਲ੍ਹੋ।',
+};
+const gu: PushText = {
+  planReadyTitle: 'તમારી પાક યોજના તૈયાર છે',
+  planReadyBody: 'અમારી ટીમે તેને તમારા ખેતર માટે તપાસી લીધી છે. જોવા માટે એપ ખોલો.',
+};
+const packs: Partial<Record<LanguageCode, PushText>> = { en, hi, mr, pa, gu };
 
 export function pushText(lang: LanguageCode | undefined): PushText {
   for (const l of fallbackChain(lang ?? 'hi')) {

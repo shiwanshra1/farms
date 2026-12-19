@@ -266,6 +266,6 @@ describe('suggestion texts (apps/api/src/i18n/suggest.ts)', () => {
   });
   it('fills params, falls back to Hindi', () => {
     expect(suggestText('en', 'suggest.price_rising.body', { crop: 'Wheat', month: 'March', pct: 9 })).toBe('Wheat prices here usually rise by March (+9%).');
-    expect(suggestText('pa', 'suggest.add_crop.title')).toBe('अपनी फ़सल जोड़ें');
+    expect(suggestText('bn', 'suggest.add_crop.title')).toBe('अपनी फ़सल जोड़ें');
   });
 });

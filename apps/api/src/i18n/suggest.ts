@@ -49,7 +49,35 @@ const mr: Pack = {
   complete_profile: { title: 'तुमचे गाव जोडा', body: 'तुमच्या भागातील भाव आणि हवामान मिळवण्यासाठी गाव जोडा.', action: 'गाव जोडा' },
   add_crop: { title: 'तुमचे पीक जोडा', body: 'आठवण आणि भावासाठी तुम्ही काय पिकवत आहात ते सांगा.', action: 'पीक जोडा' },
 };
-export const SUGGEST_TEXT: Partial<Record<LanguageCode, Pack>> = { en, hi, mr };
+// A37b: Punjabi draft, PLACEHOLDER — native speaker to verify (mirrors the app's pa.ts suggest block).
+const pa: Pack = {
+  price_rising: { title: '{{crop}} ਦੇ ਭਾਅ ਵਧ ਸਕਦੇ ਹਨ', body: 'ਇੱਥੇ {{crop}} ਦੇ ਭਾਅ ਆਮ ਤੌਰ ਤੇ {{month}} ਤੱਕ ਵਧਦੇ ਹਨ (+{{pct}}%)।', action: 'ਭਾਅ ਵੇਖੋ' },
+  hold: { title: 'ਹੋ ਸਕੇ ਤਾਂ {{crop}} ਸੰਭਾਲ ਕੇ ਰੱਖੋ', body: 'ਹੋ ਸਕੇ ਤਾਂ {{crop}} ਨੂੰ {{month}} ਤੱਕ ਰੱਖੋ: ਲਗਭਗ ₹{{gain}}/ਕੁਇੰਟਲ ਵੱਧ ਮਿਲ ਸਕਦਾ ਹੈ।', action: 'ਭਾਅ ਵੇਖੋ' },
+  sell_now: { title: '{{crop}} ਵੇਚਣ ਦਾ ਚੰਗਾ ਦਿਨ', body: 'ਅੱਜ {{crop}} ਦਾ ਭਾਅ ਉੱਚਾ ਹੈ, ₹{{price}}/ਕੁਇੰਟਲ। ਭਾਅ ਜਲਦੀ ਡਿੱਗ ਸਕਦੇ ਹਨ।', action: 'ਭਾਅ ਵੇਖੋ' },
+  task_due: { title: '{{crop}} ਵਿੱਚ {{when}} {{task}}', body: 'ਤੁਹਾਡੀ {{crop}} ਵਿੱਚ {{when}} {{task}} ਕਰਨਾ ਹੈ। ਹੋ ਜਾਣ ਉੱਤੇ ਪੂਰਾ ਦਬਾਓ।', action: 'ਫ਼ਸਲ ਖੋਲ੍ਹੋ' },
+  weather_prep: { title: 'ਤਿਆਰ ਰਹੋ: {{threat}}', body: '{{from}} ਤੋਂ {{to}} ਤੱਕ {{threat}} ਦਾ ਡਰ। ਹੁਣੇ ਕੀ ਕਰਨਾ ਹੈ, ਵੇਖੋ।', action: 'ਮੌਸਮ ਵੇਖੋ' },
+  irrigate: { title: 'ਇਸ ਹਫ਼ਤੇ {{crop}} ਨੂੰ ਪਾਣੀ ਦਿਓ', body: 'ਤੁਹਾਡੇ ਇਲਾਕੇ ਵਿੱਚ ਮਿੱਟੀ ਸੁੱਕੀ ਹੈ। ਇਸ ਹਫ਼ਤੇ {{crop}} ਨੂੰ ਪਾਣੀ ਦਿਓ।', action: 'ਫ਼ਸਲ ਖੋਲ੍ਹੋ' },
+  next_crop: { title: 'ਅਗਲੀ ਫ਼ਸਲ ਦੀ ਯੋਜਨਾ ਬਣਾਓ', body: '{{crop}} {{days}} ਦਿਨਾਂ ਵਿੱਚ ਪੂਰੀ ਹੋਵੇਗੀ। ਪੁੱਛੋ ਕਿ ਤੁਹਾਡੇ ਖੇਤ ਵਿੱਚ ਅੱਗੇ ਕਿਹੜੀ ਫ਼ਸਲ ਠੀਕ ਰਹੇਗੀ।', action: 'ਅਗਲੀ ਫ਼ਸਲ ਚੁਣੋ' },
+  scheme: { title: 'ਸਕੀਮ ਜਲਦੀ ਬੰਦ ਹੋਵੇਗੀ', body: '{{scheme}} {{date}} ਨੂੰ ਬੰਦ ਹੋਵੇਗੀ। ਅਸੀਂ ਅਰਜ਼ੀ ਵਿੱਚ ਮਦਦ ਕਰ ਸਕਦੇ ਹਾਂ।', action: 'ਸਕੀਮਾਂ ਵੇਖੋ' },
+  insurance_deadline: { title: 'ਆਪਣੀ ਫ਼ਸਲ ਦਾ ਬੀਮਾ ਕਰਾਓ', body: '{{scheme}} ਵਿੱਚ ਨਾਮ ਲਿਖਾਉਣ ਦੀ ਆਖਰੀ ਤਾਰੀਖ {{date}} ਹੈ।', action: 'ਬੀਮਾ ਵੇਖੋ' },
+  complete_profile: { title: 'ਆਪਣਾ ਪਿੰਡ ਜੋੜੋ', body: 'ਆਪਣੇ ਇਲਾਕੇ ਦੇ ਭਾਅ ਅਤੇ ਮੌਸਮ ਲਈ ਪਿੰਡ ਜੋੜੋ।', action: 'ਪਿੰਡ ਜੋੜੋ' },
+  add_crop: { title: 'ਆਪਣੀ ਫ਼ਸਲ ਜੋੜੋ', body: 'ਯਾਦ ਕਰਾਉਣ ਅਤੇ ਭਾਅ ਲਈ ਦੱਸੋ ਕਿ ਤੁਸੀਂ ਕੀ ਉਗਾ ਰਹੇ ਹੋ।', action: 'ਫ਼ਸਲ ਜੋੜੋ' },
+};
+// A37b: Gujarati draft, PLACEHOLDER — native speaker to verify (mirrors the app's gu.ts suggest block).
+const gu: Pack = {
+  price_rising: { title: '{{crop}} ના ભાવ વધી શકે છે', body: 'અહીં {{crop}} ના ભાવ સામાન્ય રીતે {{month}} સુધીમાં વધે છે (+{{pct}}%).', action: 'ભાવ જુઓ' },
+  hold: { title: 'થઈ શકે તો {{crop}} સાચવી રાખો', body: 'થઈ શકે તો {{crop}} ને {{month}} સુધી રાખો: લગભગ ₹{{gain}}/ક્વિન્ટલ વધુ મળી શકે.', action: 'ભાવ જુઓ' },
+  sell_now: { title: '{{crop}} વેચવાનો સારો દિવસ', body: 'આજે {{crop}} નો ભાવ ઊંચો છે, ₹{{price}}/ક્વિન્ટલ. ભાવ જલ્દી ઘટી શકે.', action: 'ભાવ જુઓ' },
+  task_due: { title: '{{crop}} માં {{when}} {{task}}', body: 'તમારા {{crop}} માં {{when}} {{task}} કરવાનું છે. થઈ જાય ત્યારે પૂરું દબાવો.', action: 'પાક ખોલો' },
+  weather_prep: { title: 'તૈયાર રહો: {{threat}}', body: '{{from}} થી {{to}} સુધી {{threat}} ની શક્યતા. હમણાં શું કરવું, જુઓ.', action: 'હવામાન જુઓ' },
+  irrigate: { title: 'આ અઠવાડિયે {{crop}} ને પાણી આપો', body: 'તમારા વિસ્તારમાં માટી સૂકી છે. આ અઠવાડિયે {{crop}} ને પાણી આપો.', action: 'પાક ખોલો' },
+  next_crop: { title: 'આગલા પાકનું આયોજન કરો', body: '{{crop}} {{days}} દિવસમાં પૂરો થશે. પૂછો કે તમારા ખેતરમાં આગળ કયો પાક સારો રહેશે.', action: 'આગલો પાક પસંદ કરો' },
+  scheme: { title: 'યોજના જલ્દી બંધ થશે', body: '{{scheme}} {{date}} એ બંધ થશે. અમે અરજીમાં મદદ કરી શકીએ.', action: 'યોજનાઓ જુઓ' },
+  insurance_deadline: { title: 'તમારા પાકનો વીમો લો', body: '{{scheme}} માં નામ નોંધાવવાની છેલ્લી તારીખ {{date}} છે.', action: 'વીમો જુઓ' },
+  complete_profile: { title: 'તમારું ગામ ઉમેરો', body: 'તમારા વિસ્તારના ભાવ અને હવામાન માટે ગામ ઉમેરો.', action: 'ગામ ઉમેરો' },
+  add_crop: { title: 'તમારો પાક ઉમેરો', body: 'યાદ કરાવવા અને ભાવ માટે કહો કે તમે શું ઉગાડો છો.', action: 'પાક ઉમેરો' },
+};
+export const SUGGEST_TEXT: Partial<Record<LanguageCode, Pack>> = { en, hi, mr, pa, gu };
 
 /** `suggest.<kind>.<part>` in the farmer's language (falls back to Hindi), with params filled in. */
 export function suggestText(lang: LanguageCode | undefined, key: string, params: Record<string, string | number> = {}): string {
