@@ -475,6 +475,33 @@ service cloud.firestore {
     }
 
     // A28 ledger (§10.4, §12.3): written by the Worker when a job is done; approvers read it.
+    // B18 marketplace (§9.1). Listings and orders are written only by the Worker (it keeps the D1
+    // catalogue mirror and the cascade in step). Phones live in orders/{id}/private/contact, opened
+    // to the two parties only once a seller has accepted.
+    match /listings/{id} {
+      allow read: if (signedIn() && myFarmerId() != '' && existing().sellerFarmerId == myFarmerId()) || isApprover();
+      allow write: if false;
+    }
+    function orderParty(o) {
+      return signedIn() && (o.buyerUid == request.auth.uid
+        || (myFarmerId() != '' && o.get('sellerFarmerId', null) == myFarmerId()));
+    }
+    match /orders/{id} {
+      // The buyer, the accepted seller, sellers being rung (items only: no names or phones here), staff.
+      allow read: if orderParty(existing())
+        || (signedIn() && myFarmerId() != '' && existing().status == 'placed' && myFarmerId() in existing().offeredTo)
+        || isApprover();
+      allow write: if false;
+      match /private/contact {
+        allow read: if orderParty(get(/databases/$(database)/documents/orders/$(id)).data)
+          && get(/databases/$(database)/documents/orders/$(id)).data.status in ['accepted', 'ready', 'handed_over', 'paid', 'rated'];
+        allow write: if false;
+      }
+      match /private/{doc} {
+        allow read, write: if false;
+      }
+    }
+
     match /ledger/{id} {
       allow read: if isApprover();
       allow write: if false;

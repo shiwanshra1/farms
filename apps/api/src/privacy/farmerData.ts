@@ -1,5 +1,7 @@
 import { deleteAuthUser, type FirebaseConfig, type Firestore } from '@anvaddya/server';
 import { col, path, sub } from '@anvaddya/shared';
+import type { Env } from '../env';
+import { unmirrorListings } from '../market/mirror';
 
 /** Every subcollection under farmers/{id} (PRD §10). New ones must be added here. */
 export const FARMER_SUBCOLLECTIONS = [sub.plots, sub.history, sub.cropPlans, sub.logs, sub.alerts, sub.consents] as const;
@@ -15,6 +17,9 @@ export interface FarmerExport {
   bookings: Record<string, Record<string, unknown>>;
   /** A29/A30 setup projects (kind, field, notes, quote, payments and UPI refs). */
   setupProjects: Record<string, Record<string, unknown>>;
+  /** B18: their marketplace listings, and orders they placed or sold with the contact doc (names, phones). */
+  listings: Record<string, Record<string, unknown>>;
+  orders: Record<string, Record<string, unknown>>;
   /** A28: this login's partner application or profile (name, phone, skills, area, UPI ID). */
   partner: Record<string, unknown> | null;
   account: Record<string, unknown> | null;
@@ -43,6 +48,14 @@ export async function exportFarmer(fs: Firestore, farmerId: string, now = new Da
   const authUid = typeof farmer?.authUid === 'string' ? farmer.authUid : null;
   const account = authUid ? ((await fs.get(path.user(authUid)))?.data ?? null) : null;
   const partner = authUid ? ((await fs.get(path.partner(authUid)))?.data ?? null) : null;
+  const listings = await fs.query(col.listings, { where: [['sellerFarmerId', 'EQUAL', farmerId]] });
+  const orders = await marketOrders(fs, farmerId, authUid);
+  const orderOut: FarmerExport['orders'] = {};
+  for (const o of orders) {
+    const contact = (await fs.get(`${o.path}/private/contact`))?.data;
+    const buyer = o.data.buyerUid === authUid ? (await fs.get(`${o.path}/private/buyer`))?.data : undefined;
+    orderOut[o.id] = { ...o.data, ...(contact ? { contact } : {}), ...(buyer ? { buyerContact: buyer } : {}) };
+  }
   return {
     farmerId,
     exportedAt: now.toISOString(),
@@ -53,16 +66,26 @@ export async function exportFarmer(fs: Firestore, farmerId: string, now = new Da
     // right of access includes it.
     bookings: Object.fromEntries(bookings.map((d) => [d.id, d.data])),
     setupProjects: Object.fromEntries(setupProjects.map((d) => [d.id, d.data])),
+    listings: Object.fromEntries(listings.map((d) => [d.id, d.data])),
+    orders: orderOut,
     partner,
     account,
   };
+}
+
+/** Orders this farmer sold (seller) or placed from their login (buyer). 1–2 queries. */
+async function marketOrders(fs: Firestore, farmerId: string, authUid: string | null) {
+  const sold = await fs.query(col.orders, { where: [['sellerFarmerId', 'EQUAL', farmerId]] });
+  const bought = authUid ? await fs.query(col.orders, { where: [['buyerUid', 'EQUAL', authUid]] }) : [];
+  const seen = new Set<string>();
+  return [...sold, ...bought].filter((d) => !seen.has(d.id) && !!seen.add(d.id));
 }
 
 /**
  * PRD §6.6 erasure: deletes the farmer doc, every subcollection, home/{id}, their service requests,
  * bookings, phone/email index entries, users/{uid} and the Auth user. Returns counts for the audit line.
  */
-export async function eraseFarmer(fs: Firestore, cfg: FirebaseConfig, farmerId: string): Promise<Record<string, number>> {
+export async function eraseFarmer(fs: Firestore, cfg: FirebaseConfig, farmerId: string, env?: Pick<Env, 'DB'>): Promise<Record<string, number>> {
   const counts: Record<string, number> = {};
   const farmer = (await fs.get(path.farmer(farmerId)))?.data ?? null;
   const authUid = typeof farmer?.authUid === 'string' ? farmer.authUid : null;
@@ -80,6 +103,18 @@ export async function eraseFarmer(fs: Firestore, cfg: FirebaseConfig, farmerId: 
   const projects = await fs.query(col.setupProjects, { where: [['farmerId', 'EQUAL', farmerId]], select: [] });
   for (const p of projects) await fs.delete(p.path);
   counts.setupProjects = projects.length;
+  // B18: listings (and their D1 catalogue rows); the contact and buyer docs of their orders. The
+  // order itself stays for the other party (items, money and status; no names or phones on it).
+  const listings = await fs.query(col.listings, { where: [['sellerFarmerId', 'EQUAL', farmerId]], select: [] });
+  for (const l of listings) await fs.delete(l.path);
+  if (env) await unmirrorListings(env, listings.map((l) => l.id));
+  counts.listings = listings.length;
+  const orders = await marketOrders(fs, farmerId, authUid);
+  for (const o of orders) {
+    await fs.delete(`${o.path}/private/contact`);
+    if (o.data.buyerUid === authUid) await fs.delete(`${o.path}/private/buyer`);
+  }
+  counts.orderContacts = orders.length;
   if (typeof farmer?.phone === 'string') await fs.delete(path.phoneIndex(farmer.phone));
   if (authUid) {
     const emails = await fs.query(col.emailIndex, { where: [['uid', 'EQUAL', authUid]], select: [] });

@@ -132,7 +132,7 @@ admin.post(
     if (!farmerId.success) throw new ApiError(400, 'bad_farmer', 'Unknown farmer id.');
     if (c.get('body').confirm !== farmerId.data)
       throw new ApiError(400, 'confirm_mismatch', 'Type the farmer id to confirm.');
-    const counts = await eraseFarmer(firestore(c.env), firebaseConfig(c.env), farmerId.data);
+    const counts = await eraseFarmer(firestore(c.env), firebaseConfig(c.env), farmerId.data, c.env);
     await audit(c.env, c.get('user').uid, 'privacy_erase', farmerId.data, counts);
     return c.json({ farmerId: farmerId.data, deleted: counts });
   },

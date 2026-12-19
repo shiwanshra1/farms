@@ -16,6 +16,7 @@ const TABLES = [
   'd1_writes',
   'district_crop_stats',
   'job_runs',
+  'listings',
   'mandi_map',
   'mandi_markets',
   'mandi_prices',
@@ -62,6 +63,14 @@ describe('D1 migrations', () => {
     const sql = fs.readFileSync(new URL('../migrations/0001_init.sql', import.meta.url), 'utf8');
     expect(sql).toMatch(/wa_id_hash/);
     expect(sql).not.toMatch(/\b(phone|email|name)\s+TEXT/i);
+  });
+
+  it('B18: the listings mirror holds no seller identity or exact place', async () => {
+    const fs = (await import('node:fs' as string)) as NodeFs;
+    const sql = fs.readFileSync(new URL('../migrations/0007_listings.sql', import.meta.url), 'utf8').replace(/--.*$/gm, '');
+    const cols = [...sql.matchAll(/^\s+([a-z_0-9]+)\s+(TEXT|REAL|INTEGER)/gm)].map((m) => m[1]);
+    expect(cols).toEqual(expect.arrayContaining(['cell', 'village', 'item_key', 'price_rs']));
+    for (const c of cols) expect(c).not.toMatch(/phone|email|name|uid|user|farmer|seller|plot|lat|lng|lon|address/);
   });
 
   it('M1: the ML feature tables hold no personal data (areas and districts only)', async () => {

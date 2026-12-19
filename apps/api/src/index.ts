@@ -1,4 +1,6 @@
 import { runBookingDispatch } from './jobs/bookingDispatch';
+import { runOrderDispatch } from './jobs/orderDispatch';
+import { DISPATCH } from './bookings/dispatch';
 import { createApp } from './app';
 import type { Env } from './env';
 import { runMandiImport } from './jobs/mandiImport';
@@ -36,7 +38,12 @@ export default {
     }
     if (event.cron === CRONS.weatherScan) {
       // B17: the booking dispatcher shares this run (its own budget keeps the run under 50).
-      ctx.waitUntil(runBookingDispatch(env).then(() => undefined, logFail('bookingDispatch')));
+      // B18: the order cascade follows in the same run with what bookings left of their 15.
+      ctx.waitUntil(
+        runBookingDispatch(env)
+          .then((r) => runOrderDispatch(env, { budget: Math.max(0, DISPATCH.budget - r.subrequests) }), logFail('bookingDispatch'))
+          .then(() => undefined, logFail('orderDispatch')),
+      );
       ctx.waitUntil(runWeatherScan(env).then(() => undefined, logFail('weatherScan')));
     }
     if (event.cron === CRONS.alertSender) {
