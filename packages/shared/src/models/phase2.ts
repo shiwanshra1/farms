@@ -11,7 +11,7 @@ import { upiId } from './farmer';
  */
 
 const h3Cell = z.string().min(1).max(20);
-const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+export const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 const rating = z.object({ avg: z.number().min(0).max(5), count: z.number().int().nonnegative() });
 const shortText = (n: number) => z.string().trim().max(n);
 

@@ -7,6 +7,9 @@ import { priceForecast } from './forecast';
 import { cropProjection } from './projection';
 import { daySummary } from './models/ops';
 import { modelId, seasonOutlook } from './ml/types';
+import { e164, latLng as latLngSchema } from './primitives';
+import { upiId } from './models/farmer';
+import { BOOKING_SLOTS, BOOKING_STATUSES, bookingService, hhmm } from './models/phase2';
 
 /**
  * Contracts between the app/console and the API Worker (TRD §9). Each B step
@@ -343,3 +346,49 @@ export type MlActiveReq = z.infer<typeof mlActiveReq>;
 /** PUT /v1/admin/ml/outlook (admin): the seasonal outlook entry; `null` removes it. */
 export const mlOutlookReq = z.object({ outlook: seasonOutlook.nullable() });
 export type MlOutlookReq = z.infer<typeof mlOutlookReq>;
+
+// ------------------------------------------------------------------ A28 partner mode (§10.2)
+
+/** Partner radius choices (km); the Worker turns centre + radius into H3 res-7 service cells. */
+export const PARTNER_RADII_KM = [5, 10, 20] as const;
+
+/** POST /v1/partners/apply (signed in): a partner application, saved `pending` for staff to verify (C17). */
+export const partnerApplyReq = z.object({
+  name: z.string().trim().min(1).max(80),
+  phone: e164,
+  skills: z.array(bookingService).min(1).max(4),
+  machines: z.array(z.string().min(1).max(40)).max(20).default([]),
+  /** Centre of the service area (a plot or the phone's location); not stored, only its cells. */
+  centre: latLngSchema,
+  radiusKm: z.union([z.literal(5), z.literal(10), z.literal(20)]),
+  workingHours: z.object({ from: hhmm, to: hhmm }).optional(),
+  upiId: upiId.optional(),
+});
+export type PartnerApplyReq = z.infer<typeof partnerApplyReq>;
+export const partnerApplyRes = z.object({ partnerId: z.string(), status: z.enum(['pending', 'active', 'suspended']), cells: z.number().int() });
+
+/** GET /v1/bookings/offers (partner): open jobs rung to me, without the farmer's phone or exact spot. */
+export const bookingOffer = z.object({
+  id: z.string(),
+  service: bookingService,
+  workType: z.string(),
+  date: localDate,
+  slot: z.enum(BOOKING_SLOTS),
+  time: hhmm.optional(),
+  quantity: z.object({ hours: z.number().optional(), acres: z.number().optional(), workers: z.number().int().optional() }).optional(),
+  machineType: z.string().optional(),
+  estimate: z.object({ minRs: rupees, maxRs: rupees, feeRs: rupees }).optional(),
+  /** Rough distance from my nearest service cell (H3 steps × ~2.4 km). */
+  distanceKm: z.number().nonnegative(),
+  /** ISO time the current round ends (after that the job may go to others). */
+  roundEndsAt: z.string().optional(),
+});
+export type BookingOffer = z.infer<typeof bookingOffer>;
+export const bookingOffersRes = z.object({ offers: z.array(bookingOffer) });
+
+/** POST /v1/bookings/:id/status (assigned partner): forward only; `done` needs the price. */
+export const bookingStatusReq = z.object({
+  status: z.enum(BOOKING_STATUSES),
+  priceRs: rupees.nonnegative().max(10_000_000).optional(),
+});
+export type BookingStatusReq = z.infer<typeof bookingStatusReq>;

@@ -19,3 +19,4 @@ export * from './engine/recommend';
 export * from './pilot';
 export * from './layout';
 export * from './api';
+export * from './bookings';
