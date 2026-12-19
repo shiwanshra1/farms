@@ -10,7 +10,11 @@
     "AS": "northeast-hills",
     "ML": "northeast-hills",
     "MZ": "northeast-hills",
-    "RJ": "south-east-plain-rj"
+    "RJ": "south-east-plain-rj",
+    "GJ": "gujarat-gj",
+    "AP": "krishna-godavari-ap",
+    "KA": "north-karnataka",
+    "KL": "kerala-midland"
   },
   "_placeholderNote": "PLACEHOLDER — founder to verify: each state takes the first agro region that lists it in agroRegions.json"
 }

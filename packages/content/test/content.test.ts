@@ -31,6 +31,7 @@ import {
   districtSoil,
   livestock,
   mandiPlaceholders,
+  payTo,
   pilotRegions,
   playbooks,
   privacyNotice,
@@ -82,14 +83,14 @@ describe('C2 content data (aligned with S1 @anvaddya/shared)', () => {
       districts,
     });
     expect(bundle.crops).toHaveLength(30);
-    expect(bundle.districts).toHaveLength(9);
+    expect(bundle.districts).toHaveLength(29);
   });
 
   it('validates agroRegions and the launch districts (Ballia, Karnal, Nagpur + C12a MP and Rajasthan)', () => {
     const parsedRegions = z.array(agroRegion).parse(agroRegions);
     const parsedDistricts = z.array(districtWithMeta).parse(districts);
 
-    expect(parsedDistricts.map((d) => [d.id, d.stateId])).toEqual([
+    expect(parsedDistricts.slice(0, 9).map((d) => [d.id, d.stateId])).toEqual([
       ['up-ballia', 'UP'],
       ['hr-karnal', 'HR'],
       ['mh-nagpur', 'MH'],
@@ -312,11 +313,9 @@ describe('C2 content data (aligned with S1 @anvaddya/shared)', () => {
         /PLACEHOLDER/,
       );
     }
-    // Wave 2 goes live when verified: no district or state default points at the new regions yet.
-    const byState = (stateDefaultRegion as { byState: Record<string, string> }).byState;
+    // Switched on for farmer testing (founder, 19 Dec): pilot districts point at the wave 2 regions.
     for (const r of ['western-mh', 'khandesh-mh']) {
-      expect(districts.some((d) => d.agroRegionId === r)).toBe(false);
-      expect(Object.values(byState)).not.toContain(r);
+      expect(districts.some((d) => d.agroRegionId === r)).toBe(true);
     }
   });
 
@@ -373,13 +372,33 @@ describe('C2 content data (aligned with S1 @anvaddya/shared)', () => {
     for (const t of careTemplates.filter((x) => W4_CROPS.some((c) => x.id === `care-${c.replace('_', '')}-v1`))) {
       expect(t._placeholderNote).toMatch(/PLACEHOLDER/);
     }
-    // Wave 4 goes live when verified: no district or state default points at the new regions yet.
+    // Switched on for farmer testing (founder, 19 Dec): pilot districts and state defaults use them.
     const byState = (stateDefaultRegion as { byState: Record<string, string> }).byState;
     for (const r of W4_REGIONS) {
       expect(agroRegions.some((x) => x.id === r)).toBe(true);
       expect(variants.filter((v) => v.agroRegionId === r).length).toBeGreaterThanOrEqual(3);
-      expect(districts.some((d) => d.agroRegionId === r)).toBe(false);
-      expect(Object.values(byState)).not.toContain(r);
+      expect(districts.some((d) => d.agroRegionId === r)).toBe(true);
+      expect(Object.values(byState)).toContain(r);
     }
+  });
+  it('Farmer testing (19 Dec): every pilot district is live, listed, and reaches a region with crops; UPI ID set', () => {
+    const regionIds = new Set(agroRegions.map((r) => r.id));
+    const withCrops = new Set(variants.map((v) => v.agroRegionId));
+    const byState = (stateDefaultRegion as { byState: Record<string, string> }).byState;
+    const byLgd = new Map(districts.map((d) => [(d as { lgdCode?: string }).lgdCode, d]));
+    for (const p of pilotRegions) {
+      expect([p.name, p.status]).toEqual([p.name, 'live']);
+      if (p.wave === 1) continue;
+      const d = byLgd.get(p.districtLgd);
+      expect([p.name, Boolean(d)]).toEqual([p.name, true]);
+      const region = d?.agroRegionId ?? byState[p.stateId];
+      expect([p.name, Boolean(region && regionIds.has(region) && withCrops.has(region))]).toEqual([p.name, true]);
+      // Nagpur was a launch district before; the rest are new and PLACEHOLDER.
+      if (d?.id !== 'mh-nagpur') expect((d as { _placeholderNote?: string })._placeholderNote).toMatch(/PLACEHOLDER/);
+    }
+    for (const v of variants.filter((x) => x.agroRegionId === 'gujarat-gj')) {
+      expect(v._placeholderNote).toMatch(/PLACEHOLDER — founder to verify for Gujarat/);
+    }
+    expect((payTo as { upiId: string }).upiId).toMatch(/^[\w.-]+@[a-z]+$/);
   });
 });

@@ -550,7 +550,8 @@ describe('pilot districts and the D1 write budget (D14, P0)', () => {
     expect(PILOT_REGIONS).toHaveLength(55);
     expect(PILOT_DATA_DISTRICTS.has('126')).toBe(true); // Ballia, wave 1
     expect(PILOT_DATA_DISTRICTS.has('484')).toBe(true); // Nagpur, wave 2 (next)
-    expect(PILOT_DATA_DISTRICTS.has('566')).toBe(false); // Thrissur, wave 4 (planned)
+    expect(PILOT_DATA_DISTRICTS.has('566')).toBe(true); // Thrissur, wave 4 (switched on 19 Dec)
+    expect(PILOT_DATA_DISTRICTS.has('599')).toBe(false); // not a pilot district
   });
 
   it('stops for the day once the budget is used', async () => {
@@ -576,6 +577,6 @@ describe('pilot districts and the D1 write budget (D14, P0)', () => {
     const res = await createApp().request('/v1/admin/health', { headers: { Authorization: `Bearer ${await token('admin')}` } }, env);
     expect(res.status).toBe(200);
     const body = adminHealthRes.parse(await res.json());
-    expect(body).toMatchObject({ d1WritesToday: 1234, d1WriteBudget: D1_DAILY_WRITE_BUDGET, pilotDataDistricts: 40 });
+    expect(body).toMatchObject({ d1WritesToday: 1234, d1WriteBudget: D1_DAILY_WRITE_BUDGET, pilotDataDistricts: 55 });
   });
 });

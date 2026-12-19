@@ -112,5 +112,205 @@
     "localLandUnit": "acre",
     "lgdCode": "100",
     "_placeholderNote": "PLACEHOLDER — founder to verify: agro region and local land unit (acre until a state bigha size is verified)"
+  },
+  {
+    "id": "mh-nashik",
+    "stateId": "MH",
+    "name": { "hi": "नाशिक", "en": "Nashik", "mr": "नाशिक" },
+    "agroRegionId": "western-mh",
+    "defaultLanguage": "mr",
+    "localLandUnit": "acre",
+    "lgdCode": "487",
+    "_placeholderNote": "PLACEHOLDER — founder to verify: agro region and local land unit (switched on for farmer testing 19 Dec)"
+  },
+  {
+    "id": "mh-pune",
+    "stateId": "MH",
+    "name": { "hi": "पुणे", "en": "Pune", "mr": "पुणे" },
+    "agroRegionId": "western-mh",
+    "defaultLanguage": "mr",
+    "localLandUnit": "acre",
+    "lgdCode": "490",
+    "_placeholderNote": "PLACEHOLDER — founder to verify: agro region and local land unit (switched on for farmer testing 19 Dec)"
+  },
+  {
+    "id": "mh-jalgaon",
+    "stateId": "MH",
+    "name": { "hi": "जलगाँव", "en": "Jalgaon", "mr": "जळगाव" },
+    "agroRegionId": "khandesh-mh",
+    "defaultLanguage": "mr",
+    "localLandUnit": "acre",
+    "lgdCode": "478",
+    "_placeholderNote": "PLACEHOLDER — founder to verify: agro region and local land unit (switched on for farmer testing 19 Dec)"
+  },
+  {
+    "id": "mh-kolhapur",
+    "stateId": "MH",
+    "name": { "hi": "कोल्हापुर", "en": "Kolhapur", "mr": "कोल्हापूर" },
+    "agroRegionId": "western-mh",
+    "defaultLanguage": "mr",
+    "localLandUnit": "acre",
+    "lgdCode": "480",
+    "_placeholderNote": "PLACEHOLDER — founder to verify: agro region and local land unit (switched on for farmer testing 19 Dec)"
+  },
+  {
+    "id": "mh-sangli",
+    "stateId": "MH",
+    "name": { "hi": "सांगली", "en": "Sangli", "mr": "सांगली" },
+    "agroRegionId": "western-mh",
+    "defaultLanguage": "mr",
+    "localLandUnit": "acre",
+    "lgdCode": "493",
+    "_placeholderNote": "PLACEHOLDER — founder to verify: agro region and local land unit (switched on for farmer testing 19 Dec)"
+  },
+  {
+    "id": "pb-ludhiana",
+    "stateId": "PB",
+    "name": { "hi": "लुधियाना", "en": "Ludhiana", "pa": "ਲੁਧਿਆਣਾ" },
+    "agroRegionId": "trans-gangetic-hr",
+    "defaultLanguage": "pa",
+    "localLandUnit": "acre",
+    "lgdCode": "36",
+    "_placeholderNote": "PLACEHOLDER — founder to verify: agro region and local land unit (switched on for farmer testing 19 Dec)"
+  },
+  {
+    "id": "pb-patiala",
+    "stateId": "PB",
+    "name": { "hi": "पटियाला", "en": "Patiala", "pa": "ਪਟਿਆਲਾ" },
+    "agroRegionId": "trans-gangetic-hr",
+    "defaultLanguage": "pa",
+    "localLandUnit": "acre",
+    "lgdCode": "41",
+    "_placeholderNote": "PLACEHOLDER — founder to verify: agro region and local land unit (switched on for farmer testing 19 Dec)"
+  },
+  {
+    "id": "gj-rajkot",
+    "stateId": "GJ",
+    "name": { "hi": "राजकोट", "en": "Rajkot", "gu": "રાજકોટ" },
+    "agroRegionId": "gujarat-gj",
+    "defaultLanguage": "gu",
+    "localLandUnit": "acre",
+    "lgdCode": "457",
+    "_placeholderNote": "PLACEHOLDER — founder to verify: agro region and local land unit (switched on for farmer testing 19 Dec)"
+  },
+  {
+    "id": "gj-anand",
+    "stateId": "GJ",
+    "name": { "hi": "आणंद", "en": "Anand", "gu": "આણંદ" },
+    "agroRegionId": "gujarat-gj",
+    "defaultLanguage": "gu",
+    "localLandUnit": "acre",
+    "lgdCode": "440",
+    "_placeholderNote": "PLACEHOLDER — founder to verify: agro region and local land unit (switched on for farmer testing 19 Dec)"
+  },
+  {
+    "id": "ap-guntur",
+    "stateId": "AP",
+    "name": { "hi": "गुंटूर", "en": "Guntur", "te": "గుంటూరు" },
+    "agroRegionId": "krishna-godavari-ap",
+    "defaultLanguage": "te",
+    "localLandUnit": "acre",
+    "lgdCode": "506",
+    "_placeholderNote": "PLACEHOLDER — founder to verify: agro region and local land unit (switched on for farmer testing 19 Dec)"
+  },
+  {
+    "id": "ap-krishna",
+    "stateId": "AP",
+    "name": { "hi": "कृष्णा", "en": "Krishna", "te": "కృష్ణా" },
+    "agroRegionId": "krishna-godavari-ap",
+    "defaultLanguage": "te",
+    "localLandUnit": "acre",
+    "lgdCode": "510",
+    "_placeholderNote": "PLACEHOLDER — founder to verify: agro region and local land unit (switched on for farmer testing 19 Dec)"
+  },
+  {
+    "id": "ap-ntr",
+    "stateId": "AP",
+    "name": { "hi": "एनटीआर", "en": "NTR", "te": "ఎన్టీఆర్" },
+    "agroRegionId": "krishna-godavari-ap",
+    "defaultLanguage": "te",
+    "localLandUnit": "acre",
+    "lgdCode": "749",
+    "_placeholderNote": "PLACEHOLDER — founder to verify: agro region and local land unit (switched on for farmer testing 19 Dec)"
+  },
+  {
+    "id": "ka-belagavi",
+    "stateId": "KA",
+    "name": { "hi": "बेलगावी", "en": "Belagavi", "kn": "ಬೆಳಗಾವಿ" },
+    "agroRegionId": "north-karnataka",
+    "defaultLanguage": "kn",
+    "localLandUnit": "acre",
+    "lgdCode": "527",
+    "_placeholderNote": "PLACEHOLDER — founder to verify: agro region and local land unit (switched on for farmer testing 19 Dec)"
+  },
+  {
+    "id": "ka-dharwad",
+    "stateId": "KA",
+    "name": { "hi": "धारवाड़", "en": "Dharwad", "kn": "ಧಾರವಾಡ" },
+    "agroRegionId": "north-karnataka",
+    "defaultLanguage": "kn",
+    "localLandUnit": "acre",
+    "lgdCode": "536",
+    "_placeholderNote": "PLACEHOLDER — founder to verify: agro region and local land unit (switched on for farmer testing 19 Dec)"
+  },
+  {
+    "id": "kl-thrissur",
+    "stateId": "KL",
+    "name": { "hi": "त्रिशूर", "en": "Thrissur", "ml": "തൃശ്ശൂർ" },
+    "agroRegionId": "kerala-midland",
+    "defaultLanguage": "ml",
+    "localLandUnit": "acre",
+    "lgdCode": "566",
+    "_placeholderNote": "PLACEHOLDER — founder to verify: agro region and local land unit (switched on for farmer testing 19 Dec)"
+  },
+  {
+    "id": "kl-palakkad",
+    "stateId": "KL",
+    "name": { "hi": "पालक्काड", "en": "Palakkad", "ml": "പാലക്കാട്" },
+    "agroRegionId": "kerala-midland",
+    "defaultLanguage": "ml",
+    "localLandUnit": "acre",
+    "lgdCode": "563",
+    "_placeholderNote": "PLACEHOLDER — founder to verify: agro region and local land unit (switched on for farmer testing 19 Dec)"
+  },
+  {
+    "id": "kl-ernakulam",
+    "stateId": "KL",
+    "name": { "hi": "एर्णाकुलम", "en": "Ernakulam", "ml": "എറണാകുളം" },
+    "agroRegionId": "kerala-midland",
+    "defaultLanguage": "ml",
+    "localLandUnit": "acre",
+    "lgdCode": "555",
+    "_placeholderNote": "PLACEHOLDER — founder to verify: agro region and local land unit (switched on for farmer testing 19 Dec)"
+  },
+  {
+    "id": "as-kamrup",
+    "stateId": "AS",
+    "name": { "hi": "कामरूप", "en": "Kamrup", "as": "কামৰূপ" },
+    "agroRegionId": "northeast-hills",
+    "defaultLanguage": "as",
+    "localLandUnit": "acre",
+    "lgdCode": "291",
+    "_placeholderNote": "PLACEHOLDER — founder to verify: agro region and local land unit (switched on for farmer testing 19 Dec)"
+  },
+  {
+    "id": "as-nagaon",
+    "stateId": "AS",
+    "name": { "hi": "नगाँव", "en": "Nagaon", "as": "নগাঁও" },
+    "agroRegionId": "northeast-hills",
+    "defaultLanguage": "as",
+    "localLandUnit": "acre",
+    "lgdCode": "297",
+    "_placeholderNote": "PLACEHOLDER — founder to verify: agro region and local land unit (switched on for farmer testing 19 Dec)"
+  },
+  {
+    "id": "as-jorhat",
+    "stateId": "AS",
+    "name": { "hi": "जोरहाट", "en": "Jorhat", "as": "যোৰহাট" },
+    "agroRegionId": "northeast-hills",
+    "defaultLanguage": "as",
+    "localLandUnit": "acre",
+    "lgdCode": "290",
+    "_placeholderNote": "PLACEHOLDER — founder to verify: agro region and local land unit (switched on for farmer testing 19 Dec)"
   }
 ]

@@ -574,3 +574,11 @@ Spec `docs/PHASE_2_SPEC.md`, plan `docs/PHASE_2_ROADMAP.md` (44 steps, pilot reg
   - No district or state default points at the new regions yet, the same as Wave 2. Assam already uses `northeast-hills` (tea, ginger, pineapple, orange).
   - Verified: a new content test, C12d (every record is PLACEHOLDER; every variant has its care plan and price median; the regions exist and stay off). Bundle count tests now expect 30 crops. All suites pass.
   - **Founder:** verify the crop values, then point the Wave 4 districts (Guntur, Krishna, NTR, Belagavi, Dharwad, Thrissur, Palakkad, Ernakulam) at the new regions.
+- [x] **Farmer testing switch-on (founder, 19 Dec)** (branch `release-030`). The founder's testers are farmers, so every pilot region is now on. Their feedback on language and crop values comes back to us to fix.
+  - All 55 pilot districts are `live` (waves 2–4 were `next` or `planned`). The other districts still show Coming soon.
+  - 20 new district entries, so onboarding offers Punjab, Gujarat, Andhra, Karnataka, Kerala and Assam. Each entry is mapped to its crop region and marked PLACEHOLDER.
+  - New `gujarat-gj` region, with crops copied from Khandesh and Vidarbha (PLACEHOLDER, "copied from").
+  - State defaults for GJ, AP, KA and KL.
+  - Pay by UPI uses the founder's UPI ID (`pay-to.json`; content, no APK change). It is used for setup payments and platform fees. There is no farmer subscription in the app; that is for later.
+  - Cost: daily data jobs cover 55 districts instead of 40. The D1 write budget is a hard daily stop, so this stays on the free plan.
+  - Verified: tests updated (content +1 "farmer testing", pilot, onboarding states, mandi Coming soon now uses a non-pilot district, API pilot and data health counts). All suites pass.

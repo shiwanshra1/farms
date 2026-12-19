@@ -89,5 +89,15 @@
     "name": { "hi": "केरल मध्य भूमि", "en": "Kerala Midlands", "ml": "കേരള ഇടനാട്" },
     "states": ["KL"],
     "_placeholderNote": "PLACEHOLDER — founder to verify (C12d Wave 4 draft; off until verified)"
+  },
+  {
+    "id": "gujarat-gj",
+    "name": {
+      "hi": "सौराष्ट्र और मध्य गुजरात",
+      "en": "Saurashtra & Central Gujarat",
+      "gu": "સૌરાષ્ટ્ર અને મધ્ય ગુજરાત"
+    },
+    "states": ["GJ"],
+    "_placeholderNote": "PLACEHOLDER — founder to verify; crops copied from khandesh-mh"
   }
 ]
