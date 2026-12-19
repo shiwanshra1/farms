@@ -165,7 +165,6 @@ async function seedBase(): Promise<void> {
       ['content/2026.12.1', { publishedAt: AT, publishedBy: 'u-admin', notes: 'seed', sha256: 'x' }],
       ['recommendations/rec1', recDoc('draft')],
       ['serviceRequests/sr1', srDoc()],
-      ['bookings/b1', { farmerId: 'f1' }],
     ];
     for (const [p, data] of writes) await d.doc(p).set(data);
   });
@@ -352,8 +351,8 @@ const MATRIX: Case[] = [
   { name: 'serviceRequests delete', op: 'delete', allow: [], run: del('serviceRequests/sr1') },
 
   // anything not in Phase 1 is closed
-  { name: 'bookings (Phase 2) get', op: 'get', allow: [], run: get('bookings/b1') },
-  { name: 'bookings (Phase 2) create', op: 'create', allow: [], run: create('bookings/b2', { farmerId: 'f1' }) },
+  { name: 'orders (no rules yet) get', op: 'get', allow: [], run: get('orders/o1') },
+  { name: 'orders (no rules yet) create', op: 'create', allow: [], run: create('orders/o2', { farmerId: 'f1' }) },
 ];
 
 beforeAll(async () => {
@@ -656,5 +655,112 @@ describe('farmers: farm records (U10, D7)', () => {
   it('a land record number on a plot, at most 60 characters', async () => {
     await assertSucceeds(db('farmer').doc('farmers/f1/plots/p1').update({ landRecordNo: 'Khasra 77/2', updatedAt: AT }));
     await assertFails(db('farmer').doc('farmers/f1/plots/p1').update({ landRecordNo: 'x'.repeat(61), updatedAt: AT }));
+  });
+});
+
+describe('A27 bookings', () => {
+  const CELL = '873da1b2affffff';
+  const bookingDoc = (patch: Doc = {}): Doc => ({
+    farmerId: 'f1', zoneId: ZONE, service: 'labour', plotId: 'p1', location: { lat: 25.76, lng: 84.15 }, h3Cell: CELL,
+    workType: 'weeding', date: '2026-12-20', slot: 'morning', quantity: { workers: 3 },
+    estimate: { minRs: 1200, maxRs: 1500, feeRs: 60 }, callPhone: '+919000000001', status: 'requested',
+    broadcastRound: 0, offeredTo: [], ...meta, ...patch,
+  });
+  const partner = (pid: string) => env.authenticatedContext(`u-${pid}`, { role: 'partner', partnerId: pid }).firestore();
+  const seed = (id: string, patch: Doc = {}) =>
+    env.withSecurityRulesDisabled(async (ctx) => {
+      await ctx.firestore().doc(`bookings/${id}`).set(bookingDoc(patch));
+    });
+  const upd = (who: Db, id: string, patch: Doc) => who.doc(`bookings/${id}`).update({ ...patch, updatedAt: AT });
+
+  it('the farmer creates a requested booking for themselves, in their own zone', async () => {
+    await assertSucceeds(db('farmer').doc('bookings/b1').set(bookingDoc()));
+    await assertFails(db('otherFarmer').doc('bookings/b2').set(bookingDoc()));
+    await assertFails(db('farmer').doc('bookings/b3').set(bookingDoc({ zoneId: OTHER_ZONE })));
+  });
+  it.each([
+    ['already assigned', { status: 'assigned' }],
+    ['a partner set', { partnerId: 'pa' }],
+    ['pre-filled offers', { offeredTo: ['pa'] }],
+    ['a later round', { broadcastRound: 2 }],
+    ['a bad service', { service: 'plumbing' }],
+    ['a bad slot', { slot: 'night' }],
+    ['a bad cell', { h3Cell: 'nope' }],
+    ['an estimate with max below min', { estimate: { minRs: 900, maxRs: 100, feeRs: 0 } }],
+    ['too many workers', { quantity: { workers: 500 } }],
+    ['a bad phone', { callPhone: '98000' }],
+    ['a rating at create', { farmerRating: 5 }],
+  ])('create rejects %s', async (_label, patch) => {
+    await assertFails(db('farmer').doc('bookings/bx').set(bookingDoc(patch)));
+  });
+  it('read: the farmer, staff in the zone and the assigned partner; not other partners or farmers', async () => {
+    await seed('b1', { status: 'assigned', partnerId: 'pa', offeredTo: ['pa', 'pb'] });
+    await assertSucceeds(db('farmer').doc('bookings/b1').get());
+    await assertSucceeds(db('agent').doc('bookings/b1').get());
+    await assertSucceeds(partner('pa').doc('bookings/b1').get());
+    await assertFails(partner('pb').doc('bookings/b1').get());
+    await assertFails(db('otherFarmer').doc('bookings/b1').get());
+    await assertFails(db('agentOther').doc('bookings/b1').get());
+    await assertSucceeds(db('farmer').collection('bookings').where('farmerId', '==', 'f1').get());
+    await assertFails(partner('pb').collection('bookings').where('farmerId', '==', 'f1').get());
+  });
+  it('cancel: free before assigned; with a reason once assigned or on the way; never after work started', async () => {
+    await seed('b1');
+    await assertSucceeds(upd(db('farmer'), 'b1', { status: 'cancelled' }));
+    await seed('b2', { status: 'dispatch' });
+    await assertSucceeds(upd(db('farmer'), 'b2', { status: 'cancelled' }));
+    await seed('b3', { status: 'assigned', partnerId: 'pa' });
+    await assertFails(upd(db('farmer'), 'b3', { status: 'cancelled' }));
+    await assertFails(upd(db('farmer'), 'b3', { status: 'cancelled', cancelReason: '' }));
+    await assertSucceeds(upd(db('farmer'), 'b3', { status: 'cancelled', cancelReason: 'Rain today' }));
+    await seed('b4', { status: 'on_the_way', partnerId: 'pa' });
+    await assertSucceeds(upd(db('farmer'), 'b4', { status: 'cancelled', cancelReason: 'Rain today' }));
+    await seed('b5', { status: 'started', partnerId: 'pa' });
+    await assertFails(upd(db('farmer'), 'b5', { status: 'cancelled', cancelReason: 'Rain today' }));
+    await assertFails(upd(db('otherFarmer'), 'b1', { status: 'cancelled' }));
+  });
+  it('the farmer cannot assign, change the price or skip ahead', async () => {
+    await seed('b1');
+    await assertFails(upd(db('farmer'), 'b1', { status: 'assigned' }));
+    await assertFails(upd(db('farmer'), 'b1', { partnerId: 'pa' }));
+    await seed('b2', { status: 'assigned', partnerId: 'pa' });
+    await assertFails(upd(db('farmer'), 'b2', { status: 'done' }));
+    await assertFails(upd(db('farmer'), 'b2', { priceRs: 1 }));
+  });
+  it('rate: 1–5 with chips once done or paid, not before', async () => {
+    await seed('b1', { status: 'done', partnerId: 'pa' });
+    await assertFails(upd(db('farmer'), 'b1', { status: 'rated', farmerRating: 6 }));
+    await assertFails(upd(db('farmer'), 'b1', { status: 'rated', farmerRating: 4, ratingChips: ['a', 'b', 'c', 'd', 'e', 'f', 'g'] }));
+    await assertSucceeds(upd(db('farmer'), 'b1', { status: 'rated', farmerRating: 4, ratingChips: ['on_time'] }));
+    await seed('b2', { status: 'started', partnerId: 'pa' });
+    await assertFails(upd(db('farmer'), 'b2', { status: 'rated', farmerRating: 5 }));
+  });
+  it('the assigned partner moves status forward only; another partner cannot touch it', async () => {
+    await seed('b1', { status: 'assigned', partnerId: 'pa' });
+    await assertSucceeds(upd(partner('pa'), 'b1', { status: 'on_the_way' }));
+    await assertFails(upd(partner('pa'), 'b1', { status: 'assigned' }));
+    await assertFails(upd(partner('pb'), 'b1', { status: 'started' }));
+    await assertSucceeds(upd(partner('pa'), 'b1', { status: 'started' }));
+    await assertSucceeds(upd(partner('pa'), 'b1', { status: 'done', priceRs: 1400 }));
+    await assertFails(upd(partner('pa'), 'b1', { status: 'rated' }));
+    await assertFails(upd(partner('pa'), 'b1', { feeRs: 0 }));
+    await assertFails(upd(partner('pa'), 'b1', { farmerRating: 5 }));
+    await assertSucceeds(upd(partner('pa'), 'b1', { status: 'paid', partnerRatingOfFarmer: 5 }));
+    await assertFails(upd(partner('pa'), 'b1', { status: 'cancelled' }));
+  });
+  it('staff in the zone assign from the dispatch board; staff of another zone cannot', async () => {
+    await seed('b1', { status: 'dispatch' });
+    await assertSucceeds(upd(db('agent'), 'b1', { status: 'assigned', partnerId: 'pa', partnerName: 'Ravi', partnerPhone: '+919811111111' }));
+    await assertFails(upd(db('agentOther'), 'b1', { status: 'cancelled' }));
+    await assertFails(upd(db('agent'), 'b1', { farmerRating: 5 }));
+  });
+  it('rate cards: anyone signed in reads; only admins write', async () => {
+    const card = { zoneId: ZONE, service: 'labour', unit: 'worker_day', priceRs: { min: 400, max: 500 }, fee: { kind: 'pct', value: 5 }, ...meta };
+    await assertSucceeds(db('admin').doc(`rateCards/${ZONE}_labour_worker_day`).set(card));
+    await assertSucceeds(db('farmer').doc(`rateCards/${ZONE}_labour_worker_day`).get());
+    await assertSucceeds(db('farmer').collection('rateCards').where('zoneId', '==', ZONE).get());
+    await assertFails(db('anon').doc(`rateCards/${ZONE}_labour_worker_day`).get());
+    await assertFails(db('zoneManager').doc(`rateCards/${ZONE}_labour_worker_day`).set(card));
+    await assertFails(db('farmer').doc(`rateCards/${ZONE}_labour_worker_day`).set(card));
   });
 });

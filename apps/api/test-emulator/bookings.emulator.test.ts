@@ -5,7 +5,7 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { latLngToCell } from 'h3-js';
-import { Firestore, PreconditionFailed, setCustomClaims, type FirebaseConfig } from '@anvaddya/server';
+import { encodeFields, Firestore, PreconditionFailed, setCustomClaims, type FirebaseConfig } from '@anvaddya/server';
 import { createApp } from '../src/app';
 import type { Env } from '../src/env';
 
@@ -140,5 +140,40 @@ describe('B17 bookings', () => {
   it('a farmer cannot accept a job', async () => {
     await fs.set('bookings/bk3', bookingDoc({ offeredTo: ['pa'] }));
     expect((await post('/v1/bookings/bk3/accept', tok.farmer!)).status).toBe(403);
+  });
+
+  it('A27 full flow with a test partner, every write as that user through the rules', async () => {
+    const docs = `http://${FIRESTORE}/v1/projects/${PROJECT}/databases/(default)/documents`;
+    const asUser = async (token: string, method: 'POST' | 'PATCH', url: string, data: Record<string, unknown>) => {
+      const mask = method === 'PATCH' ? `?${Object.keys(data).map((k) => `updateMask.fieldPaths=${k}`).join('&')}&currentDocument.exists=true` : '';
+      const res = await fetch(`${docs}/${url}${mask}`, { method, headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: JSON.stringify({ fields: encodeFields(data) }) });
+      return res.status;
+    };
+    await fs.set('farmers/f_book_1', { farmerId: 'f_book_1', zoneId: 'zone-1', createdAt: AT, updatedAt: AT, schemaVersion: 1 });
+    const pd = await signIn('pd.partner@example.test', { role: 'partner', partnerId: 'pd' });
+    await fs.set('partners/pd', partnerDoc(await uidOf(pd)));
+    // 1. The farmer books (rules: requested, round 0, nobody rung, own zone).
+    const created = bookingDoc({ zoneId: 'zone-1', estimate: { minRs: 1200, maxRs: 1500, feeRs: 75 } });
+    expect(await asUser(tok.farmer!, 'POST', 'bookings?documentId=flow1', { ...created, status: 'assigned' })).toBe(403);
+    expect(await asUser(tok.farmer!, 'POST', 'bookings?documentId=flow1', created)).toBe(200);
+    // 2. Broadcast rings the partners in range (pa, pb, pd); 3. pd accepts first.
+    const rung = await post('/v1/bookings/flow1/broadcast', tok.farmer!);
+    expect(rung.body).toMatchObject({ round: 0, offered: 3 });
+    expect((await post('/v1/bookings/flow1/accept', pd)).status).toBe(200);
+    expect((await post('/v1/bookings/flow1/accept', tok.pa!)).body).toMatchObject({ error: { code: 'taken' } });
+    // 4. The partner moves it forward only; the farmer cannot skip ahead.
+    expect(await asUser(tok.farmer!, 'PATCH', 'bookings/flow1', { status: 'done', updatedAt: new Date() })).toBe(403);
+    for (const status of ['on_the_way', 'started']) expect(await asUser(pd, 'PATCH', 'bookings/flow1', { status, updatedAt: new Date() })).toBe(200);
+    expect(await asUser(pd, 'PATCH', 'bookings/flow1', { status: 'assigned', updatedAt: new Date() })).toBe(403);
+    // Work started: the farmer can no longer cancel.
+    expect(await asUser(tok.farmer!, 'PATCH', 'bookings/flow1', { status: 'cancelled', cancelReason: 'late', updatedAt: new Date() })).toBe(403);
+    expect(await asUser(pd, 'PATCH', 'bookings/flow1', { status: 'done', priceRs: 1400, updatedAt: new Date() })).toBe(200);
+    // 5. The farmer rates.
+    expect(await asUser(tok.farmer!, 'PATCH', 'bookings/flow1', { status: 'rated', farmerRating: 5, ratingChips: ['on_time'], updatedAt: new Date() })).toBe(200);
+    const end = (await fs.get<Record<string, unknown>>('bookings/flow1'))!.data;
+    expect(end).toMatchObject({ status: 'rated', partnerId: 'pd', priceRs: 1400, farmerRating: 5 });
+    // A partner who was rung but lost cannot read the farmer's booking.
+    const read = await fetch(`${docs}/bookings/flow1`, { headers: { authorization: `Bearer ${tok.pa!}` } });
+    expect(read.status).toBe(403);
   });
 });

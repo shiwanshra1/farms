@@ -53,6 +53,7 @@ export interface VerifiedUser extends JWTPayload {
   uid: string;
   role?: AuthClaims['role'];
   farmerId?: string;
+  partnerId?: string;
   zones?: string[];
   email?: string;
   phone_number?: string;

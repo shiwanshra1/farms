@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { ScrollView, View, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import type { ServiceRequestType } from '@anvaddya/shared';
+import { BOOKING_SERVICES, type BookingService, type ServiceRequestType } from '@anvaddya/shared';
+
+const isBookable = (t: ServiceRequestType): t is BookingService => (BOOKING_SERVICES as readonly string[]).includes(t);
 import { color } from '@/theme';
 import { useT } from '@/i18n/context';
 import { AppText, BigButton, Icon, PressScale, Sheet, SpeakerButton } from '@/components';
@@ -23,6 +25,11 @@ export default function SevaScreen() {
   const request = (type: ServiceRequestType) => {
     setOpen(null);
     router.push({ pathname: '/request', params: { type } });
+  };
+  // A27: the four help services book a partner directly; the team request stays as the fallback.
+  const book = (type: ServiceRequestType) => {
+    setOpen(null);
+    router.push({ pathname: '/book/[service]', params: { service: type } });
   };
   return (
     <SafeAreaView edges={['top', 'left', 'right']} className="flex-1 bg-background">
@@ -67,6 +74,13 @@ export default function SevaScreen() {
           </AppText>
           <Icon name="chevron-right" size={22} color={color.inkSubtle} />
         </PressScale>
+        <PressScale testID="seva-my-bookings" onPress={() => router.push('/bookings')} accessibilityRole="button" accessibilityLabel={t('book.mine')} className="min-h-14 flex-row items-center gap-3 rounded-tile border border-border bg-surface px-4" style={{ borderCurve: 'continuous' }}>
+          <Icon name="calendar-check-outline" size={24} color={color.primary} />
+          <AppText weight="bold" className="flex-1">
+            {t('book.mine')}
+          </AppText>
+          <Icon name="chevron-right" size={22} color={color.inkSubtle} />
+        </PressScale>
         <SoonRow place="seva" title={t('seva.soonTitle')} />
       </ScrollView>
       <Sheet open={!!open} onClose={() => setOpen(null)} title={open ? t(`request.types.${open.type}`) : undefined} testID="seva-sheet">
@@ -84,7 +98,14 @@ export default function SevaScreen() {
             <AppText variant="caption" tone="muted">
               {t('seva.intro')}
             </AppText>
-            <BigButton testID="seva-go" label={t('seva.requestThis')} icon="send" onPress={() => request(open.type)} />
+            {isBookable(open.type) ? (
+              <>
+                <BigButton testID="seva-book" label={t('book.bookNow')} icon="calendar-check-outline" onPress={() => book(open.type)} />
+                <BigButton testID="seva-go" label={t('book.askTeam')} icon="send" variant="secondary" onPress={() => request(open.type)} />
+              </>
+            ) : (
+              <BigButton testID="seva-go" label={t('seva.requestThis')} icon="send" onPress={() => request(open.type)} />
+            )}
           </View>
         ) : null}
       </Sheet>

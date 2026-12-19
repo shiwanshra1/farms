@@ -356,5 +356,109 @@ service cloud.firestore {
 
       allow delete: if false;
     }
+
+    // A27 rate cards (§10.4): price range per unit + platform fee, per zone. Everyone signed in
+    // reads them for the estimate; admins write them (console C18).
+    match /rateCards/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    // A27 bookings (§10.1, §16.2). The farmer creates one `requested`; the Worker rings partners and
+    // writes the accept (service account). A partner reads a booking only once it is theirs (offers
+    // reach partners through the Worker, so a farmer's phone is never shown to everyone rung).
+    function myPartnerId() { return signedIn() ? claims().get('partnerId', '') : ''; }
+    function isBookingPartner(b) {
+      return roleIs(['partner']) && myPartnerId() != '' && b.get('partnerId', '') == myPartnerId();
+    }
+    function validQuantity(b) {
+      return !('quantity' in b) || (b.quantity is map
+        && b.quantity.keys().hasOnly(['hours', 'acres', 'workers'])
+        && optNum(b.quantity, 'hours', 0.1, 240)
+        && optNum(b.quantity, 'acres', 0.01, 10000)
+        && (!('workers' in b.quantity) || (b.quantity.workers is int && b.quantity.workers >= 1 && b.quantity.workers <= 200)));
+    }
+    function validEstimate(b) {
+      return !('estimate' in b) || (b.estimate is map
+        && b.estimate.keys().hasOnly(['minRs', 'maxRs', 'feeRs'])
+        && b.estimate.minRs is int && b.estimate.maxRs is int && b.estimate.feeRs is int
+        && b.estimate.minRs >= 0 && b.estimate.maxRs >= b.estimate.minRs && b.estimate.feeRs >= 0);
+    }
+    // Forward-only moves a partner may make (BOOKING_FLOW); `rated` is the farmer's.
+    function partnerNext() {
+      return {
+        'assigned': ['on_the_way', 'started', 'done'],
+        'on_the_way': ['started', 'done'],
+        'started': ['done'],
+        'done': ['paid'],
+        'paid': []
+      };
+    }
+    function optStr(m, key, max) { return !(key in m) || (m[key] is string && m[key].size() <= max); }
+    function validNewBooking(b) {
+      return b.keys().hasAll(['createdAt', 'updatedAt', 'schemaVersion']) && b.schemaVersion is int
+        && b.keys().hasOnly(['farmerId', 'zoneId', 'service', 'plotId', 'location', 'h3Cell',
+          'districtId', 'workType', 'date', 'slot', 'time', 'quantity', 'machineType', 'cropId',
+          'problem', 'estimate', 'callPhone', 'status', 'broadcastRound', 'offeredTo',
+          'createdAt', 'updatedAt', 'schemaVersion'])
+        && b.get('zoneId', null) == farmerZone(b.farmerId)
+        && b['service'] in ['labour', 'equipment', 'drone', 'expert_visit']
+        && b.location.lat is number && b.location.lng is number
+        && b.h3Cell is string && b.h3Cell.matches('^[0-9a-f]{15}$')
+        && b.workType is string && b.workType.size() >= 1 && b.workType.size() <= 40
+        && isLocalDate(b.date)
+        && b.slot in ['now', 'morning', 'afternoon', 'full_day', 'time']
+        && (!('time' in b) || (b.time is string && b.time.matches('^[0-2][0-9]:[0-5][0-9]$')))
+        && optStr(b, 'plotId', 128) && optStr(b, 'machineType', 40) && optStr(b, 'cropId', 40)
+        && optStr(b, 'problem', 300)
+        && validQuantity(b)
+        && validEstimate(b)
+        && isE164(b.callPhone)
+        && b.status == 'requested'
+        && b.broadcastRound == 0
+        && b.offeredTo == [];
+    }
+    match /bookings/{id} {
+      allow read: if (signedIn() && existing().farmerId == myFarmerId())
+        || isAdmin()
+        || (isStaff() && existing().get('zoneId', null) in myZones())
+        || isBookingPartner(existing());
+
+      allow create: if isFarmer(incoming().farmerId) && validNewBooking(request.resource.data);
+
+      // The farmer: cancel free before a partner is assigned; with a reason once assigned or on the
+      // way; not after work started. Rate once the work is done.
+      allow update: if (isFarmer(existing().farmerId) && (
+          (existing().status in ['requested', 'dispatch']
+            && changedKeys().hasOnly(['status', 'cancelReason', 'updatedAt'])
+            && incoming().status == 'cancelled'
+            && optString('cancelReason', 200))
+          || (existing().status in ['assigned', 'on_the_way']
+            && changedKeys().hasOnly(['status', 'cancelReason', 'updatedAt'])
+            && incoming().status == 'cancelled'
+            && incoming().cancelReason is string
+            && incoming().cancelReason.size() >= 1 && incoming().cancelReason.size() <= 200)
+          || (existing().status in ['done', 'paid']
+            && changedKeys().hasOnly(['status', 'farmerRating', 'ratingChips', 'updatedAt'])
+            && incoming().status == 'rated'
+            && incoming().farmerRating is int && incoming().farmerRating >= 1 && incoming().farmerRating <= 5
+            && (!('ratingChips' in incoming()) || (incoming().ratingChips is list && incoming().ratingChips.size() <= 6)))
+        ))
+        // The assigned partner moves it forward only, and may set the price and rate the farmer.
+        || (isBookingPartner(existing())
+          && changedKeys().hasOnly(['status', 'priceRs', 'partnerRatingOfFarmer', 'updatedAt'])
+          && (incoming().status == existing().status
+            || (existing().status in partnerNext() && incoming().status in partnerNext()[existing().status]))
+          && (!('priceRs' in incoming()) || (incoming().priceRs is int && incoming().priceRs >= 0))
+          && (!('partnerRatingOfFarmer' in incoming())
+            || (incoming().partnerRatingOfFarmer is int && incoming().partnerRatingOfFarmer >= 1 && incoming().partnerRatingOfFarmer <= 5)))
+        // Staff in the zone run the dispatch board (C16): assign, re-assign, cancel.
+        || (inMyZone(existing().get('zoneId', null))
+          && changedKeys().hasOnly(['status', 'partnerId', 'partnerName', 'partnerPhone', 'priceRs',
+            'feeRs', 'cancelReason', 'updatedAt'])
+          && incoming().status in ['requested', 'assigned', 'on_the_way', 'started', 'done', 'paid', 'cancelled', 'dispatch']);
+
+      allow delete: if false;
+    }
   }
 }
