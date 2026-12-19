@@ -51,6 +51,7 @@ export async function buildFromPackage(now = new Date(), models: unknown[] = [])
       rotations: data.rotations,
       organic: data.organic,
       setup: data.setup,
+      exports: data.exportsData,
       payTo: data.payTo,
       models,
     },

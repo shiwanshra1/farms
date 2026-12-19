@@ -12,6 +12,7 @@ import mandiPlaceholders from '../data/mandiPlaceholders.json';
 import msp from '../data/msp.json';
 import organic from '../data/organic.json';
 import setup from '../data/setup.json';
+import exportsData from '../data/exports.json';
 import payTo from '../data/pay-to.json';
 import pilotRegions from '../data/pilotRegions.json';
 import playbooks from '../data/playbooks.json';
@@ -58,6 +59,8 @@ export const contentData = {
   organic,
   // A29 setup catalogue
   setup,
+  // A32 export section
+  exports: exportsData,
   // A30 company UPI ID
   payTo,
 } as const;
@@ -70,6 +73,7 @@ export {
   rotations,
   organic,
   setup,
+  exportsData,
   payTo,
   careTemplates,
   commodities,

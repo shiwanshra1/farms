@@ -94,6 +94,8 @@ export interface ContentFiles {
   organic?: unknown;
   /** A29 setup catalogue (what, typical cost, subsidy hint): PLACEHOLDER until verified. */
   setup?: unknown[];
+  /** A32 export section (products, benchmarks, suit threshold): PLACEHOLDER until verified. */
+  exports?: unknown;
   /** A30 company UPI ID (not agronomy; blank until the founder fills it). */
   payTo?: { upiId: string; name: string; _note?: string };
   /** M7: trained model files for the phone (not `serverOnly`; checked by the content script). */
@@ -127,6 +129,7 @@ const AGRONOMIC_OBJECTS = [
   'stateDefaultRegion',
   'thresholds11',
   'organic',
+  'exports',
 ] as const;
 
 const marked = (rec: unknown): boolean => {
@@ -212,6 +215,13 @@ export function comboProblems(b: FullBundle): string[] {
     if (!(SETUP_KINDS as readonly string[]).includes(it.kind)) out.push(`setup: unknown kind "${it.kind}"`);
     if (it.costRs.min > it.costRs.max) out.push(`setup ${it.kind}: cost min above max`);
   }
+  // A32: export products have unique ids and name known crops.
+  const exportIds = new Set<string>();
+  for (const p of b.exports?.products ?? []) {
+    if (exportIds.has(p.id)) out.push(`exports: duplicate product "${p.id}"`);
+    exportIds.add(p.id);
+    if (p.cropId) crop(`export ${p.id}`, p.cropId);
+  }
   for (const a of b.organic?.soilActions ?? [])
     if (a.when.afterFamily && !families.has(a.when.afterFamily))
       out.push(`organic ${a.id}: unknown family "${a.when.afterFamily}"`);
@@ -265,6 +275,7 @@ export async function buildBundle(
     ...(files.rotations ? { rotations: files.rotations } : {}),
     ...(files.organic ? { organic: files.organic } : {}),
     ...(files.setup ? { setup: files.setup } : {}),
+    ...(files.exports ? { exports: files.exports } : {}),
     ...(files.payTo ? { payTo: { upiId: files.payTo.upiId.trim(), name: files.payTo.name } } : {}),
     ...(files.models?.length ? { models: files.models } : {}),
   };
