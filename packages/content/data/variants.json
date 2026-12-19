@@ -3432,5 +3432,522 @@
         "art": "stage-maturity"
       }
     ]
+  },
+  {
+    "id": "chilli-kg-kharif",
+    "cropId": "chilli",
+    "agroRegionId": "krishna-godavari-ap",
+    "season": "kharif",
+    "sowingWindow": { "from": "07-15", "to": "09-15" },
+    "varieties": ["Guntur Sannam (PLACEHOLDER)", "Teja (PLACEHOLDER)"],
+    "durationDays": 210,
+    "costPerAcreRs": 90000,
+    "typicalYieldQtlPerAcre": 25,
+    "careTemplateId": "care-chilli-v1",
+    "_placeholderNote": "PLACEHOLDER — founder to verify (C12d Wave 4 draft; off until verified)",
+    "stages": [
+      {
+        "key": "germination",
+        "name": { "hi": "अंकुरण", "en": "Germination" },
+        "fromDay": 0,
+        "toDay": 31,
+        "art": "stage-germination"
+      },
+      {
+        "key": "vegetative",
+        "name": { "hi": "बढ़वार", "en": "Vegetative" },
+        "fromDay": 32,
+        "toDay": 105,
+        "art": "stage-vegetative"
+      },
+      {
+        "key": "flowering",
+        "name": { "hi": "फूल और फल", "en": "Flowering & fruiting" },
+        "fromDay": 106,
+        "toDay": 157,
+        "art": "stage-flowering"
+      },
+      {
+        "key": "maturity",
+        "name": { "hi": "पकना और तुड़ाई", "en": "Maturity & harvest" },
+        "fromDay": 158,
+        "toDay": 210,
+        "art": "stage-maturity"
+      }
+    ]
+  },
+  {
+    "id": "chilli-nk-kharif",
+    "cropId": "chilli",
+    "agroRegionId": "north-karnataka",
+    "season": "kharif",
+    "sowingWindow": { "from": "06-15", "to": "08-15" },
+    "varieties": ["Byadgi (PLACEHOLDER)"],
+    "durationDays": 200,
+    "costPerAcreRs": 70000,
+    "typicalYieldQtlPerAcre": 8,
+    "careTemplateId": "care-chilli-v1",
+    "_placeholderNote": "PLACEHOLDER — founder to verify (C12d Wave 4 draft; off until verified)",
+    "stages": [
+      {
+        "key": "germination",
+        "name": { "hi": "अंकुरण", "en": "Germination" },
+        "fromDay": 0,
+        "toDay": 30,
+        "art": "stage-germination"
+      },
+      {
+        "key": "vegetative",
+        "name": { "hi": "बढ़वार", "en": "Vegetative" },
+        "fromDay": 31,
+        "toDay": 100,
+        "art": "stage-vegetative"
+      },
+      {
+        "key": "flowering",
+        "name": { "hi": "फूल और फल", "en": "Flowering & fruiting" },
+        "fromDay": 101,
+        "toDay": 150,
+        "art": "stage-flowering"
+      },
+      {
+        "key": "maturity",
+        "name": { "hi": "पकना और तुड़ाई", "en": "Maturity & harvest" },
+        "fromDay": 151,
+        "toDay": 200,
+        "art": "stage-maturity"
+      }
+    ]
+  },
+  {
+    "id": "turmeric-kg-kharif",
+    "cropId": "turmeric",
+    "agroRegionId": "krishna-godavari-ap",
+    "season": "kharif",
+    "sowingWindow": { "from": "05-15", "to": "07-15" },
+    "varieties": ["Duggirala (PLACEHOLDER)"],
+    "durationDays": 270,
+    "costPerAcreRs": 120000,
+    "typicalYieldQtlPerAcre": 100,
+    "careTemplateId": "care-turmeric-v1",
+    "_placeholderNote": "PLACEHOLDER — founder to verify (C12d Wave 4 draft; off until verified)",
+    "stages": [
+      {
+        "key": "germination",
+        "name": { "hi": "अंकुरण", "en": "Germination" },
+        "fromDay": 0,
+        "toDay": 40,
+        "art": "stage-germination"
+      },
+      {
+        "key": "vegetative",
+        "name": { "hi": "बढ़वार", "en": "Vegetative" },
+        "fromDay": 41,
+        "toDay": 135,
+        "art": "stage-vegetative"
+      },
+      {
+        "key": "flowering",
+        "name": { "hi": "फूल और फल", "en": "Flowering & fruiting" },
+        "fromDay": 136,
+        "toDay": 202,
+        "art": "stage-flowering"
+      },
+      {
+        "key": "maturity",
+        "name": { "hi": "पकना और तुड़ाई", "en": "Maturity & harvest" },
+        "fromDay": 203,
+        "toDay": 270,
+        "art": "stage-maturity"
+      }
+    ]
+  },
+  {
+    "id": "turmeric-nk-kharif",
+    "cropId": "turmeric",
+    "agroRegionId": "north-karnataka",
+    "season": "kharif",
+    "sowingWindow": { "from": "05-15", "to": "07-15" },
+    "varieties": ["Salem (PLACEHOLDER)"],
+    "durationDays": 270,
+    "costPerAcreRs": 100000,
+    "typicalYieldQtlPerAcre": 80,
+    "careTemplateId": "care-turmeric-v1",
+    "_placeholderNote": "PLACEHOLDER — founder to verify (C12d Wave 4 draft; off until verified)",
+    "stages": [
+      {
+        "key": "germination",
+        "name": { "hi": "अंकुरण", "en": "Germination" },
+        "fromDay": 0,
+        "toDay": 40,
+        "art": "stage-germination"
+      },
+      {
+        "key": "vegetative",
+        "name": { "hi": "बढ़वार", "en": "Vegetative" },
+        "fromDay": 41,
+        "toDay": 135,
+        "art": "stage-vegetative"
+      },
+      {
+        "key": "flowering",
+        "name": { "hi": "फूल और फल", "en": "Flowering & fruiting" },
+        "fromDay": 136,
+        "toDay": 202,
+        "art": "stage-flowering"
+      },
+      {
+        "key": "maturity",
+        "name": { "hi": "पकना और तुड़ाई", "en": "Maturity & harvest" },
+        "fromDay": 203,
+        "toDay": 270,
+        "art": "stage-maturity"
+      }
+    ]
+  },
+  {
+    "id": "paddy-kg-kharif",
+    "cropId": "paddy",
+    "agroRegionId": "krishna-godavari-ap",
+    "season": "kharif",
+    "sowingWindow": { "from": "06-15", "to": "08-15" },
+    "varieties": ["BPT 5204 (PLACEHOLDER)"],
+    "durationDays": 140,
+    "costPerAcreRs": 30000,
+    "typicalYieldQtlPerAcre": 24,
+    "careTemplateId": "care-paddy-v1",
+    "_placeholderNote": "PLACEHOLDER — founder to verify (C12d Wave 4 draft; off until verified)",
+    "stages": [
+      {
+        "key": "germination",
+        "name": { "hi": "अंकुरण", "en": "Germination" },
+        "fromDay": 0,
+        "toDay": 21,
+        "art": "stage-germination"
+      },
+      {
+        "key": "vegetative",
+        "name": { "hi": "बढ़वार", "en": "Vegetative" },
+        "fromDay": 22,
+        "toDay": 70,
+        "art": "stage-vegetative"
+      },
+      {
+        "key": "flowering",
+        "name": { "hi": "फूल और फल", "en": "Flowering & fruiting" },
+        "fromDay": 71,
+        "toDay": 105,
+        "art": "stage-flowering"
+      },
+      {
+        "key": "maturity",
+        "name": { "hi": "पकना और तुड़ाई", "en": "Maturity & harvest" },
+        "fromDay": 106,
+        "toDay": 140,
+        "art": "stage-maturity"
+      }
+    ]
+  },
+  {
+    "id": "cotton-nk-kharif",
+    "cropId": "cotton",
+    "agroRegionId": "north-karnataka",
+    "season": "kharif",
+    "sowingWindow": { "from": "06-01", "to": "07-31" },
+    "varieties": ["Bt hybrid (PLACEHOLDER)"],
+    "durationDays": 180,
+    "costPerAcreRs": 30000,
+    "typicalYieldQtlPerAcre": 8,
+    "careTemplateId": "care-cotton-v1",
+    "_placeholderNote": "PLACEHOLDER — founder to verify (C12d Wave 4 draft; off until verified)",
+    "stages": [
+      {
+        "key": "germination",
+        "name": { "hi": "अंकुरण", "en": "Germination" },
+        "fromDay": 0,
+        "toDay": 27,
+        "art": "stage-germination"
+      },
+      {
+        "key": "vegetative",
+        "name": { "hi": "बढ़वार", "en": "Vegetative" },
+        "fromDay": 28,
+        "toDay": 90,
+        "art": "stage-vegetative"
+      },
+      {
+        "key": "flowering",
+        "name": { "hi": "फूल और फल", "en": "Flowering & fruiting" },
+        "fromDay": 91,
+        "toDay": 135,
+        "art": "stage-flowering"
+      },
+      {
+        "key": "maturity",
+        "name": { "hi": "पकना और तुड़ाई", "en": "Maturity & harvest" },
+        "fromDay": 136,
+        "toDay": 180,
+        "art": "stage-maturity"
+      }
+    ]
+  },
+  {
+    "id": "paddy-kl-kharif",
+    "cropId": "paddy",
+    "agroRegionId": "kerala-midland",
+    "season": "kharif",
+    "sowingWindow": { "from": "05-15", "to": "06-30" },
+    "varieties": ["Jyothi (PLACEHOLDER)", "Uma (PLACEHOLDER)"],
+    "durationDays": 120,
+    "costPerAcreRs": 35000,
+    "typicalYieldQtlPerAcre": 20,
+    "careTemplateId": "care-paddy-v1",
+    "_placeholderNote": "PLACEHOLDER — founder to verify (C12d Wave 4 draft; off until verified)",
+    "stages": [
+      {
+        "key": "germination",
+        "name": { "hi": "अंकुरण", "en": "Germination" },
+        "fromDay": 0,
+        "toDay": 18,
+        "art": "stage-germination"
+      },
+      {
+        "key": "vegetative",
+        "name": { "hi": "बढ़वार", "en": "Vegetative" },
+        "fromDay": 19,
+        "toDay": 60,
+        "art": "stage-vegetative"
+      },
+      {
+        "key": "flowering",
+        "name": { "hi": "फूल और फल", "en": "Flowering & fruiting" },
+        "fromDay": 61,
+        "toDay": 90,
+        "art": "stage-flowering"
+      },
+      {
+        "key": "maturity",
+        "name": { "hi": "पकना और तुड़ाई", "en": "Maturity & harvest" },
+        "fromDay": 91,
+        "toDay": 120,
+        "art": "stage-maturity"
+      }
+    ]
+  },
+  {
+    "id": "coconut-kl-kharif",
+    "cropId": "coconut",
+    "agroRegionId": "kerala-midland",
+    "season": "kharif",
+    "sowingWindow": { "from": "05-15", "to": "06-30" },
+    "varieties": ["West Coast Tall (PLACEHOLDER)"],
+    "durationDays": 365,
+    "costPerAcreRs": 40000,
+    "typicalYieldQtlPerAcre": 0,
+    "careTemplateId": "care-coconut-v1",
+    "_placeholderNote": "PLACEHOLDER — founder to verify (C12d Wave 4 draft; off until verified); perennial: first-year establishment budget, yield from year 3+",
+    "stages": [
+      {
+        "key": "germination",
+        "name": { "hi": "स्थापना", "en": "Establishment" },
+        "fromDay": 0,
+        "toDay": 73,
+        "art": "stage-germination"
+      },
+      {
+        "key": "vegetative",
+        "name": { "hi": "बढ़वार", "en": "Growth" },
+        "fromDay": 74,
+        "toDay": 237,
+        "art": "stage-vegetative"
+      },
+      {
+        "key": "maturity",
+        "name": { "hi": "पहली उपज की ओर", "en": "Towards first yield" },
+        "fromDay": 238,
+        "toDay": 365,
+        "art": "stage-maturity"
+      }
+    ]
+  },
+  {
+    "id": "rubber-kl-kharif",
+    "cropId": "rubber",
+    "agroRegionId": "kerala-midland",
+    "season": "kharif",
+    "sowingWindow": { "from": "06-01", "to": "07-31" },
+    "varieties": ["RRII 105 (PLACEHOLDER)"],
+    "durationDays": 365,
+    "costPerAcreRs": 60000,
+    "typicalYieldQtlPerAcre": 0,
+    "careTemplateId": "care-rubber-v1",
+    "_placeholderNote": "PLACEHOLDER — founder to verify (C12d Wave 4 draft; off until verified); perennial: first-year establishment budget, yield from year 3+",
+    "stages": [
+      {
+        "key": "germination",
+        "name": { "hi": "स्थापना", "en": "Establishment" },
+        "fromDay": 0,
+        "toDay": 73,
+        "art": "stage-germination"
+      },
+      {
+        "key": "vegetative",
+        "name": { "hi": "बढ़वार", "en": "Growth" },
+        "fromDay": 74,
+        "toDay": 237,
+        "art": "stage-vegetative"
+      },
+      {
+        "key": "maturity",
+        "name": { "hi": "पहली उपज की ओर", "en": "Towards first yield" },
+        "fromDay": 238,
+        "toDay": 365,
+        "art": "stage-maturity"
+      }
+    ]
+  },
+  {
+    "id": "blackpepper-kl-kharif",
+    "cropId": "black_pepper",
+    "agroRegionId": "kerala-midland",
+    "season": "kharif",
+    "sowingWindow": { "from": "05-15", "to": "06-30" },
+    "varieties": ["Panniyur 1 (PLACEHOLDER)"],
+    "durationDays": 365,
+    "costPerAcreRs": 45000,
+    "typicalYieldQtlPerAcre": 0,
+    "careTemplateId": "care-blackpepper-v1",
+    "_placeholderNote": "PLACEHOLDER — founder to verify (C12d Wave 4 draft; off until verified); perennial: first-year establishment budget, yield from year 3+",
+    "stages": [
+      {
+        "key": "germination",
+        "name": { "hi": "स्थापना", "en": "Establishment" },
+        "fromDay": 0,
+        "toDay": 73,
+        "art": "stage-germination"
+      },
+      {
+        "key": "vegetative",
+        "name": { "hi": "बढ़वार", "en": "Growth" },
+        "fromDay": 74,
+        "toDay": 237,
+        "art": "stage-vegetative"
+      },
+      {
+        "key": "maturity",
+        "name": { "hi": "पहली उपज की ओर", "en": "Towards first yield" },
+        "fromDay": 238,
+        "toDay": 365,
+        "art": "stage-maturity"
+      }
+    ]
+  },
+  {
+    "id": "cardamom-kl-kharif",
+    "cropId": "cardamom",
+    "agroRegionId": "kerala-midland",
+    "season": "kharif",
+    "sowingWindow": { "from": "06-01", "to": "07-31" },
+    "varieties": ["Njallani (PLACEHOLDER)"],
+    "durationDays": 365,
+    "costPerAcreRs": 80000,
+    "typicalYieldQtlPerAcre": 0,
+    "careTemplateId": "care-cardamom-v1",
+    "_placeholderNote": "PLACEHOLDER — founder to verify (C12d Wave 4 draft; off until verified); perennial: first-year establishment budget, yield from year 3+",
+    "stages": [
+      {
+        "key": "germination",
+        "name": { "hi": "स्थापना", "en": "Establishment" },
+        "fromDay": 0,
+        "toDay": 73,
+        "art": "stage-germination"
+      },
+      {
+        "key": "vegetative",
+        "name": { "hi": "बढ़वार", "en": "Growth" },
+        "fromDay": 74,
+        "toDay": 237,
+        "art": "stage-vegetative"
+      },
+      {
+        "key": "maturity",
+        "name": { "hi": "पहली उपज की ओर", "en": "Towards first yield" },
+        "fromDay": 238,
+        "toDay": 365,
+        "art": "stage-maturity"
+      }
+    ]
+  },
+  {
+    "id": "arecanut-kl-kharif",
+    "cropId": "arecanut",
+    "agroRegionId": "kerala-midland",
+    "season": "kharif",
+    "sowingWindow": { "from": "05-15", "to": "06-30" },
+    "varieties": ["Mangala (PLACEHOLDER)"],
+    "durationDays": 365,
+    "costPerAcreRs": 50000,
+    "typicalYieldQtlPerAcre": 0,
+    "careTemplateId": "care-arecanut-v1",
+    "_placeholderNote": "PLACEHOLDER — founder to verify (C12d Wave 4 draft; off until verified); perennial: first-year establishment budget, yield from year 3+",
+    "stages": [
+      {
+        "key": "germination",
+        "name": { "hi": "स्थापना", "en": "Establishment" },
+        "fromDay": 0,
+        "toDay": 73,
+        "art": "stage-germination"
+      },
+      {
+        "key": "vegetative",
+        "name": { "hi": "बढ़वार", "en": "Growth" },
+        "fromDay": 74,
+        "toDay": 237,
+        "art": "stage-vegetative"
+      },
+      {
+        "key": "maturity",
+        "name": { "hi": "पहली उपज की ओर", "en": "Towards first yield" },
+        "fromDay": 238,
+        "toDay": 365,
+        "art": "stage-maturity"
+      }
+    ]
+  },
+  {
+    "id": "arecanut-nk-kharif",
+    "cropId": "arecanut",
+    "agroRegionId": "north-karnataka",
+    "season": "kharif",
+    "sowingWindow": { "from": "05-15", "to": "06-30" },
+    "varieties": ["Sumangala (PLACEHOLDER)"],
+    "durationDays": 365,
+    "costPerAcreRs": 50000,
+    "typicalYieldQtlPerAcre": 0,
+    "careTemplateId": "care-arecanut-v1",
+    "_placeholderNote": "PLACEHOLDER — founder to verify (C12d Wave 4 draft; off until verified); perennial: first-year establishment budget, yield from year 3+",
+    "stages": [
+      {
+        "key": "germination",
+        "name": { "hi": "स्थापना", "en": "Establishment" },
+        "fromDay": 0,
+        "toDay": 73,
+        "art": "stage-germination"
+      },
+      {
+        "key": "vegetative",
+        "name": { "hi": "बढ़वार", "en": "Growth" },
+        "fromDay": 74,
+        "toDay": 237,
+        "art": "stage-vegetative"
+      },
+      {
+        "key": "maturity",
+        "name": { "hi": "पहली उपज की ओर", "en": "Towards first yield" },
+        "fromDay": 238,
+        "toDay": 365,
+        "art": "stage-maturity"
+      }
+    ]
   }
 ]

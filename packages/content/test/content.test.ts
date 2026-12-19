@@ -81,7 +81,7 @@ describe('C2 content data (aligned with S1 @anvaddya/shared)', () => {
       agroRegions,
       districts,
     });
-    expect(bundle.crops).toHaveLength(23);
+    expect(bundle.crops).toHaveLength(30);
     expect(bundle.districts).toHaveLength(9);
   });
 
@@ -108,11 +108,11 @@ describe('C2 content data (aligned with S1 @anvaddya/shared)', () => {
     }
   });
 
-  it('has 23 starter crops using S1 waterSource enum and valid soil types', () => {
+  it('has 30 crops (23 starter + 7 Wave 4) using S1 waterSource enum and valid soil types', () => {
     const parsed = z.array(cropWithMeta).parse(crops);
-    expect(parsed).toHaveLength(23);
+    expect(parsed).toHaveLength(30);
     const ids = new Set(parsed.map((c) => c.id));
-    expect(ids.size).toBe(23);
+    expect(ids.size).toBe(30);
     for (const expected of [
       'wheat',
       'paddy',
@@ -139,7 +139,7 @@ describe('C2 content data (aligned with S1 @anvaddya/shared)', () => {
     }
   });
 
-  it('has valid regional variants in integer rupees (costPerAcreRs) covering all 23 crops with contiguous stages', () => {
+  it('has valid regional variants in integer rupees (costPerAcreRs) covering all 30 crops with contiguous stages', () => {
     const parsedVariants = z.array(variantWithMeta).parse(variants);
     const cropIds = new Set(crops.map((c) => c.id));
     const regionIds = new Set(agroRegions.map((r) => r.id));
@@ -159,7 +159,7 @@ describe('C2 content data (aligned with S1 @anvaddya/shared)', () => {
         expect(v.stages[i]!.fromDay).toBe(v.stages[i - 1]!.toDay + 1);
       }
     }
-    expect(coveredCrops.size).toBe(23);
+    expect(coveredCrops.size).toBe(30);
   });
 
   it('validates all care templates and ensures unique task ids per template', () => {
@@ -353,5 +353,33 @@ describe('C2 content data (aligned with S1 @anvaddya/shared)', () => {
       Math.max(...variants.filter((v) => v.cropId === id).map((v) => v.durationDays));
     for (const c of crops)
       expect((c as { shortCycle?: boolean }).shortCycle === true).toBe(longest(c.id) <= 90);
+  });
+  it('C12d: Wave 4 crops and South Indian regions exist, all PLACEHOLDER, and stay off until verified', () => {
+    const W4_CROPS = ['chilli', 'coconut', 'rubber', 'turmeric', 'black_pepper', 'cardamom', 'arecanut'];
+    const W4_REGIONS = ['krishna-godavari-ap', 'north-karnataka', 'kerala-midland'];
+    const templates = new Set(careTemplates.map((t) => t.id));
+    const medians = (mandiPlaceholders as { medianRsPerQtlByCrop: Record<string, number> }).medianRsPerQtlByCrop;
+    for (const id of W4_CROPS) {
+      const c = crops.find((x) => x.id === id) as { _placeholderNote?: string } | undefined;
+      expect([id, c?._placeholderNote]).toEqual([id, expect.stringMatching(/PLACEHOLDER/)]);
+      const vs = variants.filter((v) => v.cropId === id);
+      expect([id, vs.length > 0]).toEqual([id, true]);
+      for (const v of vs) {
+        expect(v._placeholderNote).toMatch(/PLACEHOLDER/);
+        expect(templates.has(v.careTemplateId)).toBe(true);
+      }
+      expect(medians[id]).toBeGreaterThan(0);
+    }
+    for (const t of careTemplates.filter((x) => W4_CROPS.some((c) => x.id === `care-${c.replace('_', '')}-v1`))) {
+      expect(t._placeholderNote).toMatch(/PLACEHOLDER/);
+    }
+    // Wave 4 goes live when verified: no district or state default points at the new regions yet.
+    const byState = (stateDefaultRegion as { byState: Record<string, string> }).byState;
+    for (const r of W4_REGIONS) {
+      expect(agroRegions.some((x) => x.id === r)).toBe(true);
+      expect(variants.filter((v) => v.agroRegionId === r).length).toBeGreaterThanOrEqual(3);
+      expect(districts.some((d) => d.agroRegionId === r)).toBe(false);
+      expect(Object.values(byState)).not.toContain(r);
+    }
   });
 });

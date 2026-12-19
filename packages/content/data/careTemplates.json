@@ -1298,5 +1298,309 @@
         "avoidRain": true
       }
     ]
+  },
+  {
+    "id": "care-chilli-v1",
+    "version": 1,
+    "_placeholderNote": "PLACEHOLDER — founder to verify (C12d Wave 4 draft; off until verified)",
+    "tasks": [
+      {
+        "id": "chilli-transplant",
+        "dayOffset": 0,
+        "kind": "transplant",
+        "title": { "hi": "पौध रोपाई", "en": "Transplant seedlings" },
+        "howTo": {
+          "hi": "35–40 दिन की पौध मेड़ों पर लगाएँ।",
+          "en": "Transplant 35–40 day seedlings on ridges."
+        },
+        "avoidRain": false,
+        "organicOption": { "hi": "जड़ों को ट्राइकोडर्मा में डुबोएँ", "en": "Dip roots in Trichoderma" }
+      },
+      {
+        "id": "chilli-weed",
+        "dayOffset": 25,
+        "kind": "weed",
+        "title": { "hi": "निराई और मिट्टी चढ़ाना", "en": "Weeding and earthing up" },
+        "howTo": {
+          "hi": "खरपतवार हटाकर पौधों पर मिट्टी चढ़ाएँ।",
+          "en": "Remove weeds and earth up the plants."
+        },
+        "avoidRain": false
+      },
+      {
+        "id": "chilli-spray",
+        "dayOffset": 45,
+        "kind": "spray",
+        "title": { "hi": "थ्रिप्स और माइट जाँच", "en": "Check thrips and mites" },
+        "howTo": {
+          "hi": "पत्तियों के नीचे मुड़न और थ्रिप्स देखें।",
+          "en": "Look under leaves for curling and thrips."
+        },
+        "avoidRain": true,
+        "organicOption": { "hi": "नीम तेल छिड़काव", "en": "Neem oil spray" }
+      },
+      {
+        "id": "chilli-harvest",
+        "dayOffset": 120,
+        "kind": "harvest",
+        "title": { "hi": "पहली लाल तुड़ाई", "en": "First red-ripe picking" },
+        "howTo": {
+          "hi": "पूरी लाल मिर्च तोड़ें; साफ़ चादर पर सुखाएँ।",
+          "en": "Pick fully red fruits; dry them on clean sheets."
+        },
+        "avoidRain": false
+      }
+    ]
+  },
+  {
+    "id": "care-turmeric-v1",
+    "version": 1,
+    "_placeholderNote": "PLACEHOLDER — founder to verify (C12d Wave 4 draft; off until verified)",
+    "tasks": [
+      {
+        "id": "turmeric-sow",
+        "dayOffset": 0,
+        "kind": "sow",
+        "title": { "hi": "प्रकंद बुवाई", "en": "Plant seed rhizomes" },
+        "howTo": {
+          "hi": "उठी क्यारियों पर स्वस्थ प्रकंद लगाएँ।",
+          "en": "Plant healthy mother or finger rhizomes on raised beds."
+        },
+        "avoidRain": false,
+        "organicOption": {
+          "hi": "प्रकंदों को ट्राइकोडर्मा से उपचारित करें",
+          "en": "Treat rhizomes with Trichoderma"
+        }
+      },
+      {
+        "id": "turmeric-mulch",
+        "dayOffset": 5,
+        "kind": "weed",
+        "title": { "hi": "क्यारियों पर पलवार", "en": "Mulch the beds" },
+        "howTo": {
+          "hi": "क्यारियों को हरी पत्तियों या पुआल से ढकें।",
+          "en": "Cover beds with green leaves or straw."
+        },
+        "avoidRain": false
+      },
+      {
+        "id": "turmeric-earth",
+        "dayOffset": 90,
+        "kind": "weed",
+        "title": { "hi": "मिट्टी चढ़ाना", "en": "Earthing up" },
+        "howTo": { "hi": "मिट्टी चढ़ाएँ और खरपतवार हटाएँ।", "en": "Earth up and remove weeds." },
+        "avoidRain": false
+      },
+      {
+        "id": "turmeric-harvest",
+        "dayOffset": 260,
+        "kind": "harvest",
+        "title": { "hi": "पत्तियाँ सूखने पर खुदाई", "en": "Harvest when leaves dry" },
+        "howTo": {
+          "hi": "पत्तियाँ पीली होकर सूखने पर प्रकंद खोदें।",
+          "en": "Dig rhizomes when the leaves turn yellow and dry."
+        },
+        "avoidRain": false
+      }
+    ]
+  },
+  {
+    "id": "care-coconut-v1",
+    "version": 1,
+    "_placeholderNote": "PLACEHOLDER — founder to verify (C12d Wave 4 draft; off until verified)",
+    "tasks": [
+      {
+        "id": "coconut-plant",
+        "dayOffset": 0,
+        "kind": "transplant",
+        "title": { "hi": "गड्ढों में पौध रोपाई", "en": "Plant seedlings in pits" },
+        "howTo": {
+          "hi": "9–12 महीने की पौध 1 मीटर गड्ढों में लगाएँ।",
+          "en": "Plant 9–12 month seedlings in 1 m pits."
+        },
+        "avoidRain": false,
+        "organicOption": { "hi": "गड्ढों में कम्पोस्ट भरें", "en": "Fill pits with compost" }
+      },
+      {
+        "id": "coconut-water",
+        "dayOffset": 30,
+        "kind": "irrigate",
+        "title": { "hi": "सूखे में नए पौधों को पानी", "en": "Water young palms in dry weeks" },
+        "howTo": {
+          "hi": "बारिश न हो तो कुछ दिनों पर पानी दें।",
+          "en": "Water every few days when there is no rain."
+        },
+        "avoidRain": false
+      },
+      {
+        "id": "coconut-inspect",
+        "dayOffset": 120,
+        "kind": "inspect",
+        "title": { "hi": "गैंडा भृंग की जाँच", "en": "Check for rhinoceros beetle" },
+        "howTo": { "hi": "शिखर पर छेद देखें।", "en": "Look for holes at the crown." },
+        "avoidRain": false,
+        "organicOption": {
+          "hi": "भृंग निकालें; शिखर में नीम खली",
+          "en": "Hook out beetles; neem cake in the crown"
+        }
+      }
+    ]
+  },
+  {
+    "id": "care-rubber-v1",
+    "version": 1,
+    "_placeholderNote": "PLACEHOLDER — founder to verify (C12d Wave 4 draft; off until verified)",
+    "tasks": [
+      {
+        "id": "rubber-plant",
+        "dayOffset": 0,
+        "kind": "transplant",
+        "title": { "hi": "बड-ग्राफ़्ट पौध रोपाई", "en": "Plant budded stumps" },
+        "howTo": {
+          "hi": "पॉलीबैग पौध गड्ढों में लगाएँ।",
+          "en": "Plant budded stumps or polybag plants in pits."
+        },
+        "avoidRain": false
+      },
+      {
+        "id": "rubber-cover",
+        "dayOffset": 30,
+        "kind": "sow",
+        "title": { "hi": "आवरण फ़सल बोएँ", "en": "Sow a cover crop" },
+        "howTo": {
+          "hi": "कतारों के बीच दलहनी आवरण फ़सल बोएँ।",
+          "en": "Sow a legume cover crop between rows."
+        },
+        "avoidRain": false
+      },
+      {
+        "id": "rubber-inspect",
+        "dayOffset": 180,
+        "kind": "inspect",
+        "title": { "hi": "बारिश के बाद पत्ती रोग जाँच", "en": "Check leaf disease after rain" },
+        "howTo": { "hi": "पत्ती गिरना और धब्बे देखें।", "en": "Look for leaf fall and spots." },
+        "avoidRain": false
+      }
+    ]
+  },
+  {
+    "id": "care-blackpepper-v1",
+    "version": 1,
+    "_placeholderNote": "PLACEHOLDER — founder to verify (C12d Wave 4 draft; off until verified)",
+    "tasks": [
+      {
+        "id": "pepper-plant",
+        "dayOffset": 0,
+        "kind": "transplant",
+        "title": {
+          "hi": "सहारे के पास जड़ वाली कलम लगाएँ",
+          "en": "Plant rooted cuttings near supports"
+        },
+        "howTo": {
+          "hi": "हर सहारा पेड़ के पास 2–3 कलम लगाएँ।",
+          "en": "Plant 2–3 rooted cuttings near each support tree."
+        },
+        "avoidRain": false,
+        "organicOption": {
+          "hi": "गड्ढे में कम्पोस्ट और ट्राइकोडर्मा",
+          "en": "Compost and Trichoderma in the pit"
+        }
+      },
+      {
+        "id": "pepper-tie",
+        "dayOffset": 45,
+        "kind": "inspect",
+        "title": { "hi": "बेल को सहारे से बाँधें", "en": "Tie vines to the support" },
+        "howTo": { "hi": "नई शाखाएँ सहारे से बाँधें।", "en": "Tie new shoots to the support." },
+        "avoidRain": false
+      },
+      {
+        "id": "pepper-drain",
+        "dayOffset": 90,
+        "kind": "inspect",
+        "title": { "hi": "तेज़ मुरझान के लिए पानी निकासी जाँचें", "en": "Check drainage for quick wilt" },
+        "howTo": { "hi": "जड़ के पास पानी न रुकने दें।", "en": "Keep water from standing at the base." },
+        "avoidRain": false
+      }
+    ]
+  },
+  {
+    "id": "care-cardamom-v1",
+    "version": 1,
+    "_placeholderNote": "PLACEHOLDER — founder to verify (C12d Wave 4 draft; off until verified)",
+    "tasks": [
+      {
+        "id": "cardamom-plant",
+        "dayOffset": 0,
+        "kind": "transplant",
+        "title": { "hi": "छाया में पौध लगाएँ", "en": "Plant suckers under shade" },
+        "howTo": {
+          "hi": "छायादार पेड़ों के नीचे पौध लगाएँ।",
+          "en": "Plant suckers or seedlings under shade trees."
+        },
+        "avoidRain": false,
+        "organicOption": { "hi": "पत्तियों की पलवार", "en": "Mulch with leaves" }
+      },
+      {
+        "id": "cardamom-trash",
+        "dayOffset": 90,
+        "kind": "weed",
+        "title": { "hi": "सूखी पत्तियाँ हटाएँ", "en": "Remove dry leaves (trashing)" },
+        "howTo": {
+          "hi": "पुरानी सूखी पत्तियाँ काटें।",
+          "en": "Cut old dry leaves to keep the clump clean."
+        },
+        "avoidRain": false
+      },
+      {
+        "id": "cardamom-inspect",
+        "dayOffset": 150,
+        "kind": "inspect",
+        "title": { "hi": "थ्रिप्स और कैप्सूल सड़न जाँच", "en": "Check thrips and capsule rot" },
+        "howTo": { "hi": "भारी बारिश के बाद कैप्सूल देखें।", "en": "Inspect capsules after heavy rain." },
+        "avoidRain": false
+      }
+    ]
+  },
+  {
+    "id": "care-arecanut-v1",
+    "version": 1,
+    "_placeholderNote": "PLACEHOLDER — founder to verify (C12d Wave 4 draft; off until verified)",
+    "tasks": [
+      {
+        "id": "arecanut-plant",
+        "dayOffset": 0,
+        "kind": "transplant",
+        "title": { "hi": "गड्ढों में पौध रोपाई", "en": "Plant seedlings in pits" },
+        "howTo": {
+          "hi": "12–18 महीने की पौध गड्ढों में लगाएँ।",
+          "en": "Plant 12–18 month seedlings in pits."
+        },
+        "avoidRain": false,
+        "organicOption": { "hi": "गड्ढों में कम्पोस्ट", "en": "Compost in pits" }
+      },
+      {
+        "id": "arecanut-shade",
+        "dayOffset": 30,
+        "kind": "inspect",
+        "title": { "hi": "नए पौधों को धूप से बचाएँ", "en": "Shade young palms from sun" },
+        "howTo": {
+          "hi": "पहले साल दक्षिण-पश्चिम तरफ़ छाया करें।",
+          "en": "Shade the south-west side in the first year."
+        },
+        "avoidRain": false
+      },
+      {
+        "id": "arecanut-inspect",
+        "dayOffset": 150,
+        "kind": "inspect",
+        "title": { "hi": "बारिश में फल सड़न जाँच", "en": "Check fruit rot in rains" },
+        "howTo": {
+          "hi": "बरसात में गिरे फल और सड़न देखें।",
+          "en": "Look for fallen nuts and rot in the monsoon."
+        },
+        "avoidRain": false
+      }
+    ]
   }
 ]
