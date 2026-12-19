@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 import { useConsole } from '@/components/providers/ConsoleProviders';
+import { getFirebaseAuth } from '@/lib/firebase';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
@@ -43,7 +44,11 @@ export function RoleGuard({ children }: { children: React.ReactNode }) {
               })}
             </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="space-y-3">
+            {/* K3: the admin adds new staff by this id (Zones and staff page). */}
+            <p className="text-xs text-ink-muted break-all" data-testid="my-uid">
+              {t('auth.yourId', { uid: getFirebaseAuth()?.currentUser?.uid ?? '—' })}
+            </p>
             <Button variant="outline" onClick={() => void signOut()}>
               <LogOut className="h-4 w-4" />
               {t('auth.signOut')}

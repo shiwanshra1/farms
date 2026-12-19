@@ -570,6 +570,18 @@ service cloud.firestore {
 
     // A35 DPDP rights requests (TRD §5): the farmer files one (today only nominations from the app;
     // the others still go by message); approvers work them. No personal data in the doc.
+    // K3 (C08): zones are named sets of districts (and later H3 cells) that staff work in.
+    // Staff read them to pick a zone; only admins create, rename or delete one.
+    match /zones/{id} {
+      allow read: if isStaff();
+      allow create, update: if isAdmin() && hasMeta() && id.matches('^[a-z0-9][a-z0-9-]{1,39}$')
+        && incoming().keys().hasOnly(['name', 'districtIds', 'cells', 'managerUids', 'createdAt', 'updatedAt', 'schemaVersion'])
+        && incoming().name is string && incoming().name.size() >= 1 && incoming().name.size() <= 80
+        && incoming().districtIds is list && incoming().districtIds.size() >= 1 && incoming().districtIds.size() <= 20
+        && incoming().cells is list && incoming().cells.size() <= 5000
+        && incoming().managerUids is list && incoming().managerUids.size() <= 20;
+      allow delete: if isAdmin();
+    }
     match /dataRequests/{id} {
       allow read: if (signedIn() && myFarmerId() != '' && existing().farmerId == myFarmerId()) || isApprover();
       // The farmer files a nomination (A35); approvers log any request received by phone or

@@ -1,7 +1,7 @@
 export interface Phase1NavItem {
   id: string;
   href: string;
-  titleKey: 'dashboard' | 'approvals' | 'farmers' | 'requests' | 'bookingsDispatch' | 'partners' | 'landVerify' | 'rateCards' | 'setupPipeline' | 'content' | 'health' | 'ml' | 'privacyOperations' | 'auditLog';
+  titleKey: 'dashboard' | 'approvals' | 'farmers' | 'requests' | 'bookingsDispatch' | 'partners' | 'landVerify' | 'rateCards' | 'setupPipeline' | 'content' | 'health' | 'ml' | 'privacyOperations' | 'auditLog' | 'zonesStaff';
   screenId: string;
 }
 
@@ -10,7 +10,6 @@ export interface LaterNavItem {
   titleKey:
     | 'supportInbox'
     | 'plotsMap'
-    | 'zonesStaff'
     | 'cropLibrary'
     | 'careBuilder'
     | 'rulesBench'
@@ -46,10 +45,12 @@ export const PHASE1_NAV_ITEMS: readonly Phase1NavItem[] = [
   // K2: privacy operations and the audit log.
   { id: 'privacy', href: '/privacy', titleKey: 'privacyOperations', screenId: 'C23' },
   { id: 'audit', href: '/audit', titleKey: 'auditLog', screenId: 'C25' },
+  // K3: zones and staff (admin only).
+  { id: 'zones', href: '/zones', titleKey: 'zonesStaff', screenId: 'C08' },
 ];
 
 /** Pages only admins may open (the Worker checks again); zone managers do not see them in the menu. */
-export const ADMIN_ONLY_PAGES: readonly string[] = ['audit'];
+export const ADMIN_ONLY_PAGES: readonly string[] = ['audit', 'zones'];
 
 /** Role guard for a console page by nav id (K2 AC: tested). */
 export function canOpenPage(role: 'admin' | 'zone_manager', id: string): boolean {
@@ -63,7 +64,6 @@ export function canOpenPage(role: 'admin' | 'zone_manager', id: string): boolean
 export const LATER_NAV_ITEMS: readonly LaterNavItem[] = [
   { slug: 'support-inbox', titleKey: 'supportInbox', screenId: 'C04', phase: 'phase2' },
   { slug: 'plots-map', titleKey: 'plotsMap', screenId: 'C07', phase: 'phase2' },
-  { slug: 'zones-staff', titleKey: 'zonesStaff', screenId: 'C08', phase: 'phase2' },
   { slug: 'crop-library', titleKey: 'cropLibrary', screenId: 'C09', phase: 'phase2' },
   { slug: 'care-builder', titleKey: 'careBuilder', screenId: 'C10', phase: 'phase2' },
   { slug: 'rules-bench', titleKey: 'rulesBench', screenId: 'C11', phase: 'phase2' },
