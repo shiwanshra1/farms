@@ -20,6 +20,7 @@ export const CONTENT_FILES = [
   'combos',
   'livestock',
   'rotations',
+  'organic',
 ] as const;
 export type ContentFileKey = (typeof CONTENT_FILES)[number];
 

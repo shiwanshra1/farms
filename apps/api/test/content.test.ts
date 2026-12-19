@@ -35,6 +35,7 @@ const files = (): ContentFiles =>
     combos: data.combos,
     livestock: data.livestock,
     rotations: data.rotations,
+    organic: data.organic,
   }) as ContentFiles;
 const now = new Date('2026-12-12T10:00:00Z');
 
@@ -142,6 +143,19 @@ describe('content bundle (B3)', () => {
     );
     // Unmarked combo content is refused like any agronomic record.
     expect(unmarkedRecords({ ...files(), livestock: [{ id: 'x' }] })).toEqual(['livestock[0] (x)']);
+  });
+
+  it('A26: organic content rides in the bundle; unmarked records and unknown recipes are refused', async () => {
+    const { bundle } = await buildBundle(files(), now);
+    expect(bundle.organic!.recipes.map((r) => r.id)).toContain('jeevamrut');
+    expect(bundle.organic!.plan.length).toBeGreaterThan(0);
+    const f = files();
+    const org = structuredClone(f.organic) as { recipes: Record<string, unknown>[]; plan: Record<string, unknown>[] };
+    delete org.recipes[0]!._placeholderNote;
+    expect(unmarkedRecords({ ...f, organic: org })).toEqual([`organic.recipes[0] (${org.recipes[0]!.id as string})`]);
+    const broken = structuredClone(f.organic) as { plan: Record<string, unknown>[] };
+    broken.plan[0]!.recipeId = 'magic-potion';
+    await expect(buildBundle({ ...f, organic: broken }, now)).rejects.toThrow(/unknown recipe "magic-potion"/);
   });
 
   it('every agronomic record in the data is marked PLACEHOLDER', () => {

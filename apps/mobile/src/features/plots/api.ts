@@ -102,3 +102,8 @@ export async function harvestedPlans(farmerId: string, plotId: string): Promise<
     )
     .sort((a, b) => b.sowDate.localeCompare(a.sowDate));
 }
+
+/** A26: 1 write. The day "My move to organic" starts on this plot. */
+export function saveOrganicStart(farmerId: string, plotId: string, date: string): Promise<void> {
+  return updateDoc(doc(firestore(), path.plot(farmerId, plotId)), { organicStartedOn: date, updatedAt: serverTimestamp() });
+}

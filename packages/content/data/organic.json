@@ -1,0 +1,475 @@
+{
+  "_placeholderNote": "PLACEHOLDER — founder to verify",
+  "recipes": [
+    {
+      "id": "compost-pit",
+      "title": {
+        "hi": "कम्पोस्ट गड्ढा",
+        "en": "Compost pit"
+      },
+      "use": {
+        "hi": "खेत के कचरे से खाद बनती है।",
+        "en": "Turns farm waste into manure."
+      },
+      "artKey": "organic-compost-pit",
+      "readyInDays": 90,
+      "ingredients": [
+        {
+          "hi": "फ़सल का कचरा और पत्ते",
+          "en": "Crop waste and leaves"
+        },
+        {
+          "hi": "गोबर",
+          "en": "Cow dung"
+        },
+        {
+          "hi": "पानी",
+          "en": "Water"
+        }
+      ],
+      "steps": [
+        {
+          "hi": "छायादार, ऊँची जगह पर गड्ढा खोदें।",
+          "en": "Dig a pit in a shaded, raised spot."
+        },
+        {
+          "hi": "कचरे और गोबर की परतें भरें।",
+          "en": "Fill it in layers of waste and dung."
+        },
+        {
+          "hi": "इसे नम रखें, गीला नहीं।",
+          "en": "Keep it damp, not wet."
+        },
+        {
+          "hi": "बीच-बीच में पलटें; काली और भुरभुरी होने पर इस्तेमाल करें।",
+          "en": "Turn it now and then; use when dark and crumbly."
+        }
+      ],
+      "_placeholderNote": "PLACEHOLDER — founder to verify"
+    },
+    {
+      "id": "vermicompost",
+      "title": {
+        "hi": "वर्मी कम्पोस्ट",
+        "en": "Vermicompost"
+      },
+      "use": {
+        "hi": "केंचुए कचरे से बढ़िया खाद बनाते हैं।",
+        "en": "Earthworms make fine manure from waste."
+      },
+      "artKey": "organic-vermicompost",
+      "readyInDays": 60,
+      "ingredients": [
+        {
+          "hi": "केंचुए",
+          "en": "Earthworms"
+        },
+        {
+          "hi": "आधा सड़ा गोबर और कचरा",
+          "en": "Half-rotted dung and waste"
+        }
+      ],
+      "steps": [
+        {
+          "hi": "छाया में क्यारी बनाएँ।",
+          "en": "Make a bed in the shade."
+        },
+        {
+          "hi": "आधा सड़ा कचरा फैलाएँ और केंचुए डालें।",
+          "en": "Spread half-rotted waste and add the worms."
+        },
+        {
+          "hi": "ढककर नम रखें।",
+          "en": "Cover and keep damp."
+        },
+        {
+          "hi": "तैयार होने पर ऊपर से खाद निकालें।",
+          "en": "Collect the manure from the top when ready."
+        }
+      ],
+      "_placeholderNote": "PLACEHOLDER — founder to verify"
+    },
+    {
+      "id": "jeevamrut",
+      "title": {
+        "hi": "जीवामृत",
+        "en": "Jeevamrut"
+      },
+      "use": {
+        "hi": "मिट्टी के जीवों का भोजन, तरल रूप में।",
+        "en": "A liquid that feeds soil life."
+      },
+      "artKey": "organic-jeevamrut",
+      "readyInDays": 7,
+      "ingredients": [
+        {
+          "hi": "गोबर और गोमूत्र",
+          "en": "Cow dung and urine"
+        },
+        {
+          "hi": "गुड़",
+          "en": "Jaggery"
+        },
+        {
+          "hi": "दाल का आटा",
+          "en": "Pulse flour"
+        },
+        {
+          "hi": "खेत की मुट्ठी भर मिट्टी",
+          "en": "A handful of field soil"
+        },
+        {
+          "hi": "पानी",
+          "en": "Water"
+        }
+      ],
+      "steps": [
+        {
+          "hi": "छाया में ड्रम में सब मिलाएँ।",
+          "en": "Mix everything in a drum in the shade."
+        },
+        {
+          "hi": "दिन में दो बार हिलाएँ।",
+          "en": "Stir twice a day."
+        },
+        {
+          "hi": "तैयार होने पर सिंचाई के पानी के साथ दें।",
+          "en": "Use with irrigation water when ready."
+        }
+      ],
+      "_placeholderNote": "PLACEHOLDER — founder to verify"
+    },
+    {
+      "id": "beejamrut",
+      "title": {
+        "hi": "बीजामृत",
+        "en": "Beejamrut"
+      },
+      "use": {
+        "hi": "बुवाई से पहले बीज उपचार।",
+        "en": "Seed treatment before sowing."
+      },
+      "artKey": "organic-beejamrut",
+      "readyInDays": 1,
+      "ingredients": [
+        {
+          "hi": "गोबर और गोमूत्र",
+          "en": "Cow dung and urine"
+        },
+        {
+          "hi": "चूना",
+          "en": "Lime"
+        },
+        {
+          "hi": "पानी",
+          "en": "Water"
+        }
+      ],
+      "steps": [
+        {
+          "hi": "मिलाकर रात भर रखें।",
+          "en": "Mix and leave overnight."
+        },
+        {
+          "hi": "बीज पर लगाकर छाया में सुखाएँ।",
+          "en": "Coat the seed and dry it in the shade."
+        },
+        {
+          "hi": "उसी दिन बोएँ।",
+          "en": "Sow the same day."
+        }
+      ],
+      "_placeholderNote": "PLACEHOLDER — founder to verify"
+    },
+    {
+      "id": "neem-spray",
+      "title": {
+        "hi": "नीम का छिड़काव",
+        "en": "Neem spray"
+      },
+      "use": {
+        "hi": "कई रस चूसने वाले कीटों को दूर रखता है।",
+        "en": "Keeps many sucking pests away."
+      },
+      "artKey": "organic-neem-spray",
+      "readyInDays": 2,
+      "ingredients": [
+        {
+          "hi": "नीम की पत्ती या बीज",
+          "en": "Neem leaves or seed"
+        },
+        {
+          "hi": "पानी",
+          "en": "Water"
+        }
+      ],
+      "steps": [
+        {
+          "hi": "कूटकर पानी में भिगोएँ।",
+          "en": "Crush and soak in water."
+        },
+        {
+          "hi": "कपड़े से छानें।",
+          "en": "Filter through cloth."
+        },
+        {
+          "hi": "शाम को छिड़कें, बारिश से पहले नहीं।",
+          "en": "Spray in the evening, not before rain."
+        }
+      ],
+      "_placeholderNote": "PLACEHOLDER — founder to verify"
+    },
+    {
+      "id": "dashparni-ark",
+      "title": {
+        "hi": "दशपर्णी अर्क",
+        "en": "Dashparni ark"
+      },
+      "use": {
+        "hi": "कीटों के ख़िलाफ़ पत्तों का घोल।",
+        "en": "A leaf brew against pests."
+      },
+      "artKey": "organic-dashparni-ark",
+      "readyInDays": 30,
+      "ingredients": [
+        {
+          "hi": "दस कड़वे पौधों की पत्तियाँ",
+          "en": "Leaves of ten bitter plants"
+        },
+        {
+          "hi": "गोमूत्र",
+          "en": "Cow urine"
+        },
+        {
+          "hi": "पानी",
+          "en": "Water"
+        }
+      ],
+      "steps": [
+        {
+          "hi": "पत्तियाँ काटकर ड्रम में भिगोएँ।",
+          "en": "Chop the leaves and soak in a drum."
+        },
+        {
+          "hi": "रोज़ हिलाएँ और ढककर रखें।",
+          "en": "Stir daily and keep covered."
+        },
+        {
+          "hi": "छिड़कने से पहले छानकर पतला करें।",
+          "en": "Filter and dilute before spraying."
+        }
+      ],
+      "_placeholderNote": "PLACEHOLDER — founder to verify"
+    },
+    {
+      "id": "biogas-slurry",
+      "title": {
+        "hi": "गोबर गैस स्लरी",
+        "en": "Gobar gas slurry"
+      },
+      "use": {
+        "hi": "गोबर गैस की स्लरी अच्छी खाद है।",
+        "en": "Slurry from a gobar gas plant is good manure."
+      },
+      "artKey": "organic-biogas-slurry",
+      "readyInDays": 0,
+      "ingredients": [
+        {
+          "hi": "गैस प्लांट की स्लरी",
+          "en": "Slurry from the gas plant"
+        }
+      ],
+      "steps": [
+        {
+          "hi": "छाया में सुखाएँ, या",
+          "en": "Dry it in the shade, or"
+        },
+        {
+          "hi": "कम्पोस्ट में मिलाएँ या पानी के साथ दें।",
+          "en": "Mix it into compost, or apply with water."
+        }
+      ],
+      "_placeholderNote": "PLACEHOLDER — founder to verify"
+    }
+  ],
+  "plan": [
+    {
+      "id": "org-stop-chem",
+      "dayOffset": 0,
+      "phase": "conversion",
+      "title": {
+        "hi": "रासायनिक खाद और दवा बंद करें",
+        "en": "Stop chemical fertiliser and spray"
+      },
+      "howTo": {
+        "hi": "इस खेत पर बदलाव शुरू करें; तारीख़ लिख लें।",
+        "en": "Start the conversion period on this plot; note the date."
+      },
+      "_placeholderNote": "PLACEHOLDER — founder to verify"
+    },
+    {
+      "id": "org-buffer",
+      "dayOffset": 14,
+      "phase": "buffer",
+      "title": {
+        "hi": "किनारे पर बचाव पट्टी लगाएँ",
+        "en": "Plant a buffer strip"
+      },
+      "howTo": {
+        "hi": "रासायनिक खेतों की तरफ़ किनारे पर पेड़ों या ऊँची फ़सल की कतार।",
+        "en": "A row of trees or tall crop on the edge next to chemical fields."
+      },
+      "_placeholderNote": "PLACEHOLDER — founder to verify"
+    },
+    {
+      "id": "org-compost",
+      "dayOffset": 30,
+      "phase": "bio_inputs",
+      "title": {
+        "hi": "कम्पोस्ट गड्ढा शुरू करें",
+        "en": "Start a compost pit"
+      },
+      "howTo": {
+        "hi": "अगले मौसम के लिए अपनी खाद।",
+        "en": "Your own manure for next season."
+      },
+      "_placeholderNote": "PLACEHOLDER — founder to verify",
+      "recipeId": "compost-pit"
+    },
+    {
+      "id": "org-green-manure",
+      "dayOffset": 120,
+      "phase": "green_manure",
+      "title": {
+        "hi": "हरी खाद की फ़सल उगाएँ",
+        "en": "Grow a green manure crop"
+      },
+      "howTo": {
+        "hi": "मुख्य फ़सल से पहले उगाकर जुताई में मिला दें।",
+        "en": "Grow it before the main crop and plough it in."
+      },
+      "_placeholderNote": "PLACEHOLDER — founder to verify"
+    },
+    {
+      "id": "org-jeevamrut",
+      "dayOffset": 150,
+      "phase": "bio_inputs",
+      "title": {
+        "hi": "जीवामृत दें",
+        "en": "Use jeevamrut"
+      },
+      "howTo": {
+        "hi": "सिंचाई के पानी के साथ।",
+        "en": "With irrigation water."
+      },
+      "_placeholderNote": "PLACEHOLDER — founder to verify",
+      "recipeId": "jeevamrut"
+    },
+    {
+      "id": "org-rotation",
+      "dayOffset": 365,
+      "phase": "rotation",
+      "title": {
+        "hi": "फ़सल चक्र अपनाएँ",
+        "en": "Follow a rotation"
+      },
+      "howTo": {
+        "hi": "हर मौसम फ़सल का परिवार बदलें (अगले मौसम की योजना देखें)।",
+        "en": "Change the crop family each season (see Plan next season)."
+      },
+      "_placeholderNote": "PLACEHOLDER — founder to verify"
+    },
+    {
+      "id": "org-year2",
+      "dayOffset": 730,
+      "phase": "conversion",
+      "title": {
+        "hi": "दूसरा साल: रिकॉर्ड रखें",
+        "en": "Year 2: keep records"
+      },
+      "howTo": {
+        "hi": "हर चीज़ दर्ज करें; बाद में प्रमाणन के लिए रिकॉर्ड चाहिए।",
+        "en": "Log every input; records are needed for certification later."
+      },
+      "_placeholderNote": "PLACEHOLDER — founder to verify"
+    },
+    {
+      "id": "org-year3",
+      "dayOffset": 1095,
+      "phase": "conversion",
+      "title": {
+        "hi": "तीसरा साल: बदलाव पूरा",
+        "en": "Year 3: conversion complete"
+      },
+      "howTo": {
+        "hi": "जैविक बेचने के बारे में हमारी टीम से बात करें।",
+        "en": "Talk to our team about selling as organic."
+      },
+      "_placeholderNote": "PLACEHOLDER — founder to verify"
+    }
+  ],
+  "soilActions": [
+    {
+      "id": "soil-compost",
+      "when": {},
+      "text": {
+        "hi": "हर मौसम कम्पोस्ट डालें।",
+        "en": "Add compost every season."
+      },
+      "_placeholderNote": "PLACEHOLDER — founder to verify",
+      "recipeId": "compost-pit"
+    },
+    {
+      "id": "soil-sandy",
+      "when": {
+        "soils": [
+          "sandy"
+        ]
+      },
+      "text": {
+        "hi": "रेतीली मिट्टी पानी कम रोकती है: ज़्यादा जैविक खाद और मल्च डालें।",
+        "en": "Sandy soil holds little water: add more organic matter and mulch."
+      },
+      "_placeholderNote": "PLACEHOLDER — founder to verify",
+      "recipeId": "vermicompost"
+    },
+    {
+      "id": "soil-clay",
+      "when": {
+        "soils": [
+          "clay",
+          "black"
+        ]
+      },
+      "text": {
+        "hi": "भारी मिट्टी: जैविक खाद डालें ताकि पानी निकले और जड़ें साँस लें।",
+        "en": "Heavy soil: add organic matter so water drains and roots breathe."
+      },
+      "_placeholderNote": "PLACEHOLDER — founder to verify"
+    },
+    {
+      "id": "soil-after-cereal",
+      "when": {
+        "afterFamily": "cereal"
+      },
+      "text": {
+        "hi": "अनाज के बाद दलहन बोएँ, नाइट्रोजन लौटती है।",
+        "en": "After a cereal, grow a pulse to put nitrogen back."
+      },
+      "_placeholderNote": "PLACEHOLDER — founder to verify"
+    },
+    {
+      "id": "soil-rainfed",
+      "when": {
+        "waterSources": [
+          "rainfed"
+        ]
+      },
+      "text": {
+        "hi": "बारानी खेत: नमी बचाने के लिए मिट्टी ढकी रखें।",
+        "en": "Rainfed: keep the soil covered to save moisture."
+      },
+      "_placeholderNote": "PLACEHOLDER — founder to verify"
+    }
+  ]
+}

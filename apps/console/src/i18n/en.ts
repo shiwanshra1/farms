@@ -275,6 +275,7 @@ export const consoleEn = {
       combos: 'Combos and intercrops · Phase 2',
       livestock: 'Livestock and fish units · Phase 2',
       rotations: 'Rotation rules · Phase 2',
+      organic: 'Organic recipes and plan · Phase 2',
     },
   },
   requestTypes: {

@@ -12,6 +12,7 @@ export type MenuGroup = (typeof MENU_GROUPS)[number];
 export const MENU: readonly { key: string; icon: IconName; group: MenuGroup; href: Href }[] = [
   { key: 'farms', icon: 'map-outline', group: 'farm', href: '/farm' },
   { key: 'crops', icon: 'sprout-outline', group: 'farm', href: '/farm' },
+  { key: 'organic', icon: 'leaf', group: 'farm', href: '/organic' },
   { key: 'requests', icon: 'clipboard-list-outline', group: 'farm', href: '/requests' },
   { key: 'schemes', icon: 'file-document-multiple-outline', group: 'services', href: '/schemes' },
   { key: 'insurance', icon: 'shield-check-outline', group: 'services', href: '/insurance' },
