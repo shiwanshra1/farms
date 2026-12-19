@@ -1,0 +1,182 @@
+[
+  {
+    "kind": "drip",
+    "title": {
+      "hi": "ड्रिप सिंचाई",
+      "en": "Drip irrigation"
+    },
+    "what": {
+      "hi": "पाइप हर पौधे की जड़ में बूँद-बूँद पानी देते हैं। पानी और खाद बचती है।",
+      "en": "Pipes drop water at each plant's roots. Saves water and fertiliser."
+    },
+    "costRs": {
+      "min": 50000,
+      "max": 90000
+    },
+    "unit": {
+      "hi": "प्रति एकड़",
+      "en": "per acre"
+    },
+    "_placeholderNote": "PLACEHOLDER — founder to verify",
+    "subsidyHint": {
+      "hi": "PMKSY में राज्य सरकार कुछ खर्च दे सकती है। हमारी टीम जाँच करेगी।",
+      "en": "Your state may pay part of the cost under PMKSY. Our team checks for you."
+    }
+  },
+  {
+    "kind": "integrated_farm",
+    "title": {
+      "hi": "एकीकृत खेती",
+      "en": "Integrated farm"
+    },
+    "what": {
+      "hi": "एक खेत में फ़सल, पशु, मछली और खाद, एक-दूसरे के काम आते हैं।",
+      "en": "Crops, animals, fish and compost on one farm, each feeding the next."
+    },
+    "costRs": {
+      "min": 150000,
+      "max": 400000
+    },
+    "unit": {
+      "hi": "प्रति खेत",
+      "en": "per farm"
+    },
+    "_placeholderNote": "PLACEHOLDER — founder to verify",
+    "subsidyHint": {
+      "hi": "कुछ हिस्सों पर योजना से मदद मिल सकती है। हमारी टीम जाँच करेगी।",
+      "en": "Some parts may get scheme support. Our team checks for you."
+    }
+  },
+  {
+    "kind": "hydroponics",
+    "title": {
+      "hi": "हाइड्रोपोनिक टावर",
+      "en": "Hydroponic towers"
+    },
+    "what": {
+      "hi": "सब्ज़ियाँ बिना मिट्टी, पोषक पानी में, टावर में उगती हैं।",
+      "en": "Vegetables grow in water with nutrients, without soil, in towers."
+    },
+    "costRs": {
+      "min": 25000,
+      "max": 60000
+    },
+    "unit": {
+      "hi": "प्रति टावर सेट",
+      "en": "per tower set"
+    },
+    "_placeholderNote": "PLACEHOLDER — founder to verify"
+  },
+  {
+    "kind": "farmhouse",
+    "title": {
+      "hi": "फ़ार्महाउस",
+      "en": "Farmhouse"
+    },
+    "what": {
+      "hi": "खेत पर भंडारण, आराम या रहने के लिए सादा भवन।",
+      "en": "A simple building on your farm for storage, rest or living."
+    },
+    "costRs": {
+      "min": 400000,
+      "max": 1500000
+    },
+    "unit": {
+      "hi": "प्रति भवन",
+      "en": "per building"
+    },
+    "_placeholderNote": "PLACEHOLDER — founder to verify"
+  },
+  {
+    "kind": "gobar_gas",
+    "title": {
+      "hi": "गोबर गैस प्लांट",
+      "en": "Gobar gas plant"
+    },
+    "what": {
+      "hi": "गोबर से खाना पकाने की गैस बनती है, और बचा घोल अच्छी खाद है।",
+      "en": "Cow dung makes cooking gas, and the slurry is good manure."
+    },
+    "costRs": {
+      "min": 25000,
+      "max": 45000
+    },
+    "unit": {
+      "hi": "प्रति प्लांट",
+      "en": "per plant"
+    },
+    "_placeholderNote": "PLACEHOLDER — founder to verify",
+    "subsidyHint": {
+      "hi": "बायोगैस योजना से कुछ खर्च मिल सकता है। हमारी टीम जाँच करेगी।",
+      "en": "A biogas scheme may pay part of the cost. Our team checks for you."
+    }
+  },
+  {
+    "kind": "compost_pit",
+    "title": {
+      "hi": "कम्पोस्ट गड्ढा",
+      "en": "Compost pit"
+    },
+    "what": {
+      "hi": "पक्का गड्ढा जो खेत के कचरे को खाद बनाता है।",
+      "en": "A lined pit that turns farm waste into manure."
+    },
+    "costRs": {
+      "min": 8000,
+      "max": 20000
+    },
+    "unit": {
+      "hi": "प्रति गड्ढा",
+      "en": "per pit"
+    },
+    "_placeholderNote": "PLACEHOLDER — founder to verify",
+    "subsidyHint": {
+      "hi": "कुछ राज्य वर्मीकम्पोस्ट इकाई में मदद देते हैं। हमारी टीम जाँच करेगी।",
+      "en": "Some states support vermicompost units. Our team checks for you."
+    }
+  },
+  {
+    "kind": "fish_pond",
+    "title": {
+      "hi": "मछली तालाब",
+      "en": "Fish pond"
+    },
+    "what": {
+      "hi": "मछली पालन का तालाब, जो पानी भी जमा रखता है।",
+      "en": "A pond for fish farming that also stores water."
+    },
+    "costRs": {
+      "min": 150000,
+      "max": 350000
+    },
+    "unit": {
+      "hi": "प्रति एकड़ तालाब",
+      "en": "per acre of pond"
+    },
+    "_placeholderNote": "PLACEHOLDER — founder to verify",
+    "subsidyHint": {
+      "hi": "PMMSY में तालाब के लिए मदद मिल सकती है। हमारी टीम जाँच करेगी।",
+      "en": "PMMSY may support ponds. Our team checks for you."
+    }
+  },
+  {
+    "kind": "poultry",
+    "title": {
+      "hi": "मुर्गी पालन इकाई",
+      "en": "Poultry unit"
+    },
+    "what": {
+      "hi": "अंडे या मांस के लिए शेड और शुरुआती मुर्गियाँ।",
+      "en": "A shed and starter birds for eggs or meat."
+    },
+    "costRs": {
+      "min": 100000,
+      "max": 300000
+    },
+    "unit": {
+      "hi": "प्रति 500 मुर्गी",
+      "en": "per 500 birds"
+    },
+    "_placeholderNote": "PLACEHOLDER — founder to verify"
+  }
+]

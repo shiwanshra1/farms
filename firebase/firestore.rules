@@ -418,6 +418,36 @@ service cloud.firestore {
         && b.broadcastRound == 0
         && b.offeredTo == [];
     }
+    // A29 setup projects (§10.3). The farmer asks for a survey and answers a quote; the team drives
+    // every stage, the quote and payments from the console (C19).
+    function validNewSetup(b) {
+      return b.keys().hasAll(['createdAt', 'updatedAt', 'schemaVersion']) && b.schemaVersion is int
+        && b.keys().hasOnly(['farmerId', 'zoneId', 'kind', 'plotId', 'stage', 'preferredDates', 'notes',
+          'payments', 'createdAt', 'updatedAt', 'schemaVersion'])
+        && b.get('zoneId', null) == farmerZone(b.farmerId)
+        && b.kind in ['drip', 'integrated_farm', 'hydroponics', 'farmhouse', 'gobar_gas', 'compost_pit', 'fish_pond', 'poultry']
+        && b.stage == 'survey'
+        && optStr(b, 'plotId', 128) && optStr(b, 'notes', 500)
+        && (!('preferredDates' in b) || (b.preferredDates is list && b.preferredDates.size() <= 3))
+        && (!('payments' in b) || b.payments == []);
+    }
+    match /setupProjects/{id} {
+      allow read: if (signedIn() && existing().farmerId == myFarmerId())
+        || isAdmin()
+        || (isStaff() && existing().get('zoneId', null) in myZones());
+      allow create: if isFarmer(incoming().farmerId) && validNewSetup(request.resource.data);
+      // The farmer accepts or declines a sent quote (1 write); nothing else.
+      allow update: if (isFarmer(existing().farmerId)
+          && existing().get('quote', null) != null && existing().quote.status == 'sent'
+          && changedKeys().hasOnly(['quote', 'updatedAt'])
+          && incoming().quote.diff(existing().quote).affectedKeys().hasOnly(['status'])
+          && incoming().quote.status in ['accepted', 'declined'])
+        || (inMyZone(existing().get('zoneId', null))
+          && !changedKeys().hasAny(['farmerId', 'zoneId', 'kind', 'createdAt'])
+          && incoming().stage in ['survey', 'design', 'quote', 'finance', 'build', 'care', 'closed']);
+      allow delete: if false;
+    }
+
     // A28 partners (§10.2): the Worker writes applications and verification; a partner reads their
     // own doc (by claim or login) and flips only their availability, hours and UPI ID.
     match /partners/{pid} {
@@ -474,7 +504,8 @@ service cloud.firestore {
         // Staff in the zone run the dispatch board (C16): assign, re-assign, cancel.
         || (inMyZone(existing().get('zoneId', null))
           && changedKeys().hasOnly(['status', 'partnerId', 'partnerName', 'partnerPhone', 'priceRs',
-            'feeRs', 'cancelReason', 'updatedAt'])
+            'feeRs', 'cancelReason', 'date', 'slot', 'time', 'updatedAt'])
+          && (!('date' in incoming()) || isLocalDate(incoming().date))
           && incoming().status in ['requested', 'assigned', 'on_the_way', 'started', 'done', 'paid', 'cancelled', 'dispatch']);
 
       allow delete: if false;

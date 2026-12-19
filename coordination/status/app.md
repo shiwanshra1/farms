@@ -378,3 +378,44 @@ Spec `docs/PHASE_2_SPEC.md`, plan `docs/PHASE_2_ROADMAP.md` (44 steps, pilot reg
     - api emulator 38: **apply → staff verify → offers without phone → accept → started; on_the_way refused (forward only); done refused without price; done with ₹1,400 → fee ₹70 from the rate card, ledger entry, partner feesDue 70; done again refused; paid → partnerEarnings(bookings) equals ledgerTotals(ledger)**;
     - mobile 378 (+13: join, pending, offer card + accept, taken + not now, availability, earnings sums, forward-only button, price needed, rate farmer, apply form).
   - Not shown: the AC asks for a ringing push on the emulator (screenshot/video). Per the founder's instructions I install no dev build and send no screenshots, so **founder to check the ringing push on the emulator** once a build with this code is installed.
+- [x] A29 + C16–C19 — **19 Dec.** Setup catalogue and project screen (§10.3), and the console dispatch, partners, rate cards and setup pipeline.
+  - Shared commit:
+    - content `setupItem` + optional `bundle.setup`;
+    - `partnerStatusReq`.
+  - Content (PLACEHOLDER — founder to verify): `packages/content/data/setup.json`. Eight setups, each with what it is, a typical ₹ range per unit and a subsidy hint where a scheme may apply. Every record is marked, and the bundle builder checks the kind and that min ≤ max. The console content page lists it.
+  - Worker:
+    - `POST /v1/admin/partners/:id/status` (zone manager/admin): verify sets `partners.status` and the login's claims (`partner`, partnerId, keeping farmerId) plus `users.role`; pause also turns `available` off. Audited.
+    - Claims now keep `partnerId`, so sign-in keeps it.
+    - A partner who farms keeps every farmer route (`farmerIdOf`).
+  - Rules:
+    - `setupProjects`: the farmer asks for a survey in their own zone (stage survey, no quote or payments, known kind). The farmer reads their own; zone staff read.
+    - Accept/decline changes only the status of a sent quote (1 write).
+    - Zone staff move stages and write the quote, payments and next step (not owner or kind).
+    - Bookings: dispatch staff may reschedule (date/slot/time).
+  - Indexes: bookings, setupProjects (zoneId + createdAt desc), partners (status + createdAt desc).
+  - App:
+    - Seva row **See setups and costs** → `/setup`: catalogue cards (what, typical cost, subsidy hint, Ask for a survey) and My setup projects (a ready quote is flagged).
+    - `/setup/new/[kind]`: field, up to 3 good days, note; 1 write, then the project opens.
+    - `/setup/project/[id]`: stage timeline Survey → Design → Quote → Finance → Build → Care, the next step, quote lines with subsidy (total, subsidy, you pay, valid till), **Accept quote** / Not now, paid so far, **Ask a question**. Pay by UPI comes in A30.
+    - SOON `setup_projects` removed (12 left).
+  - Console (menu group renamed "Operations"):
+    - **C16** `/bookings`: board New → Assigned → On the way → Done → Paid; Assign shows the nearest available verified partners (ring = index in their service cells); reschedule, cancel with reason, mark paid.
+    - **C17** `/partners`: filter by status; verify / pause / verify again through the Worker; skills, machines, area, jobs, rating, fees due, available.
+    - **C18** `/rate-cards`: zone cards; admins add/update under `{zone}_{service}_{unit}` (the id the Worker reads at done) with % or fixed fee.
+    - **C19** `/setup-pipeline`: board by stage with ₹ value; quote builder (catalogue items, qty, unit ₹, subsidy; live totals; sending moves survey/design to quote); copy quote link; record payment; next stage; next-step note in hi/en.
+    - Boards page 25 at a time with **Load more** (cursor).
+  - Cost:
+    - app catalogue: the cached bundle + ≤ 20 reads (my projects);
+    - project screen: 1 listener on its doc;
+    - accept: 1 write;
+    - console boards: ≤ 25 reads per page; Assign ≤ 100 reads once; 1 write per action.
+  - Verified:
+    - rules 655 (+5: survey create cases, read scope, accept quote only-status, staff stages/payments, reschedule);
+    - api emulator 39 (+1: verify sets claims `{role: partner, partnerId, farmerId}` and users.role; pause sets available false; farmer 403, bad status 400);
+    - console 39 (+8 ops: columns, nearest partner, actions, rate card id and validation, stage order, ₹ value per stage, quote builder);
+    - mobile 388 (+10: catalogue order, cost and hint, ready-quote flag, survey doc, project before quote, quote lines and you-pay, Accept = 1 write, accepted state with payments and Ask);
+    - api content test 14.
+  - **AC:**
+    - "farmer sees stages and quote lines written by the console": the project screen renders the console's `quote` and `nextStep` (screen tests), and the rules let zone staff write them (rules tests).
+    - "accept quote writes 1 doc": `answerQuote` is a single updateDoc; the rules allow only the status.
+    - "console boards paginate": 25 per page + Load more on C16, C17 and C19.

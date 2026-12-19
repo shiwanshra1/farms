@@ -1,7 +1,7 @@
 export interface Phase1NavItem {
   id: string;
   href: string;
-  titleKey: 'dashboard' | 'approvals' | 'farmers' | 'requests' | 'content' | 'health' | 'ml';
+  titleKey: 'dashboard' | 'approvals' | 'farmers' | 'requests' | 'bookingsDispatch' | 'partners' | 'rateCards' | 'setupPipeline' | 'content' | 'health' | 'ml';
   screenId: string;
 }
 
@@ -18,10 +18,6 @@ export interface LaterNavItem {
     | 'weatherCentre'
     | 'broadcasts'
     | 'templatesVoice'
-    | 'bookingsDispatch'
-    | 'partners'
-    | 'rateCards'
-    | 'setupPipeline'
     | 'mandiBuyers'
     | 'schemesDesk'
     | 'insuranceDesk'
@@ -38,6 +34,11 @@ export const PHASE1_NAV_ITEMS: readonly Phase1NavItem[] = [
   { id: 'approvals', href: '/approvals', titleKey: 'approvals', screenId: 'C03' },
   { id: 'farmers', href: '/farmers', titleKey: 'farmers', screenId: 'C05' },
   { id: 'requests', href: '/requests', titleKey: 'requests', screenId: 'C11' },
+  // A29: Phase 2 operations (C16–C19).
+  { id: 'bookings', href: '/bookings', titleKey: 'bookingsDispatch', screenId: 'C16' },
+  { id: 'partners', href: '/partners', titleKey: 'partners', screenId: 'C17' },
+  { id: 'rateCards', href: '/rate-cards', titleKey: 'rateCards', screenId: 'C18' },
+  { id: 'setupPipeline', href: '/setup-pipeline', titleKey: 'setupPipeline', screenId: 'C19' },
   { id: 'content', href: '/content', titleKey: 'content', screenId: 'C10' },
   { id: 'health', href: '/health', titleKey: 'health', screenId: 'C11' },
   { id: 'ml', href: '/ml', titleKey: 'ml', screenId: 'K1' },
@@ -58,10 +59,6 @@ export const LATER_NAV_ITEMS: readonly LaterNavItem[] = [
   { slug: 'weather-centre', titleKey: 'weatherCentre', screenId: 'C13', phase: 'phase2' },
   { slug: 'broadcasts', titleKey: 'broadcasts', screenId: 'C14', phase: 'phase2' },
   { slug: 'templates-voice', titleKey: 'templatesVoice', screenId: 'C15', phase: 'phase2' },
-  { slug: 'bookings-dispatch', titleKey: 'bookingsDispatch', screenId: 'C16', phase: 'phase3' },
-  { slug: 'partners', titleKey: 'partners', screenId: 'C17', phase: 'phase3' },
-  { slug: 'rate-cards', titleKey: 'rateCards', screenId: 'C18', phase: 'phase3' },
-  { slug: 'setup-pipeline', titleKey: 'setupPipeline', screenId: 'C19', phase: 'phase3' },
   { slug: 'mandi-buyers', titleKey: 'mandiBuyers', screenId: 'C20', phase: 'phase3' },
   { slug: 'schemes-desk', titleKey: 'schemesDesk', screenId: 'C21', phase: 'phase3' },
   { slug: 'insurance-desk', titleKey: 'insuranceDesk', screenId: 'C22', phase: 'phase3' },

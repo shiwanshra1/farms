@@ -386,6 +386,22 @@ export const organicContent = z.object({
 });
 export type OrganicContent = z.infer<typeof organicContent>;
 
+/**
+ * A29 setup catalogue (§10.3): what each team-built setup is, a typical cost range, the subsidy hint.
+ * `kind` is one of SETUP_KINDS (checked by the bundle builder; content cannot import models).
+ */
+export const setupItem = z.object({
+  kind: z.string(),
+  title: localized,
+  what: localized,
+  /** Typical cost for the unit shown, e.g. per acre or per unit. */
+  costRs: z.object({ min: rupees.nonnegative(), max: rupees.nonnegative() }),
+  unit: localized,
+  subsidyHint: localized.optional(),
+  artKey: z.string().optional(),
+});
+export type SetupItem = z.infer<typeof setupItem>;
+
 export const contentBundle = z.object({
   version: z.string(),
   publishedAt: z.iso.datetime(),
@@ -418,5 +434,7 @@ export const contentBundle = z.object({
   rotations: z.array(rotationRule).optional(),
   /** A26 organic toolkit. */
   organic: organicContent.optional(),
+  /** A29 setup catalogue. */
+  setup: z.array(setupItem).optional(),
 });
 export type ContentBundle = z.infer<typeof contentBundle>;

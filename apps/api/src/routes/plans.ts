@@ -33,6 +33,7 @@ import { rebuildHome } from '../jobs/homeBuilder';
 import type { AppEnv, Env } from '../env';
 import { ApiError } from '../lib/errors';
 import { firebaseConfig, firestore } from '../lib/firebase';
+import { farmerIdOf } from '../lib/claims';
 import { validateJson } from '../lib/validate';
 import { requireAuth, requireRole, requireStaff } from '../middleware/auth';
 import { CONTENT_BUNDLE_KEY, fullBundle, type FullBundle } from '../content/bundle';
@@ -99,7 +100,7 @@ async function loadBundle(env: Env): Promise<FullBundle> {
 
 /** The caller may act for this farmer: the farmer themself, an admin, or staff of the farmer's zone. */
 function mayActFor(user: VerifiedUser, farmerId: string, zoneId: string | undefined): boolean {
-  if (user.role === 'farmer') return user.farmerId === farmerId;
+  if (user.role === 'farmer' || user.role === 'partner') return farmerIdOf(user) === farmerId;
   if (user.role === 'admin') return true;
   return (
     (user.role === 'agent' || user.role === 'zone_manager') &&
@@ -214,7 +215,7 @@ export const plans = new Hono<AppEnv>()
   .post('/request', requireAuth, validateJson(planRequestReq), async (c) => {
     const user = c.get('user');
     const body = c.get('body');
-    const farmerId = user.role === 'farmer' ? user.farmerId : body.farmerId;
+    const farmerId = farmerIdOf(user) ?? body.farmerId;
     if (!farmerId) throw new ApiError(400, 'invalid_request', 'farmerId: required for staff.');
     const fs = firestore(c.env);
     const farmer = (await fs.get<Farmer>(path.farmer(farmerId)))?.data;
@@ -254,7 +255,7 @@ export const plans = new Hono<AppEnv>()
    */
   .get('/:planId/projection', requireAuth, async (c) => {
     const user = c.get('user');
-    const farmerId = user.role === 'farmer' ? user.farmerId : c.req.query('farmerId');
+    const farmerId = farmerIdOf(user) ?? c.req.query('farmerId');
     if (!farmerId || !idSchema.safeParse(farmerId).success)
       throw new ApiError(400, 'invalid_query', 'farmerId: required for staff.');
     const planId = c.req.param('planId');
