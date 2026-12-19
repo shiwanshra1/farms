@@ -45,7 +45,13 @@ export const waStatusRes = z.discriminatedUnion('status', [
 export type WaStatusRes = z.infer<typeof waStatusRes>;
 
 /** POST /v1/auth/bootstrap */
-export const bootstrapReq = z.object({ language: languageCode.optional() });
+/**
+ * A39: who a brand-new login signs up as. Used only on the first sign-in (no users/{uid} yet):
+ * farmer (default), buyer (role `buyer`) or worker (role `partner`, verified later by staff).
+ */
+export const SIGN_UP_AS = ['farmer', 'buyer', 'worker'] as const;
+export type SignUpAs = (typeof SIGN_UP_AS)[number];
+export const bootstrapReq = z.object({ language: languageCode.optional(), as: z.enum(SIGN_UP_AS).optional() });
 export type BootstrapReq = z.infer<typeof bootstrapReq>;
 
 export const bootstrapRes = z.object({
