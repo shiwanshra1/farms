@@ -101,6 +101,9 @@ export function RemindersSync() {
     if (!user) return;
     return startPush(user, (d) => {
       if (d.kind === 'risk') openRisk(d);
+      // A27/A28: a job offer opens partner jobs; a booking update opens that booking.
+      else if (d.kind === 'job_offer') router.push('/partner');
+      else if (d.kind === 'booking' && d.bookingId) router.push({ pathname: '/booking/[id]', params: { id: d.bookingId } });
     });
     // Re-register only for a new sign-in; the user object changes on token refresh.
   }, [uid]);

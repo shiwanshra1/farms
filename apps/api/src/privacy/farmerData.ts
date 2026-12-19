@@ -13,6 +13,8 @@ export interface FarmerExport {
   serviceRequests: Record<string, Record<string, unknown>>;
   /** A27 bookings (phone, location, work, ratings). */
   bookings: Record<string, Record<string, unknown>>;
+  /** A28: this login's partner application or profile (name, phone, skills, area, UPI ID). */
+  partner: Record<string, unknown> | null;
   account: Record<string, unknown> | null;
 }
 
@@ -37,6 +39,7 @@ export async function exportFarmer(fs: Firestore, farmerId: string, now = new Da
   const bookings = await fs.query(col.bookings, { where: [['farmerId', 'EQUAL', farmerId]] });
   const authUid = typeof farmer?.authUid === 'string' ? farmer.authUid : null;
   const account = authUid ? ((await fs.get(path.user(authUid)))?.data ?? null) : null;
+  const partner = authUid ? ((await fs.get(path.partner(authUid)))?.data ?? null) : null;
   return {
     farmerId,
     exportedAt: now.toISOString(),
@@ -46,6 +49,7 @@ export async function exportFarmer(fs: Firestore, farmerId: string, now = new Da
     // The partner's rating of the farmer is staff-only (dispatch), but it is about the farmer, so the
     // right of access includes it.
     bookings: Object.fromEntries(bookings.map((d) => [d.id, d.data])),
+    partner,
     account,
   };
 }
@@ -74,6 +78,8 @@ export async function eraseFarmer(fs: Firestore, cfg: FirebaseConfig, farmerId: 
     const emails = await fs.query(col.emailIndex, { where: [['uid', 'EQUAL', authUid]], select: [] });
     for (const e of emails) await fs.delete(e.path);
     await fs.delete(path.user(authUid));
+    // A28: a partner application made from this login (ledger rows stay: money records, no personal data).
+    await fs.delete(path.partner(authUid));
     await deleteAuthUser(cfg, authUid);
   }
   await fs.delete(path.home(farmerId));

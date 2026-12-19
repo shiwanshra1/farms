@@ -16,6 +16,7 @@ export const MENU: readonly { key: string; icon: IconName; group: MenuGroup; hre
   { key: 'requests', icon: 'clipboard-list-outline', group: 'farm', href: '/requests' },
   { key: 'schemes', icon: 'file-document-multiple-outline', group: 'services', href: '/schemes' },
   { key: 'insurance', icon: 'shield-check-outline', group: 'services', href: '/insurance' },
+  { key: 'partner', icon: 'handshake-outline', group: 'services', href: '/partner' },
   { key: 'language', icon: 'translate', group: 'account', href: '/profile-edit' },
   { key: 'notifications', icon: 'bell-cog-outline', group: 'account', href: '/profile' },
   { key: 'privacy', icon: 'shield-account-outline', group: 'account', href: '/privacy' },

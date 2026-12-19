@@ -21,7 +21,6 @@ export const SOON = {
   more_languages: { icon: 'translate', place: 'me', group: 'account' },
   certification: { icon: 'certificate-outline', place: 'me', group: 'services' },
   agent_mode: { icon: 'badge-account-outline', place: 'me', group: 'account' },
-  partner_app: { icon: 'handshake-outline', place: 'me', group: 'account' },
   abroad: { icon: 'earth', place: 'about', group: 'account' },
 } as const satisfies Record<string, { icon: IconName; place: 'today' | 'farm' | 'seva' | 'mandi' | 'me' | 'about'; group: SoonGroup }>;
 

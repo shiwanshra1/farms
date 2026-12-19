@@ -25,6 +25,7 @@ describe('privacy export and erasure (U10)', () => {
     await fs.set(`farmers/${F}/cropPlans/c1`, { cropId: 'wheat', costs: { seed: 5000 } });
     await fs.set(`farmers/${F}/consents/k1`, { purposes: ['core'] });
     await fs.set(`serviceRequests/sr-${F}`, { farmerId: F, type: 'land_sell', land: { areaAcres: 2 } });
+    await fs.set(`partners/${U}`, { uid: U, name: 'Ravi', phone: '+919800000001', status: 'pending' });
     await fs.set(`bookings/bk-${F}`, { farmerId: F, service: 'labour', callPhone: '+919800000001', partnerRatingOfFarmer: 4 });
     await fs.set(`phoneIndex/${PHONE}`, { farmerId: F, uid: U });
     await fs.set(`emailIndex/${U}@example.test`, { uid: U });
@@ -37,11 +38,12 @@ describe('privacy export and erasure (U10)', () => {
     expect(out.records.cropPlans!.c1).toMatchObject({ costs: { seed: 5000 } });
     expect(out.serviceRequests[`sr-${F}`]).toMatchObject({ land: { areaAcres: 2 } });
     expect(out.bookings[`bk-${F}`]).toMatchObject({ callPhone: '+919800000001' });
+    expect(out.partner).toMatchObject({ name: 'Ravi' });
     expect(out.account).toMatchObject({ role: 'farmer' });
 
     const counts = await eraseFarmer(fs, cfg, F);
     expect(counts).toMatchObject({ plots: 1, cropPlans: 1, consents: 1, serviceRequests: 1, bookings: 1, farmer: 1 });
-    for (const p of [`farmers/${F}`, `farmers/${F}/plots/p1`, `farmers/${F}/cropPlans/c1`, `serviceRequests/sr-${F}`, `bookings/bk-${F}`, `phoneIndex/${PHONE}`, `emailIndex/${U}@example.test`, `users/${U}`, `home/${F}`]) {
+    for (const p of [`farmers/${F}`, `farmers/${F}/plots/p1`, `farmers/${F}/cropPlans/c1`, `serviceRequests/sr-${F}`, `bookings/bk-${F}`, `partners/${U}`, `phoneIndex/${PHONE}`, `emailIndex/${U}@example.test`, `users/${U}`, `home/${F}`]) {
       expect(await fs.get(p), p).toBeNull();
     }
   });

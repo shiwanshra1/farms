@@ -418,6 +418,25 @@ service cloud.firestore {
         && b.broadcastRound == 0
         && b.offeredTo == [];
     }
+    // A28 partners (§10.2): the Worker writes applications and verification; a partner reads their
+    // own doc (by claim or login) and flips only their availability, hours and UPI ID.
+    match /partners/{pid} {
+      allow read: if (signedIn() && (myPartnerId() == pid || existing().get('uid', '') == request.auth.uid))
+        || isStaff();
+      allow update: if roleIs(['partner']) && myPartnerId() == pid
+        && changedKeys().hasOnly(['available', 'workingHours', 'upiId', 'updatedAt'])
+        && incoming().available is bool
+        && (!('upiId' in incoming()) || (incoming().upiId is string && incoming().upiId.size() <= 330 && incoming().upiId.matches('^[A-Za-z0-9_.-]{2,256}@[A-Za-z]{2,64}$')))
+        && (!('workingHours' in incoming()) || (incoming().workingHours is map && incoming().workingHours.keys().hasOnly(['from', 'to'])));
+      allow create, delete: if false;
+    }
+
+    // A28 ledger (§10.4, §12.3): written by the Worker when a job is done; approvers read it.
+    match /ledger/{id} {
+      allow read: if isApprover();
+      allow write: if false;
+    }
+
     match /bookings/{id} {
       allow read: if (signedIn() && existing().farmerId == myFarmerId())
         || isAdmin()
