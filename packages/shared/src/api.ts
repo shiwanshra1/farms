@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { languageCode } from './languages';
-import { role } from './roles';
+import { persona, role, type Persona } from './roles';
 import { localDate, rupees } from './primitives';
 import { lgdCode, placeDistrict, placeState, placeSubDistrict, placeVillage } from './places';
 import { priceForecast } from './forecast';
@@ -57,11 +57,24 @@ export type BootstrapReq = z.infer<typeof bootstrapReq>;
 export const bootstrapRes = z.object({
   uid: z.string(),
   role,
+  /** Every role this person has joined; empty until a new login chooses (0.3.1). */
+  roles: z.array(persona).default([]),
   farmerId: z.string().nullable(),
   /** The client must refresh its ID token when true. */
   claimsChanged: z.boolean(),
 });
 export type BootstrapRes = z.infer<typeof bootstrapRes>;
+
+/** The app's word for a role: a farm worker is the `partner` role. */
+export const personaOf = (as: SignUpAs): Persona => (as === 'worker' ? 'partner' : as);
+export const signUpAsOf = (p: Persona): SignUpAs => (p === 'partner' ? 'worker' : p);
+
+/**
+ * POST /v1/auth/roles (founder, 19 Dec): join roles and choose the one in use. `add` joins more
+ * roles (never removes one); `active` must be one of the person's roles after adding.
+ */
+export const rolesReq = z.object({ add: z.array(z.enum(SIGN_UP_AS)).max(3).default([]), active: z.enum(SIGN_UP_AS) });
+export type RolesReq = z.infer<typeof rolesReq>;
 
 /** POST /v1/admin/staff/:uid/role */
 export const setRoleReq = z.object({ role, zones: z.array(z.string()).max(20).optional() });

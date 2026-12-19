@@ -29,6 +29,16 @@ export const authClaims = z.object({
 });
 export type AuthClaims = z.infer<typeof authClaims>;
 
+/**
+ * The roles one person can hold together and switch between in the app (founder, 19 Dec): farmer,
+ * buyer and farm worker (`partner`). The claim `role` is the one in use; users/{uid}.roles lists
+ * all of them. Staff roles are never switched in the app.
+ */
+export const PERSONAS = ['farmer', 'buyer', 'partner'] as const;
+export const persona = z.enum(PERSONAS);
+export type Persona = z.infer<typeof persona>;
+export const isPersona = (r: string | undefined): r is Persona => !!r && (PERSONAS as readonly string[]).includes(r);
+
 export function isStaff(r: Role | undefined): boolean {
   return !!r && STAFF_ROLES.includes(r);
 }
