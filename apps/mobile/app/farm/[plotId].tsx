@@ -11,7 +11,6 @@ import { PlotMap } from '@/features/plots/PlotMap';
 import { usePlots } from '@/features/plots/usePlots';
 import { loadHistory, saveSoilWater, type SavedHistory, type SoilWater } from '@/features/plots/api';
 import { SOILS, localName, toggle } from '@/features/farm/farm';
-import { SoonRow } from '@/features/me/components/SoonRow';
 import { useHome } from '@/features/today/api';
 import { FieldWeather } from '@/features/weather/FieldWeather';
 
@@ -225,6 +224,13 @@ export default function PlotDetailScreen() {
           onPress={() => router.push({ pathname: '/onboarding/land', params: { edit: plot.id } })}
         />
         <BigButton
+          testID="plot-organic"
+          label={plot.organicStartedOn ? t('organic.movePlotStarted', { name: plot.name }) : t('organic.title')}
+          icon="leaf"
+          variant="secondary"
+          onPress={() => router.push(plot.organicStartedOn ? { pathname: '/organic/move/[plotId]', params: { plotId: plot.id } } : '/organic')}
+        />
+        <BigButton
           testID="plot-next-season"
           label={t('next.title')}
           icon="calendar-arrow-right"
@@ -238,7 +244,6 @@ export default function PlotDetailScreen() {
           onPress={() => router.push({ pathname: '/plan/[plotId]', params: { plotId: plot.id } })}
         />
         <BigButton testID="plot-back" label={t('plots.back')} icon="arrow-left" variant="secondary" onPress={() => router.replace('/farm')} />
-        <SoonRow place="farm" />
       </ScrollView>
     </SafeAreaView>
   );

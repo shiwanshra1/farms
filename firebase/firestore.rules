@@ -171,7 +171,8 @@ service cloud.firestore {
         allow create, update: if canUseFarm() && hasMeta() && zoneMatchesFarmer()
           && incoming().areaAcres is number && incoming().areaAcres > 0
           && (!('landRecordNo' in incoming()) || (incoming().landRecordNo is string
-            && incoming().landRecordNo.size() >= 1 && incoming().landRecordNo.size() <= 60));
+            && incoming().landRecordNo.size() >= 1 && incoming().landRecordNo.size() <= 60))
+          && (!('organicStartedOn' in incoming()) || isLocalDate(incoming().organicStartedOn));
         allow delete: if false;
       }
 
@@ -335,7 +336,7 @@ service cloud.firestore {
         && incoming().type in ['labour', 'equipment', 'drone', 'integrated_farm', 'hydroponics',
           'drip', 'farmhouse', 'expert_visit', 'scheme_help', 'insurance_help', 'contact',
           'privacy_access', 'privacy_erasure', 'privacy_grievance', 'other',
-          'land_sell', 'land_buy', 'land_lease_in', 'land_lease_out']
+          'land_sell', 'land_buy', 'land_lease_in', 'land_lease_out', 'organic_help', 'export_help']
         && validLand(incoming())
         && incoming().location.lat is number && incoming().location.lng is number
         && incoming().location.accuracyM is number

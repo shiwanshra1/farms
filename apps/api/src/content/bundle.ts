@@ -89,6 +89,8 @@ export interface ContentFiles {
   combos?: unknown[];
   livestock?: unknown[];
   rotations?: unknown[];
+  /** A26 organic toolkit (recipes, 3-year plan, soil actions): PLACEHOLDER until verified. */
+  organic?: unknown;
   /** M7: trained model files for the phone (not `serverOnly`; checked by the content script). */
   models?: unknown[];
 }
@@ -118,6 +120,7 @@ const AGRONOMIC_OBJECTS = [
   'mandiPlaceholders',
   'stateDefaultRegion',
   'thresholds11',
+  'organic',
 ] as const;
 
 const marked = (rec: unknown): boolean => {
@@ -143,6 +146,12 @@ export function unmarkedRecords(files: ContentFiles): string[] {
   }
   for (const key of AGRONOMIC_OBJECTS)
     if (files[key] !== undefined && !marked(files[key])) out.push(key);
+  // A26: each organic record is marked too (recipes, plan tasks, soil actions).
+  const org = (files.organic ?? {}) as Record<string, unknown[] | undefined>;
+  for (const key of ['recipes', 'plan', 'soilActions'])
+    (org[key] ?? []).forEach((rec, i) => {
+      if (!marked(rec)) out.push(`organic.${key}[${i}]${(rec as { id?: string }).id ? ` (${(rec as { id: string }).id})` : ''}`);
+    });
   return out;
 }
 
@@ -188,6 +197,13 @@ export function comboProblems(b: FullBundle): string[] {
       if (x.family && !families.has(x.family))
         out.push(`rotation ${r.id}: unknown family "${x.family}"`);
     }
+  // A26: recipes named by the plan and soil actions exist; families exist.
+  const recipes = new Set((b.organic?.recipes ?? []).map((r) => r.id));
+  for (const t of [...(b.organic?.plan ?? []), ...(b.organic?.soilActions ?? [])])
+    if (t.recipeId && !recipes.has(t.recipeId)) out.push(`organic ${t.id}: unknown recipe "${t.recipeId}"`);
+  for (const a of b.organic?.soilActions ?? [])
+    if (a.when.afterFamily && !families.has(a.when.afterFamily))
+      out.push(`organic ${a.id}: unknown family "${a.when.afterFamily}"`);
   for (const c of b.crops.filter((x) => x.shortCycle)) {
     const days = b.variants.filter((v) => v.cropId === c.id).map((v) => v.durationDays);
     if (!days.length || Math.max(...days) > 90)
@@ -236,6 +252,7 @@ export async function buildBundle(
     ...(files.combos ? { combos: files.combos } : {}),
     ...(files.livestock ? { livestock: files.livestock } : {}),
     ...(files.rotations ? { rotations: files.rotations } : {}),
+    ...(files.organic ? { organic: files.organic } : {}),
     ...(files.models?.length ? { models: files.models } : {}),
   };
   const modelBytes = files.models?.length ? JSON.stringify(files.models).length : 0;

@@ -49,6 +49,7 @@ export async function buildFromPackage(now = new Date(), models: unknown[] = [])
       combos: data.combos,
       livestock: data.livestock,
       rotations: data.rotations,
+      organic: data.organic,
       models,
     },
     now,

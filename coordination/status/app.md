@@ -290,3 +290,17 @@ Spec `docs/PHASE_2_SPEC.md`, plan `docs/PHASE_2_ROADMAP.md` (44 steps, pilot reg
     - server 71: the engine moves pulse/oilseed up and a second cereal down, with reasons.
     - mobile 345 (+3): view and region/season filter; screen pre-fills the plan flow; plan screen sends named + targetSowDate.
     - api emulator 32 (+1): a harvested wheat plan on p2 is its history; p1's history is left out.
+- [x] A26 — **19 Dec.** Organic toolkit (§8.5).
+  - **Shared (own commit):** `organicRecipe`, `organicPlanTask` (phases conversion · green_manure · rotation · bio_inputs · buffer), `soilAction` and `organicContent` on the bundle; `plot.organicStartedOn`.
+  - **Content:** `packages/content/data/organic.json` has 7 recipes, an 8-task 3-year plan and 5 soil actions. Every record is PLACEHOLDER, with no amounts or ratios. The builder refuses unmarked organic records and unknown recipe or family links; the console Content page lists the file.
+  - **App:**
+    - **Organic toolkit** (More menu and Plot detail): recipes → recipe page with ingredients and numbered steps, Listen on every card, **Share on WhatsApp** (text).
+    - **My move to organic** per plot: Start = 1 write (`organicStartedOn`); the dated plan is tagged **Organic**, and links its recipes; **Soil health** actions that fit the plot (soil, water, last crop family).
+    - Tasks due now also show at the top of the crop's **care plan** tagged Organic.
+    - **Talk to our team** opens the request form with `organic_help`. Certification is a Coming soon row.
+  - Built Coming-soon entries removed from SOON (log_problem, log_harvest, harvest_feedback, rotation, organic): 16 left.
+  - **Rules:** serviceRequests accept `organic_help` and `export_help` (they were missing: such a request would have been refused); `plots.organicStartedOn` must be a date.
+  - Strings in en/hi/mr. Content goes live with the next `content:publish`.
+  - Verified:
+    - mobile 351 (+6): helpers; hub routes incl. `organic_help`; recipe steps, Listen and Share; Start writes once and shows the tagged plan; care plan organic tasks; menu.
+    - api content 14 (+1); rules 627 (+2).

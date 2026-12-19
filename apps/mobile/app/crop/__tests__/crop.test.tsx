@@ -39,7 +39,7 @@ const mockWeather = {
 jest.mock('@/lib/firebase', () => ({ firestore: jest.fn(), auth: jest.fn() }));
 jest.mock('@/features/content/api', () => {
   const d = jest.requireActual('@anvaddya/content');
-  return { loadContent: jest.fn(async () => ({ bundle: { version: 'cv1', crops: d.crops, variants: d.variants, careTemplates: d.careTemplates, playbooks: d.playbooks }, from: 'cache', raw: '{}' })) };
+  return { loadContent: jest.fn(async () => ({ bundle: { version: 'cv1', crops: d.crops, variants: d.variants, careTemplates: d.careTemplates, playbooks: d.playbooks, organic: d.organic }, from: 'cache', raw: '{}' })) };
 });
 jest.mock('@/features/plots/api', () => ({
   loadPlots: jest.fn(async () => [{ id: 'p1', name: 'North field', areaAcres: 1.65, agroRegionId: 'middle-gangetic-up' }]),
@@ -166,6 +166,20 @@ describe('F20 Care plan', () => {
     expect(screen.getByTestId('task-wheat-sow-due')).toHaveTextContent(/Done/);
     expect(screen.getByTestId('task-wheat-sow-organic')).toHaveTextContent('Trichoderma 5 g per kg seed');
     expect(screen.getByTestId('care-stage-vegetative')).toBeTruthy();
+    expect(screen.queryByTestId('care-organic-org-stop-chem')).toBeNull();
+  });
+
+  it('A26: a plot moving to organic adds the organic tasks due now, tagged Organic', async () => {
+    const mock = loadPlotCached as jest.Mock;
+    const before = mock.getMockImplementation()!;
+    mock.mockImplementation(async (...a: unknown[]) => ({ ...(await before(...a)), organicStartedOn: istToday() }));
+    try {
+      await wrap(<CareScreen />);
+      expect(await screen.findByTestId('care-organic-org-stop-chem')).toHaveTextContent(/Stop chemical fertiliser and spray.*Organic.*Due · /);
+      expect(screen.queryByTestId('care-organic-org-year3')).toBeNull();
+    } finally {
+      mock.mockImplementation(before);
+    }
   });
 });
 

@@ -5,7 +5,8 @@ import { isSoonKey, SOON, soonIn } from '../soon';
 describe('Coming soon entries (PRD §4A)', () => {
   it('covers every place the PRD lists', () => {
     expect(soonIn('today')).toEqual(['crop_doctor', 'assistant']);
-    expect(soonIn('farm')).toEqual(['log_problem', 'log_harvest', 'harvest_feedback', 'rotation', 'organic']);
+    // A24–A26 built logs, next season and the organic toolkit: nothing on the farm is Coming soon now.
+    expect((Object.values(SOON) as { place: string }[]).some((x) => x.place === 'farm')).toBe(false);
     expect(soonIn('seva')).toEqual(['book_workers', 'drone_booking', 'setup_projects', 'pay_in_app']);
     expect(soonIn('mandi')).toEqual(['sell_produce', 'buyers', 'brand']);
     expect(soonIn('me')).toEqual(['add_policy', 'nominate', 'more_languages', 'certification', 'agent_mode', 'partner_app']);

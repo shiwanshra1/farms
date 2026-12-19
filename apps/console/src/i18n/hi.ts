@@ -273,6 +273,7 @@ export const consoleHi: ConsoleMessages = {
       combos: 'मिश्रित और अंतर-फ़सल · चरण 2',
       livestock: 'पशु और मछली इकाइयाँ · चरण 2',
       rotations: 'फ़सल-चक्र नियम · चरण 2',
+      organic: 'जैविक नुस्ख़े और योजना · चरण 2',
     },
   },
   requestTypes: {

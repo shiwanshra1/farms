@@ -517,6 +517,16 @@ describe('logs and alerts', () => {
     ].map((d) => Object.fromEntries(Object.entries(d).filter(([, v]) => v !== undefined)));
     for (const [i, d] of bad.entries()) await assertFails(db('farmer').doc(`farmers/f1/logs/bad${i}`).set(d));
   });
+  it('A26: organic_help and export_help requests may be sent; a made-up type may not', async () => {
+    await assertSucceeds(db('farmer').doc('serviceRequests/sr-org').set(srDoc({ type: 'organic_help' })));
+    await assertSucceeds(db('farmer').doc('serviceRequests/sr-exp').set(srDoc({ type: 'export_help' })));
+    await assertFails(db('farmer').doc('serviceRequests/sr-bad').set(srDoc({ type: 'organic_magic' })));
+  });
+  it('A26: a plot keeps the day its move to organic started (a date only)', async () => {
+    const p = db('farmer').doc('farmers/f1/plots/p1');
+    await assertSucceeds(p.update({ organicStartedOn: '2026-12-19', updatedAt: AT }));
+    await assertFails(p.update({ organicStartedOn: 'soon', updatedAt: AT }));
+  });
   it('A34: a running crop takes a variety of 1–60 characters', async () => {
     const plan = db('farmer').doc('farmers/f1/cropPlans/c1');
     await assertSucceeds(plan.update({ variety: 'HD 2967', updatedAt: AT }));

@@ -11,11 +11,6 @@ export type SoonGroup = (typeof SOON_GROUPS)[number];
 export const SOON = {
   crop_doctor: { icon: 'stethoscope', place: 'today', group: 'tools' },
   assistant: { icon: 'microphone', place: 'today', group: 'tools' },
-  log_problem: { icon: 'alert-circle-outline', place: 'farm', group: 'tools' },
-  log_harvest: { icon: 'basket-outline', place: 'farm', group: 'tools' },
-  harvest_feedback: { icon: 'star-outline', place: 'farm', group: 'tools' },
-  rotation: { icon: 'sync', place: 'farm', group: 'tools' },
-  organic: { icon: 'leaf', place: 'farm', group: 'tools' },
   book_workers: { icon: 'account-hard-hat', place: 'seva', group: 'services' },
   drone_booking: { icon: 'quadcopter', place: 'seva', group: 'services' },
   setup_projects: { icon: 'file-document-edit-outline', place: 'seva', group: 'services' },
