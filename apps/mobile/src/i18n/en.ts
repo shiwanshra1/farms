@@ -64,6 +64,8 @@ export const en = {
     CT: 'Chhattisgarh',
   },
   land: {
+    editSaved: 'Boundary of {{name}} saved: {{acres}} acre.',
+    editFailed: 'Could not save the boundary. Try again.',
     title: 'Mark your land',
     hint: 'Tap each corner of your field on the map, or walk around its edge with your phone.',
     useLocation: 'Use my location',
@@ -158,6 +160,7 @@ export const en = {
     missingProfile: 'Your profile could not be loaded. Connect to the internet and try again.',
   },
   plots: {
+    editBoundary: 'Edit boundary',
     hint: 'Your fields. Open one to see its soil, water and past seasons.',
     addPlot: 'Add plot',
     open: 'Open',
@@ -381,6 +384,13 @@ export const en = {
     reason_loss_likely: 'In a bad year it may not cover its cost.',
   },
   crop: {
+    variety: 'Seed variety',
+    varietyLabel: 'Variety name (optional)',
+    varietyHint: 'e.g. HD 2967',
+    varietyNone: 'not set',
+    varietySave: 'Save variety',
+    varietySaved: 'Variety saved.',
+    varietyFailed: 'Could not save. Try again.',
     // U5 crop detail 1.1
     nextTasksTitle: 'Next tasks',
     noNextTasks: 'No tasks left in the care plan.',

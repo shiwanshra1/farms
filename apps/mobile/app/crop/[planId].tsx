@@ -5,12 +5,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { fallbackChain } from '@anvaddya/i18n';
 import { formatINR } from '@anvaddya/shared';
 import { useT } from '@/i18n/context';
-import { AppText, Badge, BigButton, Card, ExploreLink, Skeleton, SkyScene, StatTile } from '@/components';
+import { AppText, Badge, BigButton, Card, ExploreLink, Skeleton, SkyScene, StatTile, TextField } from '@/components';
 import { localName } from '@/features/farm/farm';
 import { PlantView } from '@/features/crops/PlantView';
 import { TaskCard } from '@/features/crops/TaskCard';
 import { nextTasks, stageSteps, timeline, yieldRange } from '@/features/crops/crop';
 import { useCrop } from '@/features/crops/useCrop';
+import { saveVariety } from '@/features/crops/api';
 import { loadPlotCached, type SavedPlot } from '@/features/plots/api';
 import { PlotMap } from '@/features/plots/PlotMap';
 import { cardSky } from '@/features/today/carousel';
@@ -34,6 +35,8 @@ export default function CropDetailScreen() {
   const { planId } = useLocalSearchParams<{ planId: string }>();
   const { data, failed, reload, markDone, saving, problem } = useCrop(planId);
   const [plot, setPlot] = useState<SavedPlot | null>(null);
+  const [variety, setVariety] = useState<string | null>(null);
+  const [varietyMsg, setVarietyMsg] = useState<{ text: string; bad?: boolean } | null>(null);
   // Earnings and suggestions come with the home doc (same listener as Today; no extra read).
   const { home, loading: homeLoading } = useHome(data?.farmerId ?? null);
 
@@ -143,6 +146,32 @@ export default function CropDetailScreen() {
             </Pressable>
           </Card>
         ) : null}
+
+        {/* A34: the seed variety of this crop (free text; 1 write on Save). */}
+        <Card title={t('crop.variety')} speak={`${t('crop.variety')}: ${data.plan.variety ?? t('crop.varietyNone')}`}>
+          <TextField testID="crop-variety" label={t('crop.varietyLabel')} placeholder={t('crop.varietyHint')} maxLength={60} value={variety ?? data.plan.variety ?? ''} onChangeText={setVariety} />
+          {varietyMsg ? (
+            <AppText testID="crop-variety-msg" tone={varietyMsg.bad ? 'danger' : 'success'}>
+              {varietyMsg.text}
+            </AppText>
+          ) : null}
+          <BigButton
+            testID="crop-variety-save"
+            label={t('crop.varietySave')}
+            icon="content-save"
+            variant="secondary"
+            disabled={variety === null || variety.trim() === (data.plan.variety ?? '')}
+            onPress={() => {
+              const v = variety ?? '';
+              saveVariety(data.farmerId, data.plan.id, v).then(
+                () => setVarietyMsg({ text: t('crop.varietySaved') }),
+                () => setVarietyMsg({ text: t('crop.varietyFailed'), bad: true }),
+              );
+              // Offline: the write is queued; the field keeps what the farmer typed.
+              setVarietyMsg({ text: t('crop.varietySaved') });
+            }}
+          />
+        </Card>
 
         {plot ? (
           <FieldWeather

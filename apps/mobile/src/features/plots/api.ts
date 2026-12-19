@@ -82,3 +82,8 @@ export function saveSoilWater(farmerId: string, plotId: string, v: SoilWater): P
     updatedAt: serverTimestamp(),
   });
 }
+
+/** A34: 1 write. The new boundary and everything derived from it (see `boundaryPatch`). */
+export function savePlotBoundary(farmerId: string, plotId: string, patch: Record<string, unknown>): Promise<void> {
+  return updateDoc(doc(firestore(), path.plot(farmerId, plotId)), { ...patch, updatedAt: serverTimestamp() });
+}

@@ -118,6 +118,14 @@ describe('F14 Plot detail', () => {
     expect(screen.getByTestId('plot-crops')).toHaveTextContent('No crop running');
   });
 
+  it('A34: Edit boundary opens Mark land on this plot', async () => {
+    mockParams = { plotId: 'p1' };
+    await wrap(<PlotDetailScreen />);
+    await screen.findByTestId('plot');
+    await press('plot-edit-boundary');
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/onboarding/land', params: { edit: 'p1' } });
+  });
+
   it('editing soil and water saves them and shows the new values', async () => {
     mockParams = { plotId: 'p1' };
     await wrap(<PlotDetailScreen />);

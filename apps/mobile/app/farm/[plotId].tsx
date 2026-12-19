@@ -218,6 +218,13 @@ export default function PlotDetailScreen() {
         </Card>
 
         <BigButton
+          testID="plot-edit-boundary"
+          label={t('plots.editBoundary')}
+          icon="vector-polygon"
+          variant="secondary"
+          onPress={() => router.push({ pathname: '/onboarding/land', params: { edit: plot.id } })}
+        />
+        <BigButton
           testID="plot-plan"
           label={t('plan.title')}
           icon="sprout"

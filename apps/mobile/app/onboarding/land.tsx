@@ -12,9 +12,10 @@ import { useSession } from '@/features/auth/session';
 import { markProfiled, profileState } from '@/features/onboarding/storage';
 import { currentFarmerId } from '@/features/auth/api';
 import { farmerState } from '@/features/profile/api';
-import { acceptFix, backAtStart, checkPlot, drawingGeoJSON, formatArea, gpsSignal, isJump, liveArea, simplifyWalk, toPoint } from '@/features/plots/draw';
+import { acceptFix, backAtStart, boundaryPatch, checkPlot, drawingGeoJSON, formatArea, gpsSignal, isJump, liveArea, simplifyWalk, toPoint } from '@/features/plots/draw';
 import { addDraft, loadDrafts, type PlotDraft } from '@/features/plots/drafts';
 import { INDIA_CENTER, mapStyle } from '@/features/plots/map';
+import { loadPlotCached, savePlotBoundary } from '@/features/plots/api';
 import { MapSearchBar, type MapTarget } from '@/features/places/MapSearchBar';
 
 type Mode = 'tap' | 'walk';
@@ -28,12 +29,16 @@ const LOCATE_TIMEOUT_MS = 15_000;
  * F05 Mark land: tap corners or walk the boundary, undo/clear, live area in acre and the state's
  * unit, checks on Save. Saved plots wait on the phone for F06/F07 (see drafts.ts).
  * Cost: 0 Firestore reads or writes. Map tiles only.
+ * A34 Edit boundary (`?edit=<plotId>`): starts from the plot's saved corners; Save recomputes area,
+ * centroid, H3 cell and geohash and writes them to the plot (1 cached read, 1 write).
  */
 export default function LandScreen() {
   const { t } = useT();
   // From My Farm (F13 Add plot): name after the saved plots, then soil and water only.
-  const params = useLocalSearchParams<{ add?: string; count?: string }>();
+  const params = useLocalSearchParams<{ add?: string; count?: string; edit?: string }>();
   const adding = params.add === '1';
+  const editId = params.edit;
+  const [editing, setEditing] = useState<{ farmerId: string; name: string } | null>(null);
   const savedBefore = Number(params.count ?? 0) || 0;
   const session = useSession();
   const user = session.status === 'signedIn' ? session.user : null;
@@ -70,6 +75,20 @@ export default function LandScreen() {
       .then(setStateId);
     void loadDrafts(uid).then(setSaved);
   }, [uid]);
+  useEffect(() => {
+    const u = userRef.current;
+    if (!editId || !u) return;
+    void (async () => {
+      const farmerId = await currentFarmerId(u);
+      const p = farmerId ? await loadPlotCached(farmerId, editId) : null;
+      if (!farmerId || !p) return setNotice(t('plots.loadFailed'));
+      setEditing({ farmerId, name: p.name });
+      setName(p.name);
+      setStateId(p.stateId);
+      setPoints(p.boundary);
+      setView({ center: [p.centroid.lng, p.centroid.lat], zoom: 17 });
+    })().catch(() => setNotice(t('plots.loadFailed')));
+  }, [editId, uid, t]);
   useEffect(() => () => watch.current?.remove(), []);
 
   const area = liveArea(points, stateId);
@@ -99,8 +118,8 @@ export default function LandScreen() {
   }, [t]);
 
   useEffect(() => {
-    void centerOnMe();
-  }, [centerOnMe]);
+    if (!editId) void centerOnMe();
+  }, [centerOnMe, editId]);
 
   const edit = (next: LatLng[]) => {
     setPoints(next);
@@ -153,6 +172,18 @@ export default function LandScreen() {
     if (!uid) return;
     const check = checkPlot(points, stateId);
     if (!check.ok) return setProblem(t(`land.problem_${check.problem}`));
+    if (editId) {
+      if (!editing) return;
+      const plotName = name.trim() || editing.name;
+      try {
+        await savePlotBoundary(editing.farmerId, editId, { ...boundaryPatch(points, check.geometry), name: plotName });
+      } catch {
+        return setProblem(t('land.editFailed'));
+      }
+      setNotice(t('land.editSaved', { name: plotName, acres: formatArea(check.geometry.areaAcres) }));
+      router.back();
+      return;
+    }
     const plotName = name.trim() || defaultName;
     const all = await addDraft(uid, { id: `p${Date.now().toString(36)}`, name: plotName, boundary: points, mode, ...check.geometry });
     setSaved(all);
@@ -241,7 +272,7 @@ export default function LandScreen() {
 
         {notice ? <AppText testID="land-notice">{notice}</AppText> : null}
 
-        <TextField testID="land-name" label={t('land.fieldName')} placeholder={defaultName} value={name} onChangeText={setName} maxLength={60} />
+        <TextField testID="land-name" label={t('land.fieldName')} placeholder={editing?.name ?? defaultName} value={name} onChangeText={setName} maxLength={60} />
         {problem ? (
           <AppText testID="land-problem" tone="danger">
             {problem}
@@ -249,7 +280,7 @@ export default function LandScreen() {
         ) : null}
         <BigButton testID="land-save" label={t('land.save')} icon="content-save" disabled={walking} onPress={() => void save()} />
 
-        {saved.length ? (
+        {saved.length && !editId ? (
           <>
             <AppText testID="land-saved-count" tone="success">
               {t('land.savedCount', { count: saved.length })}

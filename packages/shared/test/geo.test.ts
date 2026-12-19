@@ -71,6 +71,19 @@ describe('centroid, H3 and geohash', () => {
     expect(g.h3Cell).toMatch(/^87[0-9a-f]{13}$/);
     expect(g.geohash).toHaveLength(7);
   });
+
+  it('A34: an edited boundary recomputes area, centroid, H3 cell and geohash together', () => {
+    const before = plotGeometry(box(25.758, 84.148, 25.759, 84.1492), 'UP');
+    // Move the plot ~5 km north-east and make it twice as tall.
+    const after = plotGeometry(box(25.8, 84.2, 25.802, 84.2012), 'UP');
+    expect(after.areaAcres).toBeCloseTo(before.areaAcres * 2, 1);
+    expect(after.areaLocal).toBeCloseTo(after.areaAcres / 0.625, 6);
+    expect(after.centroid).toEqual(centroidOf(box(25.8, 84.2, 25.802, 84.2012)));
+    expect(after.h3Cell).toBe(h3CellFor(after.centroid));
+    expect(after.h3Cell).not.toBe(before.h3Cell);
+    expect(after.geohash).toBe(geohashFor(after.centroid));
+    expect(after.geohash).not.toBe(before.geohash);
+  });
 });
 
 describe('plot validity', () => {

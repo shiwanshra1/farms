@@ -187,7 +187,9 @@ service cloud.firestore {
         allow create, update: if canUseFarm() && hasMeta()
           && incoming().status in ['active', 'harvested', 'abandoned']
           && isLocalDate(incoming().sowDate)
-          && validCosts(incoming());
+          && validCosts(incoming())
+          && (!('variety' in incoming()) || (incoming().variety is string
+            && incoming().variety.size() >= 1 && incoming().variety.size() <= 60));
         allow delete: if false;
       }
 

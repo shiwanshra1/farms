@@ -517,6 +517,20 @@ describe('logs and alerts', () => {
     ].map((d) => Object.fromEntries(Object.entries(d).filter(([, v]) => v !== undefined)));
     for (const [i, d] of bad.entries()) await assertFails(db('farmer').doc(`farmers/f1/logs/bad${i}`).set(d));
   });
+  it('A34: a running crop takes a variety of 1–60 characters', async () => {
+    const plan = db('farmer').doc('farmers/f1/cropPlans/c1');
+    await assertSucceeds(plan.update({ variety: 'HD 2967', updatedAt: AT }));
+    await assertFails(plan.update({ variety: '', updatedAt: AT }));
+    await assertFails(plan.update({ variety: 'x'.repeat(61), updatedAt: AT }));
+    await assertFails(plan.update({ variety: 42, updatedAt: AT }));
+  });
+  it('A34: an edited boundary may be saved with its new area; a zero area may not', async () => {
+    const p = db('farmer').doc('farmers/f1/plots/p1');
+    const boundary = [{ lat: 25.76, lng: 84.15 }, { lat: 25.761, lng: 84.15 }, { lat: 25.761, lng: 84.151 }];
+    await assertSucceeds(p.update({ boundary, areaAcres: 1.4, areaLocal: 2.2, centroid: { lat: 25.7607, lng: 84.1503 }, h3Cell: '8742d0', geohash: 'tuv12', updatedAt: AT }));
+    await assertFails(p.update({ boundary, areaAcres: 0, updatedAt: AT }));
+    await assertFails(db('otherFarmer').doc('farmers/f1/plots/p1').update({ boundary, areaAcres: 1.4, updatedAt: AT }));
+  });
   it('A24: the last harvest may close the plan (status harvested)', async () => {
     await assertSucceeds(
       db('farmer').doc('farmers/f1/cropPlans/c1').update({ status: 'harvested', updatedAt: AT }),
