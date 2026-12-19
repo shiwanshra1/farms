@@ -19,7 +19,7 @@ import {
   type SoilType,
   type WaterSource,
 } from '@anvaddya/shared';
-import { z } from 'zod';
+import type { z } from 'zod';
 
 /**
  * K5/K6 content pages (C09 crop library, C10 care plans, C11 rules bench, C12 risk calendars):
