@@ -526,3 +526,7 @@ Spec `docs/PHASE_2_SPEC.md`, plan `docs/PHASE_2_ROADMAP.md` (44 steps, pilot reg
   - Verified: rules 677 (+1 test, 6 asserts); api 179 (+1: 401/403, two pages of 50 + 10, prefix filter, bad cursor and filter rejected, bad meta JSON shown as {}); console 43 (+4: due dates, logged request shape, role guard, nav); shared 185.
   - Not built: feature flags, WhatsApp settings and "Publish new notice version" (the notice version is a constant in the app today). "Settings" stays under Coming soon.
   - **Deploy:** the dataRequests index ships with the Firestore index deploy at release.
+- [x] **41 K3: C08 Zones and staff** (branch `phase2-k3`), admin only.
+  - Zones: name + districts (map cells come with the plots map page); create and delete, audited. Rules: `zones` read by staff, written by admins (id and shape checked); 1 rules test (11 asserts). Cost: ≤ 100 reads per visit.
+  - Staff: users with staff roles (≤ 25 reads a page). Role and zones go through the existing audited Worker route; "Remove access" sets the farmer role. Add a new staff member by id: the console's no-access screen now shows the person's id.
+  - Verified: rules 678; console 47 (+4: zone id and shape, role change bodies, uid check, role guard).

@@ -17,6 +17,7 @@ import {
   MapPin,
   Search,
   Sprout,
+  MapPinned,
   ScrollText,
   ShieldCheck,
   Users,
@@ -46,6 +47,7 @@ const PHASE1_ICONS = {
   ml: BrainCircuit,
   privacy: ShieldCheck,
   audit: ScrollText,
+  zones: MapPinned,
 } as const;
 
 export function ConsoleShell({ children }: { children: React.ReactNode }) {

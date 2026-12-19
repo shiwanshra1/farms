@@ -1108,3 +1108,20 @@ describe('A36 agent: my zone farmers list and requests raised for a farmer', () 
     await assertFails(db('agent').doc('serviceRequests/ag3').set(srDoc({ farmerId: 'f2', zoneId: OTHER_ZONE })));
   });
 });
+
+describe('K3 zones: staff read, admins write', () => {
+  const zoneDoc = (extra: Doc = {}): Doc => ({ name: 'Ballia east', districtIds: ['up-ballia'], cells: [], managerUids: [], ...meta, ...extra });
+  it('admin creates and renames a zone; shape and id checked; staff read; others cannot', async () => {
+    await assertSucceeds(db('admin').doc('zones/ballia-east').set(zoneDoc()));
+    await assertSucceeds(db('admin').doc('zones/ballia-east').set(zoneDoc({ name: 'Ballia East' })));
+    await assertFails(db('admin').doc('zones/Ballia East').set(zoneDoc()));
+    await assertFails(db('admin').doc('zones/z-empty').set(zoneDoc({ districtIds: [] })));
+    await assertFails(db('admin').doc('zones/z-extra').set(zoneDoc({ phone: '+919800000001' })));
+    await assertFails(db('zoneManager').doc('zones/z-zm').set(zoneDoc()));
+    await assertSucceeds(db('agent').doc('zones/ballia-east').get());
+    await assertSucceeds(db('zoneManager').doc('zones/ballia-east').get());
+    await assertFails(db('farmer').doc('zones/ballia-east').get());
+    await assertFails(db('zoneManager').doc('zones/ballia-east').delete());
+    await assertSucceeds(db('admin').doc('zones/ballia-east').delete());
+  });
+});
