@@ -478,6 +478,11 @@ service cloud.firestore {
     // B18 marketplace (§9.1). Listings and orders are written only by the Worker (it keeps the D1
     // catalogue mirror and the cascade in step). Phones live in orders/{id}/private/contact, opened
     // to the two parties only once a seller has accepted.
+    // A31 §9.2: buyers directory (business names and numbers, kept by staff).
+    match /buyers/{id} {
+      allow read: if signedIn();
+      allow write: if isApprover();
+    }
     match /listings/{id} {
       allow read: if (signedIn() && myFarmerId() != '' && existing().sellerFarmerId == myFarmerId()) || isApprover();
       allow write: if false;

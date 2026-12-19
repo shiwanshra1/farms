@@ -104,6 +104,8 @@ export function RemindersSync() {
       // A27/A28: a job offer opens partner jobs; a booking update opens that booking.
       else if (d.kind === 'job_offer') router.push('/partner');
       else if (d.kind === 'booking' && d.bookingId) router.push({ pathname: '/booking/[id]', params: { id: d.bookingId } });
+      // A31: a new order offer or an order update opens that order.
+      else if ((d.kind === 'order_offer' || d.kind === 'order') && d.orderId) router.push({ pathname: '/market/order/[id]', params: { id: d.orderId } });
     });
     // Re-register only for a new sign-in; the user object changes on token refresh.
   }, [uid]);

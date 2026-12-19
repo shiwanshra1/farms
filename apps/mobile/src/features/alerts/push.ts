@@ -20,7 +20,7 @@ export async function registerPushToken(user: User, token: string): Promise<void
   if (!res.ok) throw new Error(`push-token ${res.status}`);
 }
 
-export type PushData = { kind?: string; riskEventId?: string; alertId?: string; id?: string; bookingId?: string };
+export type PushData = { kind?: string; riskEventId?: string; alertId?: string; id?: string; bookingId?: string; orderId?: string };
 
 /**
  * Registers this phone for alert pushes and routes taps. `open` gets the message data.
@@ -44,7 +44,7 @@ export function startPush(user: User, open: (data: PushData) => void): () => voi
     if (!n?.title) return;
     void Notifications.scheduleNotificationAsync({
       content: { title: n.title, body: n.body ?? '', data: { ...(msg.data ?? {}), kind: String(msg.data?.kind ?? 'push') } },
-      trigger: { channelId: msg.data?.kind === 'job_offer' ? JOBS_CHANNEL : ALERT_CHANNEL },
+      trigger: { channelId: msg.data?.kind === 'job_offer' || msg.data?.kind === 'order_offer' ? JOBS_CHANNEL : ALERT_CHANNEL },
     });
   });
   const offOpened = onNotificationOpenedApp(m, (msg) => open((msg.data ?? {}) as PushData));
