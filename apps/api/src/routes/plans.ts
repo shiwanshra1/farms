@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import {
   CROP_COMMODITIES,
+  costsWithLogs,
   cropProjection,
   recommend,
   sendPush,
@@ -244,6 +245,18 @@ export const plans = new Hono<AppEnv>()
       .pick({ cropId: true, variantId: true, sowDate: true, areaAcres: true, costs: true })
       .safeParse(planRaw);
     if (!plan.success) throw new ApiError(404, 'not_found', 'No such crop plan.');
+    // A24: costs logged with actions add up into "My actual costs" (1 query, a few dozen docs a season).
+    const logs = await fs
+      .query(sub.logs, {
+        parent: path.farmer(farmerId),
+        where: [['planId', 'EQUAL', planId]],
+        limit: 500,
+      })
+      .catch(() => []);
+    const costs = costsWithLogs(
+      plan.data.costs,
+      logs.map((l) => l.data as Record<string, unknown>),
+    );
 
     const bundle = await loadBundle(c.env);
     const variant = bundle.variants.find((v) => v.id === plan.data.variantId);
@@ -280,7 +293,7 @@ export const plans = new Hono<AppEnv>()
     const commodity = bundle.commodities?.find((x) => x.cropId === plan.data.cropId);
     const projection = cropProjection({
       planId,
-      plan: plan.data,
+      plan: { ...plan.data, ...(costs ? { costs } : {}) },
       variant,
       costRows: bundle.costs?.filter((r) => r.cropId === plan.data.cropId),
       stateId: farmer.stateId,

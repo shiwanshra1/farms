@@ -139,3 +139,31 @@ export function cropProjection(i: ProjectionInput): CropProjection | null {
     ...(fc ? { forecastMethod: fc.method } : {}),
   };
 }
+
+/** A24: which "My actual costs" item an action log's chip spends on. */
+export const ACTION_COST_ITEM: Record<string, CostItem> = {
+  sowing: 'seed',
+  irrigation: 'irrigation',
+  fertiliser: 'fertiliser',
+  spray: 'plant_protection',
+  weeding: 'labour',
+  other: 'other',
+};
+
+/**
+ * A24: the costs the farmer logged with actions (§8.1), added up per item, merged under the items
+ * they typed in "My actual costs" (a typed item wins: it is their total for that item).
+ */
+export function costsWithLogs(
+  typed: Partial<Record<CostItem, number>> | undefined,
+  logs: { kind?: unknown; chip?: unknown; costRs?: unknown; deletedAt?: unknown }[],
+): Partial<Record<CostItem, number>> | undefined {
+  const logged: Partial<Record<CostItem, number>> = {};
+  for (const l of logs) {
+    if (l.kind !== 'action' || l.deletedAt || typeof l.costRs !== 'number' || l.costRs <= 0) continue;
+    const item = ACTION_COST_ITEM[typeof l.chip === 'string' ? l.chip : 'other'] ?? 'other';
+    logged[item] = (logged[item] ?? 0) + Math.round(l.costRs);
+  }
+  const out = { ...logged, ...(typed ?? {}) };
+  return Object.keys(out).length ? out : undefined;
+}

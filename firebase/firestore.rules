@@ -83,6 +83,39 @@ service cloud.firestore {
         && !('bankAccount' in f) && !('accountNumber' in f);
     }
     // UX 1.1 (U9): the farmer's own costs for a crop, per item, whole rupees.
+    // ---- A24 logs (shared farmLog). planId optional for action and problem.
+    function optPlan(l) { return !('planId' in l) || l.planId is string; }
+    function validTaskDone(l) {
+      return l.kind == 'task_done' && l.planId is string && l.taskKey is string;
+    }
+    function validAction(l) {
+      return l.kind == 'action' && optPlan(l)
+        && (!('chip' in l) || l.chip in ['sowing', 'irrigation', 'fertiliser', 'spray', 'weeding', 'other'])
+        && optNum(l, 'qty', 0, 1000000) && optNum(l, 'costRs', 0, 10000000)
+        && (!('qtyUnit' in l) || (l.qtyUnit is string && l.qtyUnit.size() <= 20));
+    }
+    function validProblem(l) {
+      return l.kind == 'problem' && optPlan(l)
+        && (!('chip' in l) || l.chip in ['pest', 'disease', 'water_logging', 'dry_spell', 'hail', 'animal_damage', 'other'])
+        && (!('severity' in l) || l.severity in [1, 2, 3])
+        && optNum(l, 'affectedPct', 0, 100);
+    }
+    function validHarvest(l) {
+      return l.kind == 'harvest' && l.planId is string
+        && l.qty is number && l.qty >= 0 && l.qty <= 1000000
+        && l.qtyUnit in ['qtl', 'kg'] && l.soldNow is bool && l.lastPicking is bool
+        && optNum(l, 'priceRsPerQtl', 0, 10000000)
+        && (!('soldWhere' in l) || l.soldWhere in ['mandi', 'trader', 'marketplace', 'other'])
+        && (!('grade' in l) || (l.grade is string && l.grade.size() <= 20));
+    }
+    function validFeedback(l) {
+      return l.kind == 'feedback' && l.planId is string
+        && l.overall is int && l.overall >= 1 && l.overall <= 5
+        && l.adviceRight in ['yes', 'partly', 'no'] && l.growAgain is bool
+        && l.wentWrong is list && l.wentWrong.size() <= 8
+        && l.wentWrong.hasOnly(['weather', 'pests', 'price', 'water', 'labour', 'seed', 'advice', 'other']);
+    }
+
     function validCosts(p) {
       return !('costs' in p) || (
         p.costs is map
@@ -158,14 +191,14 @@ service cloud.firestore {
         allow delete: if false;
       }
 
-      // Phase 1 writes only care-task completions.
+      // Care-task completions (Phase 1) and the A24 logs: action, problem, harvest, feedback (§8).
       match /logs/{logId} {
         allow read: if canUseFarm();
         allow create: if canUseFarm() && hasMeta()
-          && incoming().kind == 'task_done'
-          && incoming().planId is string && incoming().plotId is string
-          && incoming().taskKey is string && isLocalDate(incoming().date)
-          && optString('note', 500);
+          && incoming().plotId is string && isLocalDate(incoming().date)
+          && optString('note', 500)
+          && (validTaskDone(incoming()) || validAction(incoming()) || validProblem(incoming())
+            || validHarvest(incoming()) || validFeedback(incoming()));
         allow update: if canUseFarm() && hasMeta()
           && changedKeys().hasOnly(['note', 'deletedAt', 'updatedAt'])
           && optString('note', 500);

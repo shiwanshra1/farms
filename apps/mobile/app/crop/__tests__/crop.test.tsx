@@ -100,8 +100,10 @@ describe('F19 Crop timeline', () => {
     expect((saveTaskDone as jest.Mock).mock.calls[0]).toEqual(['f1', { kind: 'task_done', planId: 'cp1', plotId: 'p1', taskKey: 'wheat-weed', date: istToday(), schemaVersion: 1 }]);
     // Done tasks leave the "next tasks" list.
     await waitFor(() => expect(screen.queryByTestId('task-wheat-weed-done')).toBeNull());
-    // Later phases are only Coming soon.
-    expect(screen.getByTestId('crop-logHarvest')).toHaveTextContent(/Coming soon/);
+    // A24: the log buttons open the log screen for this crop.
+    await press('crop-log-harvest');
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/log/[planId]', params: { planId: 'cp1', kind: 'harvest', crop: expect.any(String) } });
+    expect(screen.queryByTestId('crop-log-feedback')).toBeNull();
     await press('crop-care');
     expect(router.push).toHaveBeenCalledWith({ pathname: '/crop/care', params: { planId: 'cp1' } });
   });

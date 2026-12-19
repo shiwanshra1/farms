@@ -1,4 +1,4 @@
-import { collection, deleteField, doc, getDoc, getDocs, getDocsFromCache, query, serverTimestamp, setDoc, updateDoc, where } from '@react-native-firebase/firestore';
+import { collection, deleteField, doc, getDoc, getDocs, getDocsFromCache, query, serverTimestamp, setDoc, updateDoc, where, writeBatch } from '@react-native-firebase/firestore';
 import { path, type CostItem } from '@anvaddya/shared';
 import { firestore } from '@/lib/firebase';
 import { parsePlan, type PlanDoc, type SavedPlan, type TaskDoneLog } from './crop';
@@ -43,4 +43,27 @@ export function saveRunningCrop(farmerId: string, plan: PlanDoc): { id: string; 
 export async function saveCosts(farmerId: string, planId: string, costs: Partial<Record<CostItem, number>>): Promise<void> {
   const ref = doc(firestore(), path.cropPlan(farmerId, planId));
   await updateDoc(ref, { costs: Object.keys(costs).length ? costs : deleteField(), updatedAt: serverTimestamp() });
+}
+
+/**
+ * A24 logs: exactly one `logs` doc per log. The last picking of a harvest also closes the plan
+ * (`status: 'harvested'`) in the same batch. Queued offline like every write here.
+ */
+export function saveLog(
+  farmerId: string,
+  log: Record<string, unknown>,
+  closePlanId?: string,
+): { id: string; written: Promise<void> } {
+  const db = firestore();
+  const ref = doc(collection(db, path.logs(farmerId)));
+  const batch = writeBatch(db);
+  batch.set(ref, { ...log, ...stamps() });
+  if (closePlanId) batch.update(doc(db, path.cropPlan(farmerId, closePlanId)), { status: 'harvested', updatedAt: serverTimestamp() });
+  return { id: ref.id, written: batch.commit() };
+}
+
+/** A24: this plan's logs (the same query the timeline already makes; served from cache offline). */
+export async function planLogs(farmerId: string, planId: string): Promise<Record<string, unknown>[]> {
+  const snap = await getDocs(query(collection(firestore(), path.logs(farmerId)), where('planId', '==', planId)));
+  return snap.docs.map((d) => d.data() as Record<string, unknown>);
 }
