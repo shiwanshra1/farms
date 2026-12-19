@@ -566,3 +566,11 @@ Spec `docs/PHASE_2_SPEC.md`, plan `docs/PHASE_2_ROADMAP.md` (44 steps, pilot reg
   - Worker: risk alert titles, dates, the "open the app" line and the plan-ready push in all four. The risk text picker now uses the same fallback chain. Other Worker texts fall back.
   - Verified: `a37c.test.ts` (16): every common key; core screens complete; no unknown keys; same `{{placeholders}}`; written in the right script; the fallback order; voice code. Worker +1 test. Mobile 465, api 180.
   - **Founder:** native speakers check te/kn/ml/as (all PLACEHOLDER), and confirm the English-first fallback for the South.
+- [x] **43 C12d Wave 4 crop content** (branch `phase2-c12d`). **Every record is PLACEHOLDER. It stays off until the founder verifies it.**
+  - 7 new crops: chilli, coconut, rubber, turmeric, black pepper, cardamom and arecanut.
+  - 3 new agro regions: Krishna-Godavari (AP), North Karnataka, Kerala Midlands.
+  - 13 regional variants, including paddy (AP, Kerala) and cotton (North Karnataka). Perennial crops have a first-year establishment budget; yield is 0 until year 3 or later.
+  - 7 care plans and 7 mandi price medians.
+  - No district or state default points at the new regions yet, the same as Wave 2. Assam already uses `northeast-hills` (tea, ginger, pineapple, orange).
+  - Verified: a new content test, C12d (every record is PLACEHOLDER; every variant has its care plan and price median; the regions exist and stay off). Bundle count tests now expect 30 crops. All suites pass.
+  - **Founder:** verify the crop values, then point the Wave 4 districts (Guntur, Krishna, NTR, Belagavi, Dharwad, Thrissur, Palakkad, Ernakulam) at the new regions.

@@ -68,7 +68,7 @@ describe('content bundle (B3)', () => {
 
   it('builds from packages/content and validates with Zod', async () => {
     const { bundle, json } = await buildBundle(files(), now);
-    expect(bundle.crops).toHaveLength(23);
+    expect(bundle.crops).toHaveLength(30);
     expect(bundle.thresholds.heavyRainMm).toBeGreaterThan(0);
     // The app validates the shared part with the shared schema.
     expect(contentBundle.safeParse(JSON.parse(json)).success).toBe(true);
@@ -225,7 +225,7 @@ describe('GET /v1/content/bundle', () => {
     expect(res.headers.get('cache-control')).toContain('max-age');
     const body = (await res.json()) as { version: string; crops: unknown[] };
     expect(body.version).toBe(version);
-    expect(body.crops).toHaveLength(23);
+    expect(body.crops).toHaveLength(30);
   });
 
   it('answers 304 with one KV read when the phone has this version', async () => {

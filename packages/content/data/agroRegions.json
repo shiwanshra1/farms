@@ -67,5 +67,27 @@
     "id": "khandesh-mh",
     "name": { "hi": "खानदेश (जलगाँव)", "en": "Khandesh (Jalgaon)" },
     "states": []
+  },
+  {
+    "id": "krishna-godavari-ap",
+    "name": { "hi": "कृष्णा-गोदावरी डेल्टा", "en": "Krishna-Godavari Delta", "te": "కృష్ణా-గోదావరి డెల్టా" },
+    "states": ["AP"],
+    "_placeholderNote": "PLACEHOLDER — founder to verify (C12d Wave 4 draft; off until verified)"
+  },
+  {
+    "id": "north-karnataka",
+    "name": {
+      "hi": "उत्तर कर्नाटक पठार",
+      "en": "North Karnataka Plateau",
+      "kn": "ಉತ್ತರ ಕರ್ನಾಟಕ ಪ್ರಸ್ಥಭೂಮಿ"
+    },
+    "states": ["KA"],
+    "_placeholderNote": "PLACEHOLDER — founder to verify (C12d Wave 4 draft; off until verified)"
+  },
+  {
+    "id": "kerala-midland",
+    "name": { "hi": "केरल मध्य भूमि", "en": "Kerala Midlands", "ml": "കേരള ഇടനാട്" },
+    "states": ["KL"],
+    "_placeholderNote": "PLACEHOLDER — founder to verify (C12d Wave 4 draft; off until verified)"
   }
 ]
