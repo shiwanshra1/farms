@@ -33,6 +33,7 @@ export function engineContent(bundle: ContentBundle, raw: string): EngineContent
       ...(bundle.compatibility ? { compatibility: bundle.compatibility } : {}),
       ...(bundle.combos ? { combos: bundle.combos } : {}),
       ...(bundle.livestock ? { livestock: bundle.livestock } : {}),
+      ...(bundle.rotations ? { rotations: bundle.rotations } : {}),
       medianRsPerQtl: Object.fromEntries(
         Object.entries(medians).filter((e): e is [string, number] => typeof e[1] === 'number'),
       ),

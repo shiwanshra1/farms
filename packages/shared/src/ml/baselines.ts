@@ -164,6 +164,8 @@ export const FARMER_REASONS = [
   'margin_high',
   'loss_likely',
   'rotation',
+  'rotation_good',
+  'rotation_avoid',
   'failed_before',
 ] as const;
 

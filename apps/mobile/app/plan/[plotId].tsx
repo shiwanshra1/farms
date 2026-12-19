@@ -63,14 +63,15 @@ const monthName = (ym: string, lang: string) => {
 export default function PlanScreen() {
   const { t, lang } = useT();
   const chain = fallbackChain(lang);
-  const { plotId } = useLocalSearchParams<{ plotId: string }>();
+  // A25: Plan next season opens this with the crop picked (`named`) and the season's first day (`sow`).
+  const { plotId, named: namedParam, sow } = useLocalSearchParams<{ plotId: string; named?: string; sow?: string }>();
   const { data, failed, reload, user } = usePlan(plotId);
   const [asking, setAsking] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [compare, setCompare] = useState<string[]>([]);
   const [chosen, setChosen] = useState<string[]>([]);
   const [tab, setTab] = useState<PlanTab>('best');
-  const [named, setNamed] = useState<string | null>(null);
+  const [named, setNamed] = useState<string | null>(namedParam || null);
 
   useFocusEffect(
     useCallback(() => {
@@ -113,7 +114,8 @@ export default function PlanScreen() {
     setAsking(true);
     setProblem(null);
     try {
-      await (named ? requestPlan(user, data.plot.id, named) : requestPlan(user, data.plot.id));
+      const args: [string?, string?] = sow ? [named ?? undefined, sow] : named ? [named] : [];
+      await requestPlan(user, data.plot.id, ...args);
       await reload();
     } catch {
       setProblem(t('plan.askFailed'));
@@ -199,6 +201,11 @@ export default function PlanScreen() {
         ) : null}
         {state === 'none' || state === 'rejected' ? (
           <Card title={t('plan.planning')} speak={t('plan.planning')}>
+            {sow ? (
+              <AppText weight="medium" testID="plan-sow">
+                {t('next.seasonFrom', { date: sow })}
+              </AppText>
+            ) : null}
             <ChoiceRow
               testID="plan-named-none"
               label={t('plan.suggestForMe')}

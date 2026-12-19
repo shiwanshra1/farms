@@ -182,6 +182,42 @@ describe('B5 plan routes', () => {
       if (r2.verdict !== 'avoid') expect(r2.reasons).toContain('water_ok');
   });
 
+  it("B16: a plot's harvested plans count as its last crops; other plots' history does not", async () => {
+    await fs.set(`farmers/${FARMER}/plots/p2`, {
+      agroRegionId: 'middle-gangetic-up',
+      districtId: 'up-ballia',
+      soilType: 'alluvial',
+      waterSources: ['tubewell'],
+    });
+    await fs.set(`farmers/${FARMER}/cropPlans/cp-harvested`, {
+      plotId: 'p2',
+      cropId: 'wheat',
+      variantId: 'wheat-up-east-rabi',
+      sowDate: '2026-11-10',
+      areaAcres: 1,
+      status: 'harvested',
+    });
+    await fs.set(`farmers/${FARMER}/cropPlans/cp-active`, {
+      plotId: 'p2',
+      cropId: 'mustard',
+      variantId: 'mustard-x',
+      sowDate: '2026-11-12',
+      areaAcres: 1,
+      status: 'active',
+    });
+    await fs.set(`farmers/${FARMER}/history/p1_kharif_2026`, {
+      plotId: 'p1',
+      cropId: 'paddy',
+      season: 'kharif',
+      year: 2026,
+      problems: [],
+    });
+    const r = await api('/v1/plans/request', farmerTok, { plotId: 'p2', targetSowDate: '2027-06-20' });
+    expect(r.status).toBe(201);
+    const doc = (await fs.get<Recommendation>(`recommendations/${r.body.id as string}`))!.data;
+    expect(doc.engineInputs!.history).toEqual([{ cropId: 'wheat', season: 'rabi', year: 2026, problems: [] }]);
+  });
+
   it("a farmer cannot ask for another farmer's plot, and a plot without soil and water is refused", async () => {
     // A farmer's farmerId comes from the token; one in the body is ignored.
     const r = await api('/v1/plans/request', farmerTok, {

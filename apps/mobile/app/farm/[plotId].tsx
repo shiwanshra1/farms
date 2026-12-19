@@ -225,6 +225,13 @@ export default function PlotDetailScreen() {
           onPress={() => router.push({ pathname: '/onboarding/land', params: { edit: plot.id } })}
         />
         <BigButton
+          testID="plot-next-season"
+          label={t('next.title')}
+          icon="calendar-arrow-right"
+          variant="secondary"
+          onPress={() => router.push({ pathname: '/plan/next/[plotId]', params: { plotId: plot.id } })}
+        />
+        <BigButton
           testID="plot-plan"
           label={t('plan.title')}
           icon="sprout"

@@ -126,10 +126,34 @@ async function runEngine(
   const plot = engineFields.safeParse(raw);
   if (!plot.success)
     throw new ApiError(409, 'plot_incomplete', 'Mark soil and water for this plot first.');
-  const history = (await fs.query(sub.history, { parent: path.farmer(farmerId) }))
-    .map((d) => historyFields.safeParse(d.data))
-    .flatMap((r) => (r.success ? [r.data] : []));
   const bundle = await loadBundle(env);
+  // M-NEXT (B16): this plot's history only, plus its harvested crop plans as seasons grown
+  // (+1 query: a plot has a few plans a year).
+  const [historyDocs, harvested] = await Promise.all([
+    fs.query(sub.history, { parent: path.farmer(farmerId) }),
+    fs
+      .query(sub.cropPlans, {
+        parent: path.farmer(farmerId),
+        where: [
+          ['plotId', 'EQUAL', plotId],
+          ['status', 'EQUAL', 'harvested'],
+        ],
+        limit: 20,
+      })
+      .catch(() => []),
+  ]);
+  const history = [
+    ...historyDocs
+      .filter((d) => (d.data as { plotId?: unknown }).plotId === undefined || (d.data as { plotId?: unknown }).plotId === plotId)
+      .map((d) => historyFields.safeParse(d.data))
+      .flatMap((r) => (r.success ? [r.data] : [])),
+    ...harvested.flatMap((d) => {
+      const p = d.data as { cropId?: unknown; variantId?: unknown; sowDate?: unknown };
+      const v = bundle.variants.find((x) => x.id === p.variantId);
+      if (typeof p.cropId !== 'string' || typeof p.sowDate !== 'string' || !v) return [];
+      return [{ cropId: p.cropId, season: v.season, year: Number(p.sowDate.slice(0, 4)), problems: [] }];
+    }),
+  ];
   const extra = mlFields.safeParse(raw);
   const districtLgd = lgdCode.safeParse(plot.data.districtId).success
     ? plot.data.districtId
@@ -162,6 +186,7 @@ async function runEngine(
       ...(bundle.compatibility ? { compatibility: bundle.compatibility } : {}),
       ...(bundle.combos ? { combos: bundle.combos } : {}),
       ...(bundle.livestock ? { livestock: bundle.livestock } : {}),
+      ...(bundle.rotations ? { rotations: bundle.rotations } : {}),
       medianRsPerQtl: Object.fromEntries(
         Object.entries(bundle.mandis.medianRsPerQtlByCrop).filter(
           (e): e is [string, number] => typeof e[1] === 'number',
