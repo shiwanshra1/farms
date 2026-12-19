@@ -10,6 +10,7 @@ import {
   soilType,
   stateId,
   waterSource,
+  SETUP_KINDS,
 } from '@anvaddya/shared';
 
 /**
@@ -91,6 +92,8 @@ export interface ContentFiles {
   rotations?: unknown[];
   /** A26 organic toolkit (recipes, 3-year plan, soil actions): PLACEHOLDER until verified. */
   organic?: unknown;
+  /** A29 setup catalogue (what, typical cost, subsidy hint): PLACEHOLDER until verified. */
+  setup?: unknown[];
   /** M7: trained model files for the phone (not `serverOnly`; checked by the content script). */
   models?: unknown[];
 }
@@ -113,6 +116,7 @@ const AGRONOMIC_LISTS = [
   'combos',
   'livestock',
   'rotations',
+  'setup',
 ] as const;
 const AGRONOMIC_OBJECTS = [
   'thresholds',
@@ -201,6 +205,11 @@ export function comboProblems(b: FullBundle): string[] {
   const recipes = new Set((b.organic?.recipes ?? []).map((r) => r.id));
   for (const t of [...(b.organic?.plan ?? []), ...(b.organic?.soilActions ?? [])])
     if (t.recipeId && !recipes.has(t.recipeId)) out.push(`organic ${t.id}: unknown recipe "${t.recipeId}"`);
+  // A29: every setup card is a known kind, priced min ≤ max.
+  for (const it of b.setup ?? []) {
+    if (!(SETUP_KINDS as readonly string[]).includes(it.kind)) out.push(`setup: unknown kind "${it.kind}"`);
+    if (it.costRs.min > it.costRs.max) out.push(`setup ${it.kind}: cost min above max`);
+  }
   for (const a of b.organic?.soilActions ?? [])
     if (a.when.afterFamily && !families.has(a.when.afterFamily))
       out.push(`organic ${a.id}: unknown family "${a.when.afterFamily}"`);
@@ -253,6 +262,7 @@ export async function buildBundle(
     ...(files.livestock ? { livestock: files.livestock } : {}),
     ...(files.rotations ? { rotations: files.rotations } : {}),
     ...(files.organic ? { organic: files.organic } : {}),
+    ...(files.setup ? { setup: files.setup } : {}),
     ...(files.models?.length ? { models: files.models } : {}),
   };
   const modelBytes = files.models?.length ? JSON.stringify(files.models).length : 0;

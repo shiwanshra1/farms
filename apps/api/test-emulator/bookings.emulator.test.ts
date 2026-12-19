@@ -177,6 +177,28 @@ describe('B17 bookings', () => {
     expect(read.status).toBe(403);
   });
 
+  it('A29 C17 verify sets the partner claims (keeping farmerId), pause takes them off the rota; staff only', async () => {
+    const pv = await signIn('pv.partner@example.test', { role: 'farmer', farmerId: 'f-pv' });
+    const uid = await uidOf(pv);
+    await fs.set(`users/${uid}`, { role: 'farmer', farmerId: 'f-pv', displayName: '', providers: ['google'], createdAt: AT, updatedAt: AT, schemaVersion: 1 });
+    await fs.set(`partners/${uid}`, partnerDoc(uid, { uid, status: 'pending', available: false }));
+    const admin = await signIn('pv.admin@example.test', { role: 'admin' });
+    const status = async (token: string, body: unknown) => {
+      const res = await createApp().request(`/v1/admin/partners/${uid}/status`, { method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: JSON.stringify(body) }, env());
+      return { status: res.status, body: (await res.json()) as Record<string, unknown> };
+    };
+    expect((await status(pv, { status: 'active' })).status).toBe(403);
+    expect((await status(admin, { status: 'verified' })).status).toBe(400);
+    expect((await status(admin, { status: 'active' })).body).toEqual({ id: uid, status: 'active', claims: true });
+    const look = await fetch(`${idt}/accounts:lookup?key=demo-key`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken: pv }) });
+    const attrs = JSON.parse(((await look.json()) as { users: { customAttributes: string }[] }).users[0]!.customAttributes) as Record<string, unknown>;
+    expect(attrs).toEqual({ role: 'partner', partnerId: uid, farmerId: 'f-pv' });
+    expect((await fs.get<Record<string, unknown>>(`users/${uid}`))?.data.role).toBe('partner');
+    expect((await fs.get<Record<string, unknown>>(`partners/${uid}`))?.data.status).toBe('active');
+    expect((await status(admin, { status: 'suspended' })).body).toMatchObject({ status: 'suspended' });
+    expect((await fs.get<Record<string, unknown>>(`partners/${uid}`))?.data).toMatchObject({ status: 'suspended', available: false });
+  });
+
   it('A28 partner: apply → verified → offers without phone → accept → forward-only status → done writes the ledger; earnings match it', async () => {
     const pe = await signIn('pe.partner@example.test', { role: 'farmer' });
     const uid = await uidOf(pe);

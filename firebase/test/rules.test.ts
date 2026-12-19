@@ -813,3 +813,53 @@ describe('A28 partners and ledger', () => {
     await assertFails(partner('pa').collection('bookings').where('partnerId', '==', 'pb').get());
   });
 });
+
+describe('A29 setup projects and dispatch reschedule', () => {
+  const setupDoc = (patch: Doc = {}): Doc => ({ farmerId: 'f1', zoneId: ZONE, kind: 'drip', plotId: 'p1', stage: 'survey', preferredDates: ['2026-12-22'], notes: 'Two acres of vegetables', payments: [], ...meta, ...patch });
+  const quote = { lines: [{ item: 'Drip kit', qty: 2, unitRs: 30000, subsidyRs: 20000 }], totalRs: 60000, subsidyRs: 20000, validTill: '2027-01-15', status: 'sent' };
+  const seed = (id: string, patch: Doc = {}) =>
+    env.withSecurityRulesDisabled(async (ctx) => {
+      await ctx.firestore().doc(`setupProjects/${id}`).set(setupDoc(patch));
+    });
+
+  it('the farmer asks for a survey in their own zone; not past survey, not with a quote or payments', async () => {
+    await assertSucceeds(db('farmer').doc('setupProjects/s1').set(setupDoc()));
+    await assertFails(db('otherFarmer').doc('setupProjects/s2').set(setupDoc()));
+    await assertFails(db('farmer').doc('setupProjects/s3').set(setupDoc({ stage: 'quote' })));
+    await assertFails(db('farmer').doc('setupProjects/s4').set(setupDoc({ quote })));
+    await assertFails(db('farmer').doc('setupProjects/s5').set(setupDoc({ payments: [{ amountRs: 1 }] })));
+    await assertFails(db('farmer').doc('setupProjects/s6').set(setupDoc({ kind: 'swimming_pool' })));
+    await assertFails(db('farmer').doc('setupProjects/s7').set(setupDoc({ zoneId: OTHER_ZONE })));
+  });
+  it('read: the farmer and zone staff', async () => {
+    await seed('s1');
+    await assertSucceeds(db('farmer').doc('setupProjects/s1').get());
+    await assertSucceeds(db('agent').doc('setupProjects/s1').get());
+    await assertFails(db('otherFarmer').doc('setupProjects/s1').get());
+    await assertFails(db('agentOther').doc('setupProjects/s1').get());
+  });
+  it('accept quote: one write, only the status of a sent quote', async () => {
+    await seed('s1', { stage: 'quote', quote });
+    await assertFails(db('farmer').doc('setupProjects/s1').update({ quote: { ...quote, totalRs: 1, status: 'accepted' }, updatedAt: AT }));
+    await assertFails(db('farmer').doc('setupProjects/s1').update({ stage: 'build', updatedAt: AT }));
+    await assertSucceeds(db('farmer').doc('setupProjects/s1').update({ quote: { ...quote, status: 'accepted' }, updatedAt: AT }));
+    await assertFails(db('farmer').doc('setupProjects/s1').update({ quote: { ...quote, status: 'declined' }, updatedAt: AT }));
+    await seed('s2');
+    await assertFails(db('farmer').doc('setupProjects/s2').update({ quote: { ...quote, status: 'accepted' }, updatedAt: AT }));
+  });
+  it('zone staff move stages, write the quote and record payments; not the owner or kind', async () => {
+    await seed('s1');
+    await assertSucceeds(db('agent').doc('setupProjects/s1').update({ stage: 'quote', quote, updatedAt: AT }));
+    await assertSucceeds(db('agent').doc('setupProjects/s1').update({ payments: [{ amountRs: 10000, at: AT, method: 'upi', confirmedBy: 'staff' }], updatedAt: AT }));
+    await assertFails(db('agent').doc('setupProjects/s1').update({ farmerId: 'f2', updatedAt: AT }));
+    await assertFails(db('agent').doc('setupProjects/s1').update({ stage: 'done', updatedAt: AT }));
+    await assertFails(db('agentOther').doc('setupProjects/s1').update({ stage: 'design', updatedAt: AT }));
+  });
+  it('dispatch staff may reschedule a booking', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await ctx.firestore().doc('bookings/r1').set({ farmerId: 'f1', zoneId: ZONE, status: 'dispatch', date: '2026-12-20', slot: 'morning', ...meta });
+    });
+    await assertSucceeds(db('agent').doc('bookings/r1').update({ date: '2026-12-22', slot: 'afternoon', updatedAt: AT }));
+    await assertFails(db('agent').doc('bookings/r1').update({ date: 'tomorrow', updatedAt: AT }));
+  });
+});

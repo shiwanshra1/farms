@@ -4,6 +4,7 @@ import type { AppEnv } from '../env';
 import { ApiError } from '../lib/errors';
 import { firestore } from '../lib/firebase';
 import { requireAuth } from '../middleware/auth';
+import { farmerIdOf } from '../lib/claims';
 import { defaultPush } from '../jobs/alertSender';
 import { Budget, BookingError, acceptBooking, advanceBooking } from '../bookings/service';
 import { moveBooking, offersFor } from '../bookings/partner';
@@ -32,7 +33,7 @@ bookings.post('/:id/broadcast', requireAuth, async (c) => {
   const fs = firestore(c.env);
   const doc = await fs.get<Booking>(path.booking(id));
   if (!doc) throw new ApiError(404, 'not_found', 'No such booking.');
-  if (!isStaff(user.role) && !(user.role === 'farmer' && user.farmerId === doc.data.farmerId))
+  if (!isStaff(user.role) && farmerIdOf(user) !== doc.data.farmerId)
     throw new ApiError(403, 'forbidden', 'You do not have access to this.');
   // Already rung (or past requested): the dispatcher owns it from here.
   if (doc.data.status !== 'requested' || doc.data.roundEndsAt)

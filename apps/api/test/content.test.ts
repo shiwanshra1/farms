@@ -36,6 +36,7 @@ const files = (): ContentFiles =>
     livestock: data.livestock,
     rotations: data.rotations,
     organic: data.organic,
+    setup: data.setup,
   }) as ContentFiles;
 const now = new Date('2026-12-12T10:00:00Z');
 

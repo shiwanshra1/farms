@@ -11,6 +11,7 @@ import livestock from '../data/livestock.json';
 import mandiPlaceholders from '../data/mandiPlaceholders.json';
 import msp from '../data/msp.json';
 import organic from '../data/organic.json';
+import setup from '../data/setup.json';
 import pilotRegions from '../data/pilotRegions.json';
 import playbooks from '../data/playbooks.json';
 import privacyNotice from '../data/privacyNotice.json';
@@ -54,6 +55,8 @@ export const contentData = {
   rotations,
   // A26 organic toolkit
   organic,
+  // A29 setup catalogue
+  setup,
 } as const;
 
 export {
@@ -63,6 +66,7 @@ export {
   livestock,
   rotations,
   organic,
+  setup,
   careTemplates,
   commodities,
   costs,

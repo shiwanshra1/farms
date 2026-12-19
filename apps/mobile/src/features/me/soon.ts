@@ -11,7 +11,6 @@ export type SoonGroup = (typeof SOON_GROUPS)[number];
 export const SOON = {
   crop_doctor: { icon: 'stethoscope', place: 'today', group: 'tools' },
   assistant: { icon: 'microphone', place: 'today', group: 'tools' },
-  setup_projects: { icon: 'file-document-edit-outline', place: 'seva', group: 'services' },
   pay_in_app: { icon: 'cash-fast', place: 'seva', group: 'market' },
   sell_produce: { icon: 'storefront-outline', place: 'mandi', group: 'market' },
   buyers: { icon: 'account-search-outline', place: 'mandi', group: 'market' },

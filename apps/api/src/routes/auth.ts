@@ -74,7 +74,7 @@ export const auth = new Hono<AppEnv>().post('/bootstrap', requireAuth, validateJ
   await fs.set(path.user(token.uid), { ...doc, ...(Array.isArray(notifyMe) ? { notifyMe } : {}) });
   // B10: the daily home pass covers farmers active in the last 30 days. Stamped on the first
   // sign-in of each IST day (at most one write a day); a profile not written yet is left alone.
-  if (farmerId && role === 'farmer' && istDay(existing?.lastLoginAt) !== istDay(now)) {
+  if (farmerId && (role === 'farmer' || role === 'partner') && istDay(existing?.lastLoginAt) !== istDay(now)) {
     await fs
       .commit([{ path: path.farmer(farmerId), data: { lastActiveAt: new Date(now) }, mask: ['lastActiveAt'], mustExist: true }])
       .catch(() => undefined);
@@ -83,7 +83,8 @@ export const auth = new Hono<AppEnv>().post('/bootstrap', requireAuth, validateJ
     await fs.set(path.emailIndex(email), { uid: token.uid, updatedAt: now, createdAt: now, schemaVersion: SCHEMA_VERSION });
   }
 
-  const want = normalizeClaims({ role, ...(farmerId ? { farmerId } : {}), ...(existing?.zones ? { zones: existing.zones } : {}) });
+  // A29: a verified partner keeps their partnerId claim across sign-ins.
+  const want = normalizeClaims({ role, ...(farmerId ? { farmerId } : {}), ...(existing?.zones ? { zones: existing.zones } : {}), ...(role === 'partner' && token.partnerId ? { partnerId: token.partnerId } : {}) });
   const claimsChanged = !sameClaims(token, want);
   if (claimsChanged) await setCustomClaims(firebaseConfig(c.env), token.uid, want);
 

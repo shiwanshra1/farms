@@ -1,6 +1,10 @@
 'use client';
 
 import {
+  CalendarCheck,
+  ClipboardList,
+  Handshake,
+  IndianRupee,
   Activity,
   BrainCircuit,
   CheckSquare,
@@ -31,6 +35,10 @@ const PHASE1_ICONS = {
   approvals: CheckSquare,
   farmers: Users,
   requests: Inbox,
+  bookings: CalendarCheck,
+  partners: Handshake,
+  rateCards: IndianRupee,
+  setupPipeline: ClipboardList,
   content: FileText,
   health: Activity,
   ml: BrainCircuit,
