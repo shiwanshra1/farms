@@ -80,6 +80,8 @@ export const plot = z.object({
   floodProne: z.boolean().optional(),
   /** 1.1: khasra / khatauni number, as the farmer writes it. */
   landRecordNo: z.string().trim().min(1).max(60).optional(),
+  /** A26 "My move to organic": the day the farmer started (the 3-year plan counts from it). */
+  organicStartedOn: localDate.optional(),
   ...docMeta,
 });
 export type Plot = z.infer<typeof plot>;

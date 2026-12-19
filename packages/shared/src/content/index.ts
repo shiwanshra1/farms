@@ -337,6 +337,55 @@ export const rotationRule = z.object({
 });
 export type RotationRule = z.infer<typeof rotationRule>;
 
+/** Organic toolkit (§8.5), content `organic.json`. Every record is a PLACEHOLDER until verified. */
+export const organicRecipe = z.object({
+  id: z.string(),
+  title: localized,
+  /** What it is for, one line. */
+  use: localized,
+  artKey: z.string().optional(),
+  /** Days until it is ready to use (shown, optional). */
+  readyInDays: z.number().int().min(0).max(365).optional(),
+  ingredients: z.array(localized).max(20).default([]),
+  steps: z.array(localized).min(1).max(20),
+});
+export type OrganicRecipe = z.infer<typeof organicRecipe>;
+
+export const ORGANIC_PHASES = ['conversion', 'green_manure', 'rotation', 'bio_inputs', 'buffer'] as const;
+/** One task of "My move to organic": `dayOffset` days after the farmer starts (3 years ≈ 1095). */
+export const organicPlanTask = z.object({
+  id: z.string(),
+  dayOffset: z.number().int().min(0).max(1200),
+  phase: z.enum(ORGANIC_PHASES),
+  title: localized,
+  howTo: localized,
+  recipeId: z.string().optional(),
+});
+export type OrganicPlanTask = z.infer<typeof organicPlanTask>;
+
+/** "Soil health" actions; shown when the plot matches (no condition = every plot). */
+export const soilAction = z.object({
+  id: z.string(),
+  when: z
+    .object({
+      soils: z.array(soilType).optional(),
+      /** Last crop on the plot was of this family. */
+      afterFamily: z.string().optional(),
+      waterSources: z.array(waterSource).optional(),
+    })
+    .default({}),
+  text: localized,
+  recipeId: z.string().optional(),
+});
+export type SoilAction = z.infer<typeof soilAction>;
+
+export const organicContent = z.object({
+  recipes: z.array(organicRecipe),
+  plan: z.array(organicPlanTask),
+  soilActions: z.array(soilAction),
+});
+export type OrganicContent = z.infer<typeof organicContent>;
+
 export const contentBundle = z.object({
   version: z.string(),
   publishedAt: z.iso.datetime(),
@@ -367,5 +416,7 @@ export const contentBundle = z.object({
   combos: z.array(comboPattern).optional(),
   livestock: z.array(livestockUnit).optional(),
   rotations: z.array(rotationRule).optional(),
+  /** A26 organic toolkit. */
+  organic: organicContent.optional(),
 });
 export type ContentBundle = z.infer<typeof contentBundle>;
