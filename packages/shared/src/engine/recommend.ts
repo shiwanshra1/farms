@@ -7,9 +7,11 @@ import type {
   RiskCalendarEntry,
   Threat,
   WaterSource,
+  RotationRule,
 } from '../content';
 import type { Combo } from '../models';
 import { COMBO, comboCandidates, searchCombos } from '../ml/combo';
+import { NEXT, rotationBonuses } from '../ml/next';
 import type { HistoryEntry, Plot, RankedCrop } from '../models';
 import { type EngineSnapshot, type ModelOutputs } from './snapshot';
 import {
@@ -140,6 +142,8 @@ export interface EngineInput {
     compatibility?: CompatibilityPair[];
     combos?: ComboPattern[];
     livestock?: LivestockUnit[];
+    /** M-NEXT rotation rules (§8.4); without them no rotation bonus is added. */
+    rotations?: RotationRule[];
   };
   /** D1 `cell_features` of the plot's cell (M1), when loaded. */
   cell?: CellFeatures;
@@ -427,6 +431,7 @@ export function recommend(input: EngineInput): EngineOutput {
 
   // 4. Score: the profit model's 0..100 score, lowered for crops that failed here before.
   const ranking = rankOptions(options);
+  const rotation = rotationBonuses(lastCrop, content.crops, content.rotations);
   const byVariant = new Map(ranking.map((r) => [r.variantId, r]));
   for (const s of scored) {
     const r = byVariant.get(s.variant.id)!;
@@ -435,6 +440,12 @@ export function recommend(input: EngineInput): EngineOutput {
     if (r.reasons.includes('loss_likely')) s.reasons.push('loss_likely');
     if (s.dropped) continue;
     s.score = Math.round(r.score * failedPenalty(s, failed));
+    // M-NEXT: + w5·rotationBonus from the founder's rotation rules after last season's crop.
+    const rot = rotation.get(s.crop.id);
+    if (rot && rot.bonus !== 0) {
+      s.score = Math.max(0, Math.min(100, Math.round(s.score + NEXT.rotationPoints * rot.bonus)));
+      s.reasons.push(rot.bonus > 0 ? 'rotation_good' : 'rotation_avoid');
+    }
   }
   for (const s of scored) {
     // Unique, known to the app, the hard-drop reasons first, at most 6.
