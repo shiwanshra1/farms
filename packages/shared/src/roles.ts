@@ -24,6 +24,8 @@ export const authClaims = z.object({
   farmerId: z.string().optional(),
   /** Zones an agent or zone manager works in. */
   zones: z.array(z.string()).max(20).optional(),
+  /** The partners/{partnerId} this login is (partners only; set by staff on verification, C17). */
+  partnerId: z.string().optional(),
 });
 export type AuthClaims = z.infer<typeof authClaims>;
 
