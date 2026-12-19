@@ -304,3 +304,15 @@ Spec `docs/PHASE_2_SPEC.md`, plan `docs/PHASE_2_ROADMAP.md` (44 steps, pilot reg
   - Verified:
     - mobile 351 (+6): helpers; hub routes incl. `organic_help`; recipe steps, Listen and Share; Start writes once and shows the tagged plan; care plan organic tasks; menu.
     - api content 14 (+1); rules 627 (+2).
+- [x] B17 — **19 Dec.** Bookings API + broadcast + cascade (§10.1, Worker side).
+  - `POST /v1/bookings/:id/broadcast` (booking owner or staff; only once) rings round 0.
+  - `POST /v1/bookings/:id/accept` (role partner): the first accept wins. The partner is found by `uid` (1 query); the booking is read, then written `assigned` (+ partner first name and phone) with an **updateTime precondition** (new in the Firestore client: `FsDoc.updateTime`, `commit({updateTime})`, `PreconditionFailed`). The loser gets 409 `taken`.
+  - `bookings/dispatch.ts` (pure):
+    - `pickPartners` picks verified (`active`), available partners with the skill (and the machine for equipment), not rung before, serving a cell in the round's H3 ring (k = 0, 1, 2, 4), best rated first, ≤ 10 per round.
+    - `nextStep` decides wait, ring or dispatch (rounds of 10 min; after round 3 → `dispatch`).
+  - `jobs/bookingDispatch.ts` runs in the 5-minute cron next to weatherScan. Each run: 1 bookings query, 1 partners query per service, 1 write per booking, 1 users read, a push per token. It stops at **DISPATCH.budget = 15 subrequests** (weatherScan's worst case is ~31, so the shared run stays under 50). Dispatch tells the farmer "Our team is arranging it" (push).
+  - Partner offers push on the Android channel `jobs` (the A28 app creates the ringing channel). Push texts are in `apps/api/src/i18n/bookings.ts` (hi/en/mr).
+  - Firestore rules for bookings come with A27 (the first phone write); the Worker writes with the service account.
+  - Verified:
+    - unit 5: only available verified partners with the skill in range; machine match; best rated first and capped; ring widens per round; step timing; the cron widens then dispatches and tells the farmer; ≤ budget subrequests with 30 bookings × 40 partners × 3 tokens.
+    - emulator 4: broadcast owner-only and once; two concurrent accepts → exactly one 200 and one 409 `taken`, stable over 2 runs; a stale updateTime raises PreconditionFailed; a farmer cannot accept.
