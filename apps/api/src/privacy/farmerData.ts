@@ -11,6 +11,8 @@ export interface FarmerExport {
   /** By subcollection name: id → fields. */
   records: Record<string, Record<string, Record<string, unknown>>>;
   serviceRequests: Record<string, Record<string, unknown>>;
+  /** A27 bookings (phone, location, work, ratings). */
+  bookings: Record<string, Record<string, unknown>>;
   account: Record<string, unknown> | null;
 }
 
@@ -32,6 +34,7 @@ export async function exportFarmer(fs: Firestore, farmerId: string, now = new Da
     records[name] = Object.fromEntries((await subDocs(fs, farmerId, name)).map((d) => [d.id, d.data]));
   }
   const requests = await fs.query(col.serviceRequests, { where: [['farmerId', 'EQUAL', farmerId]] });
+  const bookings = await fs.query(col.bookings, { where: [['farmerId', 'EQUAL', farmerId]] });
   const authUid = typeof farmer?.authUid === 'string' ? farmer.authUid : null;
   const account = authUid ? ((await fs.get(path.user(authUid)))?.data ?? null) : null;
   return {
@@ -40,13 +43,16 @@ export async function exportFarmer(fs: Firestore, farmerId: string, now = new Da
     farmer,
     records,
     serviceRequests: Object.fromEntries(requests.map((d) => [d.id, d.data])),
+    // The partner's rating of the farmer is staff-only (dispatch), but it is about the farmer, so the
+    // right of access includes it.
+    bookings: Object.fromEntries(bookings.map((d) => [d.id, d.data])),
     account,
   };
 }
 
 /**
  * PRD §6.6 erasure: deletes the farmer doc, every subcollection, home/{id}, their service requests,
- * phone/email index entries, users/{uid} and the Auth user. Returns counts for the audit line.
+ * bookings, phone/email index entries, users/{uid} and the Auth user. Returns counts for the audit line.
  */
 export async function eraseFarmer(fs: Firestore, cfg: FirebaseConfig, farmerId: string): Promise<Record<string, number>> {
   const counts: Record<string, number> = {};
@@ -60,6 +66,9 @@ export async function eraseFarmer(fs: Firestore, cfg: FirebaseConfig, farmerId: 
   const requests = await fs.query(col.serviceRequests, { where: [['farmerId', 'EQUAL', farmerId]], select: [] });
   for (const r of requests) await fs.delete(r.path);
   counts.serviceRequests = requests.length;
+  const bookings = await fs.query(col.bookings, { where: [['farmerId', 'EQUAL', farmerId]], select: [] });
+  for (const b of bookings) await fs.delete(b.path);
+  counts.bookings = bookings.length;
   if (typeof farmer?.phone === 'string') await fs.delete(path.phoneIndex(farmer.phone));
   if (authUid) {
     const emails = await fs.query(col.emailIndex, { where: [['uid', 'EQUAL', authUid]], select: [] });

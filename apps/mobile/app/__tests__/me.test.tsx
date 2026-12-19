@@ -33,7 +33,7 @@ jest.mock('@/features/me/api', () => ({
   saveDetails: jest.fn(async () => undefined),
   currentPurposes: jest.fn(async () => ['core']),
   setPurposes: jest.fn(async () => ['app', 'whatsapp']),
-  loadNotifyMe: jest.fn(async () => ['drone_booking']),
+  loadNotifyMe: jest.fn(async () => ['setup_projects']),
   setNotifyMe: jest.fn(async () => undefined),
 }));
 jest.mock('@/features/plan/plan', () => ({ istToday: () => '2026-12-13' }));
@@ -53,13 +53,13 @@ beforeEach(() => {
 
 describe('Coming soon screen (F41 pattern)', () => {
   it('shows the feature with its saved Notify me and saves a change', async () => {
-    mockParams = { key: 'drone_booking' };
+    mockParams = { key: 'setup_projects' };
     await wrap(<SoonScreen />);
-    expect(await screen.findByText('Drone booking')).toBeTruthy();
+    expect(await screen.findByText('Setup projects with quotes')).toBeTruthy();
     expect(loadNotifyMe).toHaveBeenCalled();
-    await waitFor(() => expect(screen.getByTestId('soon-drone_booking-notify')).toBeChecked());
-    await fireEvent.press(screen.getByTestId('soon-drone_booking-notify'));
-    expect(setNotifyMe).toHaveBeenCalledWith('drone_booking', false);
+    await waitFor(() => expect(screen.getByTestId('soon-setup_projects-notify')).toBeChecked());
+    await fireEvent.press(screen.getByTestId('soon-setup_projects-notify'));
+    expect(setNotifyMe).toHaveBeenCalledWith('setup_projects', false);
   });
 
   it('turns the switch back and says so when saving fails', async () => {

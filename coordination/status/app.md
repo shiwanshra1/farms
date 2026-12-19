@@ -316,3 +316,32 @@ Spec `docs/PHASE_2_SPEC.md`, plan `docs/PHASE_2_ROADMAP.md` (44 steps, pilot reg
   - Verified:
     - unit 5: only available verified partners with the skill in range; machine match; best rated first and capped; ring widens per round; step timing; the cron widens then dispatches and tells the farmer; ≤ budget subrequests with 30 bookings × 40 partners × 3 tokens.
     - emulator 4: broadcast owner-only and once; two concurrent accepts → exactly one 200 and one 409 `taken`, stable over 2 runs; a stale updateTime raises PreconditionFailed; a farmer cannot accept.
+- [x] A27 — **19 Dec.** Booking flow for farmers (§10.1 app side).
+  - Shared commit: `authClaims.partnerId` (the partners/{id} a partner login is; staff set it on verification in C17).
+  - Seva: Labour / Tractor / Drone / Expert open a sheet with **Book now** (`/book/[service]`) and **Ask our team instead** (the old request, as the fallback). New **My bookings** row (`/bookings`). Removed SOON `book_workers` and `drone_booking` (14 left).
+  - Book form:
+    - choices: where (first field preselected, or "where I am now"), work chips (`WORK_TYPES`, operational labels), machine (equipment), day chips, slot (Now / Morning / Afternoon / Full day), workers or acres/hours, problem (drone/expert), phone (prefilled).
+    - **estimate** from the zone `rateCards` (worker-days × range, or acres/hours, or a visit; % fee on the top of the range or fixed), shown with the platform-fee line; "the partner will tell you the price" when no card matches.
+    - Confirm = 1 write + `POST /v1/bookings/:id/broadcast` (the cron rings it if that call fails).
+  - Booking status `/booking/[id]`: **one listener, on that booking only** (closed with the screen). Timeline Requested → … → Rated; the dispatch line; partner first name and call button once assigned; the price once set.
+    - Cancel: free before assigned; with a reason when assigned or on the way; not after work started.
+    - Rate 1–5 + chips once done or paid.
+  - Rules:
+    - `rateCards`: read when signed in; admin writes.
+    - `bookings` create: the farmer, own zone, `requested`, round 0, `offeredTo == []`, validated fields (a function over one value). Reserved word: `service` must be read as `b['service']`.
+    - `bookings` read: the farmer, staff in the zone, and **only the assigned partner**. Partners who were rung do not see the farmer's phone; A28 serves offers through the Worker.
+    - `bookings` update: the farmer cancels or rates as above; the assigned partner moves status forward only (+ price, + rating of the farmer); zone staff run dispatch.
+  - Index: bookings (farmerId, createdAt desc) for My bookings.
+  - Export/erasure: `bookings` added to `exportFarmer` and `eraseFarmer`. **PRD §10 table needs a "bookings" row (founder, docs).**
+  - Cost:
+    - form: profile and plots (cache) + rate cards (a handful of reads);
+    - confirm: 1 write;
+    - status: 1 listener on 1 doc;
+    - My bookings: up to 20 reads, no listener.
+  - Verified:
+    - mobile 365 (+14: estimate, quantity, build, cancel/rate rules; Seva book vs request; form → estimate → confirm doc; missing work; requested free cancel; assigned call + reasoned cancel; started no cancel; done rating; dispatch line; my bookings);
+    - rules 646 (+20 booking/rate-card cases: create checks, read by role, cancel windows, rate window, forward-only partner, staff dispatch);
+    - api emulator 37: **full flow with a test partner**, each write as that user through the rules (farmer creates → broadcast rings 3 → partner accepts, the next gets 409 → partner on the way/started/done with price; the farmer cannot skip ahead or cancel after start → farmer rates; a losing partner cannot read the booking). Privacy test covers bookings export and erasure.
+  - Proposed decisions:
+    - (1) Work-type and machine chips live in the app until content carries them per service.
+    - (2) Partners read only bookings assigned to them; offers go through the Worker (A28).
