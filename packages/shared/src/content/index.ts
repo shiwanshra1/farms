@@ -402,6 +402,30 @@ export const setupItem = z.object({
 });
 export type SetupItem = z.infer<typeof setupItem>;
 
+/**
+ * A32 export section (§9.4), founder-maintained PLACEHOLDER content: no live trade data. A product
+ * links to a crop for the "Your land suits this" badge (M-SUIT ≥ `suitThreshold`).
+ */
+export const exportProduct = z.object({
+  id: z.string().regex(/^[a-z][a-z0-9_]{1,39}$/),
+  cropId: z.string().max(40).optional(),
+  name: localized,
+  hsCode: z.string().regex(/^[0-9]{4,10}$/),
+  importers: z.array(z.string().max(60)).max(12),
+  /** India's export value by year, US$ million (founder-entered). */
+  valueTrend: z.array(z.object({ year: z.number().int().min(2000).max(2100), usdMn: z.number().nonnegative() })).max(10),
+  benchmarks: z.array(z.object({ kind: z.enum(['residue', 'grade', 'certification', 'packaging', 'other']), text: localized })).max(20),
+  deals: z.array(localized).max(6).optional(),
+  states: z.array(z.string().max(10)).max(36),
+});
+export type ExportProduct = z.infer<typeof exportProduct>;
+export const exportsContent = z.object({
+  /** M-SUIT (0–1) at or above this shows "Your land suits this". */
+  suitThreshold: z.number().min(0).max(1),
+  products: z.array(exportProduct).max(60),
+});
+export type ExportsContent = z.infer<typeof exportsContent>;
+
 export const contentBundle = z.object({
   version: z.string(),
   publishedAt: z.iso.datetime(),
@@ -436,6 +460,8 @@ export const contentBundle = z.object({
   organic: organicContent.optional(),
   /** A29 setup catalogue. */
   setup: z.array(setupItem).optional(),
+  /** A32 export section. */
+  exports: exportsContent.optional(),
   /** A30: the company's UPI ID for setup payments and platform fees (blank = pay by asking the team). */
   payTo: z.object({ upiId: z.string().max(260), name: z.string().max(80) }).optional(),
 });
