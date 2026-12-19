@@ -30,6 +30,7 @@ import {
   FlaskConical,
   CalendarRange,
   CloudSunRain,
+  Store,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -67,6 +68,8 @@ const PHASE1_ICONS = {
   rulesBench: FlaskConical,
   riskCalendars: CalendarRange,
   weatherCentre: CloudSunRain,
+  buyers: Store,
+  translations: Languages,
 } as const;
 
 export function ConsoleShell({ children }: { children: React.ReactNode }) {

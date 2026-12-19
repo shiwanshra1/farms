@@ -1,7 +1,7 @@
 export interface Phase1NavItem {
   id: string;
   href: string;
-  titleKey: 'dashboard' | 'approvals' | 'farmers' | 'requests' | 'bookingsDispatch' | 'partners' | 'landVerify' | 'rateCards' | 'setupPipeline' | 'content' | 'health' | 'ml' | 'privacyOperations' | 'auditLog' | 'zonesStaff' | 'supportInbox' | 'schemesDesk' | 'insuranceDesk' | 'marketplace' | 'callList' | 'cropLibrary' | 'carePlans' | 'rulesBench' | 'riskCalendars' | 'weatherCentre';
+  titleKey: 'dashboard' | 'approvals' | 'farmers' | 'requests' | 'bookingsDispatch' | 'partners' | 'landVerify' | 'rateCards' | 'setupPipeline' | 'content' | 'health' | 'ml' | 'privacyOperations' | 'auditLog' | 'zonesStaff' | 'supportInbox' | 'schemesDesk' | 'insuranceDesk' | 'marketplace' | 'callList' | 'cropLibrary' | 'carePlans' | 'rulesBench' | 'riskCalendars' | 'weatherCentre' | 'buyersDir' | 'translations';
   screenId: string;
 }
 
@@ -36,6 +36,7 @@ export const PHASE1_NAV_ITEMS: readonly Phase1NavItem[] = [
   { id: 'callList', href: '/call-list', titleKey: 'callList', screenId: 'K4' },
   // A29: Phase 2 operations (C16–C19).
   { id: 'marketplace', href: '/marketplace', titleKey: 'marketplace', screenId: 'K4' },
+  { id: 'buyers', href: '/buyers', titleKey: 'buyersDir', screenId: 'C20' },
   { id: 'schemesDesk', href: '/schemes-desk', titleKey: 'schemesDesk', screenId: 'C21' },
   { id: 'insuranceDesk', href: '/insurance-desk', titleKey: 'insuranceDesk', screenId: 'C22' },
   { id: 'bookings', href: '/bookings', titleKey: 'bookingsDispatch', screenId: 'C16' },
@@ -53,6 +54,7 @@ export const PHASE1_NAV_ITEMS: readonly Phase1NavItem[] = [
   { id: 'health', href: '/health', titleKey: 'health', screenId: 'C11' },
   { id: 'ml', href: '/ml', titleKey: 'ml', screenId: 'K1' },
   // K2: privacy operations and the audit log.
+  { id: 'translations', href: '/translations', titleKey: 'translations', screenId: 'C24' },
   { id: 'privacy', href: '/privacy', titleKey: 'privacyOperations', screenId: 'C23' },
   { id: 'audit', href: '/audit', titleKey: 'auditLog', screenId: 'C25' },
   // K3: zones and staff (admin only).
@@ -75,8 +77,6 @@ export const LATER_NAV_ITEMS: readonly LaterNavItem[] = [
   { slug: 'plots-map', titleKey: 'plotsMap', screenId: 'C07', phase: 'phase2' },
   { slug: 'broadcasts', titleKey: 'broadcasts', screenId: 'C14', phase: 'phase2' },
   { slug: 'templates-voice', titleKey: 'templatesVoice', screenId: 'C15', phase: 'phase2' },
-  { slug: 'mandi-buyers', titleKey: 'mandiBuyers', screenId: 'C20', phase: 'phase3' },
-  { slug: 'translations', titleKey: 'translations', screenId: 'C24', phase: 'phase2' },
   { slug: 'settings-audit', titleKey: 'settingsAudit', screenId: 'C25', phase: 'phase2' },
   { slug: 'crop-doctor', titleKey: 'cropDoctor', screenId: 'C26', phase: 'later' },
 ];

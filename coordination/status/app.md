@@ -554,3 +554,8 @@ Spec `docs/PHASE_2_SPEC.md`, plan `docs/PHASE_2_ROADMAP.md` (44 steps, pilot reg
   - C13: draft, approved and sent risk events overlapping the next 10 days (zone managers see their zones; drafts link to Approvals), plus the weather thresholds and a link to the seasonal outlook on the ML page. Cost: 3 queries ≤ 50 reads on open (index from K4).
   - C14 Broadcasts and C15 Templates stay under Coming soon: sending to a whole segment needs a batched sender within the Worker's 50-subrequest limit, and WhatsApp templates are off.
   - Verified: console 57 (+6 K5 tests, including a real engine run on the bundled content).
+- [x] **41 K6: C20 Mandi and buyers, C24 Translations** (branch `phase2-k6`).
+  - C20: the buyers directory farmers see on Sell, per district (≤ 100 reads, equality only). Add, edit, verify, delete; every write adds an audit row (id only). Mandi import status links to Data health. Rules: `buyers` create/update now shape-checked (kind list, phone, ≤ 40 crop ids, no extra keys); 1 rules test (8 asserts).
+  - C24: missing / extra / same-as-English key report for the shared packs (hi, mr, pa, gu) and the console pack, from the strings in this build. No reads. The app's own packs are checked by its unit tests.
+  - Still under Coming soon: C07 Plots map (needs a map library and a plots query budget), C14 Broadcasts, C15 Templates, C25 Settings (feature flags), C26 Crop Doctor. Subscriptions is dropped with Razorpay.
+  - Verified: console 60 (+3); rules 680 (+1).
