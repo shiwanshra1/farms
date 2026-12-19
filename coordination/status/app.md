@@ -548,3 +548,9 @@ Spec `docs/PHASE_2_SPEC.md`, plan `docs/PHASE_2_ROADMAP.md` (44 steps, pilot reg
   - Call list: farmers in live alerts (approved or sent, still running) who have no app login and have a phone. Phone link, then Called / No answer, which writes an audit row (ids only). Cost on open: 2 queries + ≤ 50 farmer reads (new index riskEvents status + to).
   - No rules change: approvers already read orders, the ledger, risk events and farmers.
   - Verified: console 51 (+4 K4 tests; the nav tests now check every §14 screen is live or under Coming soon).
+- [x] **41 K5: C09 Crop library, C10 Care plans, C11 Rules and test bench, C12 Risk calendars, C13 Weather and risk centre** (branch `phase2-k5`).
+  - C09, C10 and C12 are read-only views of the content files built into the console, parsed with the shared schemas, with "To verify" badges on PLACEHOLDER records. No reads. Editing stays in `packages/content` + `pnpm content:publish` (an in-console editor would need a content publish route and is left for later).
+  - C11 runs the same `recommend()` engine the Worker uses, in the browser, on a made-up plot (district, soil, water, flood-prone, sowing date, crop the farmer named): ranking, score, risk, profit, verdict, reason keys, better choices, combos and quick crops. Nothing saved.
+  - C13: draft, approved and sent risk events overlapping the next 10 days (zone managers see their zones; drafts link to Approvals), plus the weather thresholds and a link to the seasonal outlook on the ML page. Cost: 3 queries ≤ 50 reads on open (index from K4).
+  - C14 Broadcasts and C15 Templates stay under Coming soon: sending to a whole segment needs a batched sender within the Worker's 50-subrequest limit, and WhatsApp templates are off.
+  - Verified: console 57 (+6 K5 tests, including a real engine run on the bundled content).

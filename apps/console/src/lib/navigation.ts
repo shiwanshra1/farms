@@ -1,7 +1,7 @@
 export interface Phase1NavItem {
   id: string;
   href: string;
-  titleKey: 'dashboard' | 'approvals' | 'farmers' | 'requests' | 'bookingsDispatch' | 'partners' | 'landVerify' | 'rateCards' | 'setupPipeline' | 'content' | 'health' | 'ml' | 'privacyOperations' | 'auditLog' | 'zonesStaff' | 'supportInbox' | 'schemesDesk' | 'insuranceDesk' | 'marketplace' | 'callList';
+  titleKey: 'dashboard' | 'approvals' | 'farmers' | 'requests' | 'bookingsDispatch' | 'partners' | 'landVerify' | 'rateCards' | 'setupPipeline' | 'content' | 'health' | 'ml' | 'privacyOperations' | 'auditLog' | 'zonesStaff' | 'supportInbox' | 'schemesDesk' | 'insuranceDesk' | 'marketplace' | 'callList' | 'cropLibrary' | 'carePlans' | 'rulesBench' | 'riskCalendars' | 'weatherCentre';
   screenId: string;
 }
 
@@ -45,6 +45,11 @@ export const PHASE1_NAV_ITEMS: readonly Phase1NavItem[] = [
   { id: 'rateCards', href: '/rate-cards', titleKey: 'rateCards', screenId: 'C18' },
   { id: 'setupPipeline', href: '/setup-pipeline', titleKey: 'setupPipeline', screenId: 'C19' },
   { id: 'content', href: '/content', titleKey: 'content', screenId: 'C10' },
+  { id: 'cropLibrary', href: '/crop-library', titleKey: 'cropLibrary', screenId: 'C09' },
+  { id: 'carePlans', href: '/care-plans', titleKey: 'carePlans', screenId: 'C10' },
+  { id: 'rulesBench', href: '/rules-bench', titleKey: 'rulesBench', screenId: 'C11' },
+  { id: 'riskCalendars', href: '/risk-calendars', titleKey: 'riskCalendars', screenId: 'C12' },
+  { id: 'weatherCentre', href: '/weather-centre', titleKey: 'weatherCentre', screenId: 'C13' },
   { id: 'health', href: '/health', titleKey: 'health', screenId: 'C11' },
   { id: 'ml', href: '/ml', titleKey: 'ml', screenId: 'K1' },
   // K2: privacy operations and the audit log.
@@ -68,11 +73,6 @@ export function canOpenPage(role: 'admin' | 'zone_manager', id: string): boolean
  */
 export const LATER_NAV_ITEMS: readonly LaterNavItem[] = [
   { slug: 'plots-map', titleKey: 'plotsMap', screenId: 'C07', phase: 'phase2' },
-  { slug: 'crop-library', titleKey: 'cropLibrary', screenId: 'C09', phase: 'phase2' },
-  { slug: 'care-builder', titleKey: 'careBuilder', screenId: 'C10', phase: 'phase2' },
-  { slug: 'rules-bench', titleKey: 'rulesBench', screenId: 'C11', phase: 'phase2' },
-  { slug: 'risk-calendars', titleKey: 'riskCalendars', screenId: 'C12', phase: 'phase2' },
-  { slug: 'weather-centre', titleKey: 'weatherCentre', screenId: 'C13', phase: 'phase2' },
   { slug: 'broadcasts', titleKey: 'broadcasts', screenId: 'C14', phase: 'phase2' },
   { slug: 'templates-voice', titleKey: 'templatesVoice', screenId: 'C15', phase: 'phase2' },
   { slug: 'mandi-buyers', titleKey: 'mandiBuyers', screenId: 'C20', phase: 'phase3' },
