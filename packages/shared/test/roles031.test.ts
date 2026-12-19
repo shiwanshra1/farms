@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bootstrapRes, isPersona, personaOf, rolesReq, signUpAsOf, user } from '../src';
+import { bootstrapReq, bootstrapRes, isPersona, personaOf, rolesReq, signUpAsOf, user } from '../src';
 
 describe('0.3.1 roles: one person can be farmer, buyer and farm worker', () => {
   it('maps the app words to roles and back', () => {
@@ -21,6 +21,7 @@ describe('0.3.1 roles: one person can be farmer, buyer and farm worker', () => {
     const base = { role: 'buyer', displayName: '', providers: ['google'], createdAt: '2026-12-19T00:00:00Z', updatedAt: '2026-12-19T00:00:00Z', schemaVersion: 1 };
     expect(user.parse({ ...base, roles: ['farmer', 'buyer', 'partner'] }).roles).toHaveLength(3);
     expect(user.safeParse({ ...base, roles: ['admin'] }).success).toBe(false);
+    expect(bootstrapReq.parse({ askRoles: true }).askRoles).toBe(true);
     expect(bootstrapRes.parse({ uid: 'u', role: 'farmer', farmerId: null, claimsChanged: false }).roles).toEqual([]);
   });
 });

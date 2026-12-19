@@ -51,7 +51,12 @@ export type WaStatusRes = z.infer<typeof waStatusRes>;
  */
 export const SIGN_UP_AS = ['farmer', 'buyer', 'worker'] as const;
 export type SignUpAs = (typeof SIGN_UP_AS)[number];
-export const bootstrapReq = z.object({ language: languageCode.optional(), as: z.enum(SIGN_UP_AS).optional() });
+export const bootstrapReq = z.object({
+  language: languageCode.optional(),
+  as: z.enum(SIGN_UP_AS).optional(),
+  /** 0.3.1: the app asks a new login for its roles after consent, so the Worker waits (no farmerId yet). */
+  askRoles: z.boolean().optional(),
+});
 export type BootstrapReq = z.infer<typeof bootstrapReq>;
 
 export const bootstrapRes = z.object({
