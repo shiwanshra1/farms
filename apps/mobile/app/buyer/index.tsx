@@ -10,6 +10,7 @@ import { loadMyOrders, type LiveOrder } from '@/features/market/api';
 import { itemName } from '@/features/market/market';
 import { useCropNames } from '@/features/market/useCropNames';
 import { eraseMe, exportMyData, loadBuyerProfile } from '@/features/buyer/api';
+import { RoleSwitcher } from '@/features/roles/RoleSwitcher';
 
 /**
  * A39 buyer home: Buy near me (the A31 catalogue), My orders, My data (download, delete) and Sign
@@ -69,9 +70,21 @@ export default function BuyerHome() {
         <AppText variant="headline" weight="bold" accessibilityRole="header">
           {name ? t('buyer.hello', { name }) : t('buyer.helloNoName')}
         </AppText>
-        <BigButton testID="buyer-buy" label={t('buyer.buy')} icon="basket-outline" onPress={() => router.push('/market/buy')} />
+        <BigButton
+          testID="buyer-buy"
+          label={t('buyer.buy')}
+          icon="basket-outline"
+          onPress={() => router.push('/market/buy')}
+        />
         <Card title={t('buyer.orders')} speak={t('buyer.orders')} testID="buyer-orders">
-          {orders && orders.length === 0 ? <EmptyState testID="buyer-no-orders" icon="receipt-text-outline" title={t('buyer.orders')} body={t('buyer.noOrders')} /> : null}
+          {orders && orders.length === 0 ? (
+            <EmptyState
+              testID="buyer-no-orders"
+              icon="receipt-text-outline"
+              title={t('buyer.orders')}
+              body={t('buyer.noOrders')}
+            />
+          ) : null}
           {(orders ?? []).map((o) => (
             <BigButton
               key={o.id}
@@ -83,14 +96,43 @@ export default function BuyerHome() {
             />
           ))}
         </Card>
-        <Card title={t('buyer.myData')} speak={`${t('buyer.myData')}. ${t('buyer.myDataBody')}`} testID="buyer-data">
+        <RoleSwitcher />
+        <Card
+          title={t('buyer.myData')}
+          speak={`${t('buyer.myData')}. ${t('buyer.myDataBody')}`}
+          testID="buyer-data"
+        >
           <AppText tone="muted">{t('buyer.myDataBody')}</AppText>
-          <BigButton testID="buyer-download" label={t('buyer.download')} icon="download" variant="secondary" onPress={() => void download()} />
-          <BigButton testID="buyer-delete" label={t('buyer.delete')} icon="delete-outline" variant="secondary" onPress={erase} />
-          <BigButton testID="buyer-edit" label={t('buyer.edit')} icon="account-edit-outline" variant="secondary" onPress={() => router.push('/buyer/setup')} />
+          <BigButton
+            testID="buyer-download"
+            label={t('buyer.download')}
+            icon="download"
+            variant="secondary"
+            onPress={() => void download()}
+          />
+          <BigButton
+            testID="buyer-delete"
+            label={t('buyer.delete')}
+            icon="delete-outline"
+            variant="secondary"
+            onPress={erase}
+          />
+          <BigButton
+            testID="buyer-edit"
+            label={t('buyer.edit')}
+            icon="account-edit-outline"
+            variant="secondary"
+            onPress={() => router.push('/buyer/setup')}
+          />
         </Card>
         {msg ? <AppText tone="danger">{msg}</AppText> : null}
-        <BigButton testID="buyer-signout" label={t('nav.signOut')} icon="logout" variant="secondary" onPress={() => void signOut().then(() => router.replace('/'))} />
+        <BigButton
+          testID="buyer-signout"
+          label={t('nav.signOut')}
+          icon="logout"
+          variant="secondary"
+          onPress={() => void signOut().then(() => router.replace('/'))}
+        />
       </ScrollView>
     </SafeAreaView>
   );

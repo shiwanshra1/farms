@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { docMeta, e164, i18nText, id, instant, latLng, localDate, rupees } from '../primitives';
-import { role } from '../roles';
+import { persona, role } from '../roles';
 import { threat, waterSource } from '../content';
 import { localUnit } from '../geo';
 import { stateId } from '../geo';
@@ -117,7 +117,15 @@ export const PROVIDERS = ['google', 'whatsapp'] as const;
 
 /** users/{uid}: one per login. Written only by the Worker. */
 export const user = z.object({
+  /** The role in use now (also the token's `role` claim). */
   role,
+  /**
+   * Every role this person has joined (founder, 19 Dec). Empty: a new login that has not chosen yet.
+   * Missing: a login from before 0.3.1, which holds only `role`.
+   */
+  roles: z.array(persona).max(3).optional(),
+  /** The partners/{id} of a verified farm worker, kept while they use another role. */
+  partnerId: id.optional(),
   zones: z.array(id).optional(),
   farmerId: id.optional(),
   displayName: z.string().max(80),
