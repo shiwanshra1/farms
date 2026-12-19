@@ -559,3 +559,10 @@ Spec `docs/PHASE_2_SPEC.md`, plan `docs/PHASE_2_ROADMAP.md` (44 steps, pilot reg
   - C24: missing / extra / same-as-English key report for the shared packs (hi, mr, pa, gu) and the console pack, from the strings in this build. No reads. The app's own packs are checked by its unit tests.
   - Still under Coming soon: C07 Plots map (needs a map library and a plots query budget), C14 Broadcasts, C15 Templates, C25 Settings (feature flags), C26 Crop Doctor. Subscriptions is dropped with Razorpay.
   - Verified: console 60 (+3); rules 680 (+1).
+- [x] **42 A37c Telugu, Kannada, Malayalam, Assamese** (branch `phase2-a37c`). **Drafted 19 Dec; live for Wave 4 only after a native speaker checks each language.**
+  - `packages/i18n` packs `te`, `kn`, `ml`, `as` (every common key), registered; the console Translations page (C24) reports them.
+  - App packs cover the first-run and daily screens in full: start, Today, alerts, menu, shared UI, months (143 keys each). Other screens fall back key by key.
+  - **Fallback change (proposed decision):** Telugu, Kannada and Malayalam now fall back to **English first**, then Hindi, because more farmers there read English than Hindi. Assamese (and every other language) still falls back to Hindi first.
+  - Worker: risk alert titles, dates, the "open the app" line and the plan-ready push in all four. The risk text picker now uses the same fallback chain. Other Worker texts fall back.
+  - Verified: `a37c.test.ts` (16): every common key; core screens complete; no unknown keys; same `{{placeholders}}`; written in the right script; the fallback order; voice code. Worker +1 test. Mobile 465, api 180.
+  - **Founder:** native speakers check te/kn/ml/as (all PLACEHOLDER), and confirm the English-first fallback for the South.

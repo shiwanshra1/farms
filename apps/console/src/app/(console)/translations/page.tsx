@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
-import { en, gu, hi, mr, pa } from '@anvaddya/i18n';
+import { as_, en, gu, hi, kn, ml, mr, pa, te } from '@anvaddya/i18n';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { consoleEn } from '@/i18n/en';
@@ -18,7 +18,7 @@ export default function TranslationsPage() {
   const { t } = useTranslation();
   const [open, setOpen] = React.useState<string | null>(null);
   const reports = [
-    { pack: t('translationsPage.common'), r: [compare('hi', en as Pack, hi as Pack), compare('mr', en as Pack, mr as Pack), compare('pa', en as Pack, pa as Pack), compare('gu', en as Pack, gu as Pack)] },
+    { pack: t('translationsPage.common'), r: [compare('hi', en as Pack, hi as Pack), compare('mr', en as Pack, mr as Pack), compare('pa', en as Pack, pa as Pack), compare('gu', en as Pack, gu as Pack), compare('te', en as Pack, te as Pack), compare('kn', en as Pack, kn as Pack), compare('ml', en as Pack, ml as Pack), compare('as', en as Pack, as_ as Pack)] },
     { pack: t('translationsPage.console'), r: [compare('hi', consoleEn as Pack, consoleHi as Pack)] },
   ];
   return (

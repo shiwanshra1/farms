@@ -7,6 +7,10 @@ import { hi } from './hi';
 import { mr } from './mr';
 import { pa } from './pa';
 import { gu } from './gu';
+import { te } from './te';
+import { kn } from './kn';
+import { ml } from './ml';
+import { as_ } from './as';
 import type { PartialMessages } from './partial';
 
 /**
@@ -16,7 +20,7 @@ import type { PartialMessages } from './partial';
  * Languages without a pack yet fall back to Hindi, then English, and so do keys a partial pack
  * leaves out. Marathi (A37a), Punjabi and Gujarati (A37b) are drafts awaiting a native speaker's check.
  */
-const app: Partial<Record<LanguageCode, Messages | PartialMessages>> = { en, hi, mr, pa, gu };
+const app: Partial<Record<LanguageCode, Messages | PartialMessages>> = { en, hi, mr, pa, gu, te, kn, ml, as: as_ };
 
 export const i18n = i18next.createInstance();
 void i18n.use(initReactI18next).init({
@@ -38,4 +42,4 @@ export function t(key: string, vars: TOptions = {}, lang?: LanguageCode): string
   return i18n.t(key, lang ? { ...vars, lng: lang } : vars) as string;
 }
 
-export { en, hi, mr, pa, gu, type Messages };
+export { en, hi, mr, pa, gu, te, kn, ml, as_, type Messages };
