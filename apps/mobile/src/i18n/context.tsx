@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Speech from 'expo-speech';
 import { fallbackChain } from '@anvaddya/i18n';
-import { languageCode, type LanguageCode } from '@anvaddya/shared';
+import { LANGUAGES, languageCode, type LanguageCode } from '@anvaddya/shared';
 import { i18n, t as translate } from './index';
 
 /** Any launch language (PRD F01). Packs for languages other than hi/en fall back to Hindi. */
@@ -94,8 +94,12 @@ export function resetVoices(list: string[] | null = null): void {
  * BCP-47 tag for text-to-speech, e.g. hi-IN. A37a: when the phone has no voice for the language
  * (Marathi often needs a download), use the next in the fallback chain it does have (mr → hi →
  * en): Hindi reads the same script, where a missing voice would read nothing or spell it out.
+ * A37b: only along the same script — a Hindi voice cannot read Gurmukhi or Gujarati, so Punjabi
+ * and Gujarati stay as asked (Android offers to download the voice).
  */
+const scriptOf = (c: LanguageCode) => LANGUAGES.find((l) => l.code === c)?.script;
 export const speechLanguage = (lang: AppLanguage): string => {
-  const use = voiceLangs ? (fallbackChain(lang).find((c) => voiceLangs!.has(c)) ?? lang) : lang;
+  const sameScript = fallbackChain(lang).filter((c) => scriptOf(c) === scriptOf(lang));
+  const use = voiceLangs ? (sameScript.find((c) => voiceLangs!.has(c)) ?? lang) : lang;
   return `${use}-IN`;
 };

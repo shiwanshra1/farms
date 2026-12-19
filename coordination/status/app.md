@@ -510,3 +510,10 @@ Spec `docs/PHASE_2_SPEC.md`, plan `docs/PHASE_2_ROADMAP.md` (44 steps, pilot reg
   - Verified: shared 184 (+1); rules 676 (+6 tests: farmer without consent / wrong id / other witness / other zone / lying role fail, with it succeeds; visit shape and author; tasks; zone list; staff requests; matrix entries updated); api emulator 48 (+1 agent notify in/out of zone); mobile 438 (+9); console 39.
   - **AC:** agent cannot save a farmer without a consent record (rules test) ✔; group onboarding pre-fills village (screen test) ✔; visit logs write 1 doc (screen + rules tests) ✔.
   - Not built: A03 Walk boundary for a farmer (the mark-land screens are tied to the signed-in farmer; staff plot writes are allowed by rules, so it can reuse them later); the FPO name is shown on screen only (no field for it in the farmer model).
+- [x] **39 A37b Punjabi and Gujarati** (branch `phase2-a37b`). **Drafted 19 Dec; live for Wave 3 only after a native speaker checks each language.**
+  - `packages/i18n` `pa` and `gu` packs (every common key).
+  - App packs `apps/mobile/src/i18n/{pa,gu}.ts` cover the first-run and daily screens in full (start, Today, home, alerts, alert detail, weather, field weather, suggestions, voice, menu, shared UI, months). Other screens fall back to Hindi, then English, key by key (`PartialMessages` type; Marathi stays a full pack).
+  - Worker: Punjabi and Gujarati for risk alert titles, the plan-ready push, home suggestions and WhatsApp replies. Booking, land and email texts still fall back to Hindi.
+  - Voice: the voice fallback now stays within the same script. A Hindi voice cannot read Gurmukhi or Gujarati, so Punjabi and Gujarati are requested as asked (Android offers the voice download).
+  - Verified: `pa-gu.test.ts` (8): every common key; core screens complete; no unknown keys; same `{{placeholders}}`; written in the right script; a missing screen falls back to Hindi; voice choice. Worker `i18nMr.test.ts` (+2). Mobile 446, api 178.
+  - **Founder:** have native Punjabi and Gujarati speakers check the packs (all marked PLACEHOLDER). Then decide whether the remaining screens are needed before Wave 3; today they show Hindi.
