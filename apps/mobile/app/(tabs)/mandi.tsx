@@ -121,6 +121,7 @@ export default function MandiScreen() {
     <SafeAreaView edges={['top', 'left', 'right']} className="flex-1 bg-background">
       <ScrollView testID="mandi" contentContainerClassName="gap-4 p-4 pb-12" keyboardShouldPersistTaps="handled">
         <AppText variant="headline">{t('mandi.title')}</AppText>
+        <BigButton testID="mandi-market" label={t('market.open')} icon="storefront-outline" onPress={() => router.push('/market')} />
         <View className="flex-row flex-wrap items-center gap-2">
           {pickedName ? (
             <AppText weight="medium" testID="mandi-district-name">

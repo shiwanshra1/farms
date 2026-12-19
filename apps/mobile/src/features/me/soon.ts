@@ -12,8 +12,6 @@ export const SOON = {
   crop_doctor: { icon: 'stethoscope', place: 'today', group: 'tools' },
   assistant: { icon: 'microphone', place: 'today', group: 'tools' },
   pay_in_app: { icon: 'cash-fast', place: 'seva', group: 'market' },
-  sell_produce: { icon: 'storefront-outline', place: 'mandi', group: 'market' },
-  buyers: { icon: 'account-search-outline', place: 'mandi', group: 'market' },
   brand: { icon: 'package-variant', place: 'mandi', group: 'market' },
   add_policy: { icon: 'shield-plus-outline', place: 'me', group: 'account' },
   nominate: { icon: 'account-heart-outline', place: 'me', group: 'account' },

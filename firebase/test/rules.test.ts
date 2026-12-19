@@ -936,6 +936,23 @@ describe('B18 marketplace: listings, orders and the contact after accept', () =>
     await assertFails(db('farmer').doc('orders/o1/private/buyer').get());
     await assertFails(db('otherFarmer').doc('orders/o1/private/buyer').get());
   });
+  it('A31 app queries: my bought, my sold and orders offered to me', async () => {
+    await seed();
+    await assertSucceeds(db('otherFarmer').collection('orders').where('buyerUid', '==', 'u-f2').limit(20).get());
+    await assertSucceeds(db('farmer').collection('orders').where('offeredTo', 'array-contains', 'f1').where('status', '==', 'placed').limit(20).get());
+    await assertSucceeds(db('farmer').collection('orders').where('sellerFarmerId', '==', 'f1').limit(20).get());
+    await assertFails(db('farmer').collection('orders').where('status', '==', 'placed').limit(20).get());
+    await assertSucceeds(db('farmer').collection('listings').where('sellerFarmerId', '==', 'f1').limit(30).get());
+    await assertFails(db('farmer').collection('listings').limit(30).get());
+  });
+  it('A31 buyers directory: any signed-in user reads; only approvers write', async () => {
+    const b = { name: 'Ballia Traders', kind: 'trader', cropIds: ['wheat'], districtId: 'up-ballia', stateId: 'UP', phone: '+919800000009', whatsapp: true, verified: true, ...meta };
+    await assertSucceeds(db('admin').doc('buyers/b1').set(b));
+    await assertSucceeds(db('farmer').collection('buyers').where('districtId', '==', 'up-ballia').limit(30).get());
+    await assertFails(db('farmer').doc('buyers/b2').set(b));
+    await assertFails(db('agent').doc('buyers/b2').set(b));
+    await assertFails(db('anon').doc('buyers/b1').get());
+  });
   it('a rung seller loses sight of the order once someone else accepts', async () => {
     await seed({ status: 'accepted', sellerFarmerId: 'f9', offeredTo: ['f1', 'f9'] });
     await assertFails(db('farmer').doc('orders/o1').get());

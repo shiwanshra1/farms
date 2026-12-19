@@ -8,7 +8,7 @@ describe('Coming soon entries (PRD §4A)', () => {
     // A24–A26 built logs, next season and the organic toolkit: nothing on the farm is Coming soon now.
     expect((Object.values(SOON) as { place: string }[]).some((x) => x.place === 'farm')).toBe(false);
     expect(soonIn('seva')).toEqual(['pay_in_app']);
-    expect(soonIn('mandi')).toEqual(['sell_produce', 'buyers', 'brand']);
+    expect(soonIn('mandi')).toEqual(['brand']);
     expect(soonIn('me')).toEqual(['add_policy', 'nominate', 'more_languages', 'certification', 'agent_mode']);
     expect(soonIn('about')).toEqual(['abroad']);
   });

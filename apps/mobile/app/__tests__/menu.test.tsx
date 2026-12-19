@@ -49,14 +49,14 @@ describe('U3 menu and More', () => {
     expect(await screen.findByText('Ramesh')).toBeTruthy();
     for (const g of ['farm', 'services', 'account', 'about']) expect(screen.getByTestId(`menu-group-${g}`)).toBeTruthy();
     expect(screen.getByTestId('menu-group-account')).toHaveTextContent(/privacy/);
-    expect(screen.getByTestId('soon-row-all')).toHaveTextContent(/12 features on the way/);
+    expect(screen.getByTestId('soon-row-all')).toHaveTextContent(/10 features on the way/);
     expect(screen.queryByTestId('soon-tile-crop_doctor')).toBeNull();
     await fireEvent.press(screen.getByTestId('soon-row-all'));
     expect(screen.getByTestId('soon-tile-crop_doctor')).toBeTruthy();
     expect(screen.getByTestId('soon-tile-abroad')).toBeTruthy();
     expect(screen.getByText('MARKETPLACE')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('soon-tile-sell_produce'));
-    expect(router.push).toHaveBeenCalledWith({ pathname: '/soon/[key]', params: { key: 'sell_produce' } });
+    await fireEvent.press(screen.getByTestId('soon-tile-brand'));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/soon/[key]', params: { key: 'brand' } });
     expect(screen.queryByText(/developer/i)).toBeNull();
   });
 
