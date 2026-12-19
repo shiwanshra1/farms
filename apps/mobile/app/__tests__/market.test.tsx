@@ -26,7 +26,7 @@ jest.mock('@/features/auth/api', () => ({ currentFarmerId: jest.fn(async () => '
 jest.mock('@/features/farm/api', () => ({ farmerInfo: jest.fn(async () => ({ stateId: 'UP', districtId: 'up-ballia' })) }));
 jest.mock('@/features/plots/api', () => ({ activeCropsByPlot: jest.fn(async () => ({ p1: [{ planId: 'cp1', cropId: 'wheat' }] })) }));
 jest.mock('@/features/content/api', () => ({
-  loadContent: jest.fn(async () => ({ bundle: { crops: [{ id: 'wheat', name: { en: 'Wheat', hi: 'गेहूँ' } }, { id: 'tomato', name: { en: 'Tomato', hi: 'टमाटर' } }] } })),
+  loadContent: jest.fn(async () => ({ bundle: { crops: [{ id: 'wheat', name: { en: 'Wheat', hi: 'गेहूँ' } }, { id: 'tomato', name: { en: 'Tomato', hi: 'टमाटर' } }, { id: 'onion', name: { en: 'Onion', hi: 'प्याज़' } }] } })),
 }));
 jest.mock('@/features/market/api', () => {
   class MarketCallError extends Error {
@@ -95,7 +95,7 @@ describe('A31 sell, buy, orders and buyers near me', () => {
     await wrap(<BuyScreen />);
     expect(await screen.findByTestId('market-item-l9')).toHaveTextContent(/Tomato.*₹20 per kg.*50 kg available.*Sonpur · about 3 km.*Organic/s);
     expect(screen.getByTestId('market-buy-byproduct')).toHaveTextContent(/Straw/);
-    expect(loadCatalogue).toHaveBeenCalledWith('87283472bffffff');
+    expect(loadCatalogue).toHaveBeenCalledWith('87283472bffffff', 10);
     await fireEvent.changeText(screen.getByTestId('market-item-l9-qty'), '80');
     await fireEvent.press(screen.getByTestId('market-item-l9-order'));
     expect(screen.getByTestId('market-item-l9-error')).toHaveTextContent('That is more than the seller has.');
@@ -103,6 +103,31 @@ describe('A31 sell, buy, orders and buyers near me', () => {
     await fireEvent.press(screen.getByTestId('market-item-l9-order'));
     await waitFor(() => expect(placeOrder).toHaveBeenCalledWith({ items: [{ listingId: 'l9', qty: 10 }], buyerCell: '87283472bffffff', buyerVillageId: '111111', buyerName: 'Ramesh Kumar', buyerPhone: '+919811111111' }));
     expect(router.replace).toHaveBeenCalledWith({ pathname: '/market/order/[id]', params: { id: 'o1' } });
+  });
+
+  it('buyer narrows by a typed word or an item, and widens the distance (0.3.2)', async () => {
+    const onion = item({ id: 'l7', itemKey: 'onion', quantity: 20, priceRsPerUnit: 25, ring: 2 });
+    jest.mocked(loadCatalogue).mockResolvedValueOnce([item() as never, onion as never]).mockResolvedValueOnce([item() as never, onion as never, item({ id: 'l6', itemKey: 'onion', ring: 15 }) as never]);
+    await wrap(<BuyScreen />);
+    expect(await screen.findByTestId('market-item-l9')).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId('market-buy-search'), 'oni');
+    expect(screen.queryByTestId('market-item-l9')).toBeNull();
+    expect(screen.getByTestId('market-item-l7')).toHaveTextContent(/Onion.*₹25 per kg.*20 kg available/s);
+    await fireEvent.changeText(screen.getByTestId('market-buy-search'), 'garlic');
+    expect(screen.getByTestId('market-buy-nomatch')).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId('market-buy-search'), '');
+    await fireEvent.press(screen.getByTestId('market-buy-pick-tomato'));
+    expect(screen.getByTestId('market-item-l9')).toBeTruthy();
+    expect(screen.queryByTestId('market-item-l7')).toBeNull();
+    await fireEvent.press(screen.getByTestId('market-buy-km-50'));
+    expect(loadCatalogue).toHaveBeenLastCalledWith('87283472bffffff', 50);
+    await fireEvent.press(screen.getByTestId('market-buy-pick-onion'));
+    expect(await screen.findByTestId('market-item-l6')).toHaveTextContent(/about 39 km/);
+  });
+
+  it('nothing within 10 km points to a wider distance', async () => {
+    await wrap(<BuyScreen />);
+    expect(await screen.findByTestId('market-buy-none')).toHaveTextContent(/Try a wider distance/);
   });
 
   it('buyer without a field is asked to mark one (no catalogue call)', async () => {

@@ -56,6 +56,18 @@ export function groupCatalogue(items: CatalogueItem[]): { category: CatalogueIte
     .filter((g) => g.items.length > 0);
 }
 
+/** The items on offer, once each, by name: the buyer's quick picks above the list. */
+export function itemChoices(items: CatalogueItem[], nameOf: (itemKey: string) => string): { itemKey: string; name: string }[] {
+  const keys = [...new Set(items.map((i) => i.itemKey))];
+  return keys.map((itemKey) => ({ itemKey, name: nameOf(itemKey) })).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** Listings for one picked item and/or a typed word (matches the shown name or the item key). */
+export function filterCatalogue(items: CatalogueItem[], f: { itemKey: string | null; text: string }, nameOf: (itemKey: string) => string): CatalogueItem[] {
+  const q = f.text.trim().toLowerCase();
+  return items.filter((i) => (!f.itemKey || i.itemKey === f.itemKey) && (!q || nameOf(i.itemKey).toLowerCase().includes(q) || i.itemKey.toLowerCase().includes(q)));
+}
+
 /** About how far a ring is (H3 res 7 cells are ~2.6 km apart), for "about 5 km". */
 export const ringKm = (ring: number) => Math.max(1, Math.round(ring * 2.6));
 

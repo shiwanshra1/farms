@@ -12,6 +12,7 @@ import {
   path,
   type BuyerBusiness,
   type CatalogueItem,
+  type CatalogueKm,
   type Listing,
   type ListingReq,
   type Order,
@@ -51,7 +52,7 @@ async function call(method: string, p: string, body?: unknown): Promise<unknown>
 export const createListing = async (req: ListingReq) => (await call('POST', '/v1/listings', req)) as { id: string; status: Listing['status'] };
 export const setListingStatus = async (id: string, status: 'active' | 'paused' | 'sold') => (await call('PATCH', `/v1/listings/${id}`, { status })) as { id: string; status: Listing['status'] };
 /** Catalogue near a cell: the Worker reads D1 only (0 Firestore reads). */
-export const loadCatalogue = async (cell: string): Promise<CatalogueItem[]> => catalogueRes.parse(await call('GET', `/v1/market/catalogue?cell=${cell}`)).items;
+export const loadCatalogue = async (cell: string, km: CatalogueKm = 10): Promise<CatalogueItem[]> => catalogueRes.parse(await call('GET', `/v1/market/catalogue?cell=${cell}&km=${km}`)).items;
 export const placeOrder = async (req: OrderReq) => orderRes.parse(await call('POST', '/v1/orders', req));
 export const acceptOrder = async (id: string, pickupNote?: string) => (await call('POST', `/v1/orders/${id}/accept`, pickupNote ? { pickupNote } : {})) as { status: string };
 export const moveOrder = async (id: string, req: OrderStatusReq) => (await call('POST', `/v1/orders/${id}/status`, req)) as { status: Order['status'] };

@@ -122,6 +122,7 @@ export default function MandiScreen() {
       <ScrollView testID="mandi" contentContainerClassName="gap-4 p-4 pb-12" keyboardShouldPersistTaps="handled">
         <AppText variant="headline">{t('mandi.title')}</AppText>
         <BigButton testID="mandi-market" label={t('market.open')} icon="storefront-outline" onPress={() => router.push('/market')} />
+        <BigButton testID="mandi-buy" label={t('market.buy.title')} icon="basket-outline" variant="secondary" onPress={() => router.push('/market/buy')} />
         <BigButton testID="mandi-export" label={t('exportSec.tab')} icon="earth" variant="secondary" onPress={() => router.push('/export')} />
         <View className="flex-row flex-wrap items-center gap-2">
           {pickedName ? (

@@ -75,6 +75,8 @@ it('M01 lists every commodity at the latest mandi, my crop first, with the 14-da
   await fireEvent.press(screen.getByTestId('mandi-chip-Rasda'));
   expect(await screen.findByText('₹2,400 per quintal')).toBeTruthy();
   expect(loadLatest).toHaveBeenLastCalledWith('up-ballia', 'Rasda');
+  await fireEvent.press(screen.getByTestId('mandi-buy'));
+  expect(router.push).toHaveBeenCalledWith('/market/buy');
 });
 
 it('M01 says when no mandi in the district has reported', async () => {

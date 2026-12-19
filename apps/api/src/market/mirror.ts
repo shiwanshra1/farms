@@ -1,10 +1,14 @@
 import { gridDisk, gridDistance } from 'h3-js';
-import type { CatalogueItem, Listing } from '@anvaddya/shared';
+import type { CatalogueItem, CatalogueKm, Listing } from '@anvaddya/shared';
 import type { Env } from '../env';
 import { recordD1Writes, rowsWritten } from '../lib/d1Budget';
 
 /** The catalogue reaches this far from the buyer's cell (k = 4 ≈ 10 km of res-7 cells, §9.1). */
 export const CATALOGUE_K = 4;
+/** H3 rings for each distance a buyer can pick (res-7 cell centres are ~2.4 km apart). */
+export const CATALOGUE_RINGS: Record<CatalogueKm, number> = { 10: CATALOGUE_K, 25: 10, 50: 20 };
+/** D1 takes at most 100 bound values a query: cells go in chunks under that. */
+const CELLS_PER_QUERY = 90;
 
 type Row = {
   id: string;
@@ -39,33 +43,41 @@ export async function unmirrorListings(env: Pick<Env, 'DB'>, ids: string[]): Pro
   for (const id of ids) await env.DB.prepare('DELETE FROM listings WHERE id = ?').bind(id).run();
 }
 
-const ring = (from: string, to: string): number => {
+const ring = (from: string, to: string, k: number): number => {
   try {
     return gridDistance(from, to);
   } catch {
-    return CATALOGUE_K;
+    return k;
   }
 };
 
 /**
- * Buyer catalogue (§9.1): active listings available today or later in the buyer's k-ring. D1 only,
- * 0 Firestore reads. Output is the public shape: village and ring, never seller identity or place.
+ * Buyer catalogue (§9.1): active listings available today or later within `km` of the buyer
+ * (10 km = 61 cells, 25 km = 331, 50 km = 1,261; one D1 query per 90 cells, run as one batch on
+ * the cell index). D1 only, 0 Firestore reads. Output is the public shape: village and ring, never
+ * seller identity or place. Nearest first, then cheapest; at most `limit` items.
  */
-export async function catalogue(env: Pick<Env, 'DB'>, cell: string, today: string, limit = 200): Promise<CatalogueItem[]> {
+export async function catalogue(env: Pick<Env, 'DB'>, cell: string, today: string, km: CatalogueKm = 10, limit = 200): Promise<CatalogueItem[]> {
+  const k = CATALOGUE_RINGS[km];
   let cells: string[];
   try {
-    cells = gridDisk(cell, CATALOGUE_K);
+    cells = gridDisk(cell, k);
   } catch {
     return [];
   }
-  const marks = cells.map(() => '?').join(',');
-  const res = await env.DB.prepare(
-    `SELECT id, category, item_key, crop_id, quantity, unit, price_rs, available_from, available_to, delivery, organic, grade, village, cell
-     FROM listings WHERE status = 'active' AND available_to >= ? AND cell IN (${marks}) ORDER BY available_from LIMIT ?`,
-  )
-    .bind(today, ...cells, limit)
-    .all<Row>();
-  return (res.results ?? [])
+  const stmts = [];
+  for (let i = 0; i < cells.length; i += CELLS_PER_QUERY) {
+    const chunk = cells.slice(i, i + CELLS_PER_QUERY);
+    stmts.push(
+      env.DB.prepare(
+        `SELECT id, category, item_key, crop_id, quantity, unit, price_rs, available_from, available_to, delivery, organic, grade, village, cell
+         FROM listings WHERE status = 'active' AND available_to >= ? AND cell IN (${chunk.map(() => '?').join(',')}) ORDER BY available_from LIMIT ?`,
+      ).bind(today, ...chunk, limit),
+    );
+  }
+  const results = await env.DB.batch<Row>(stmts);
+  return results
+    .flatMap((res) => res.results ?? [])
     .map((r) => ({
       id: r.id,
       category: r.category,
@@ -80,9 +92,10 @@ export async function catalogue(env: Pick<Env, 'DB'>, cell: string, today: strin
       organic: r.organic === 1,
       ...(r.grade ? { grade: r.grade } : {}),
       village: r.village,
-      ring: ring(cell, r.cell),
+      ring: ring(cell, r.cell, k),
     }))
-    .sort((a, b) => a.ring - b.ring);
+    .sort((a, b) => a.ring - b.ring || a.priceRsPerUnit - b.priceRsPerUnit)
+    .slice(0, limit);
 }
 
 /** Listing ids for a cascade round: same village, or within ring k of the buyer, for these items. */

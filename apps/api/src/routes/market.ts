@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { catalogueRes, id as idSchema, listingPatchReq, listingReq, orderAcceptReq, orderReq, orderStatusReq, type OrderStatusReq } from '@anvaddya/shared';
+import { catalogueKm, catalogueRes, id as idSchema, listingPatchReq, listingReq, orderAcceptReq, orderReq, orderStatusReq, type OrderStatusReq } from '@anvaddya/shared';
 import type { AppEnv } from '../env';
 import { ApiError } from '../lib/errors';
 import { firestore } from '../lib/firebase';
@@ -43,11 +43,13 @@ market.patch('/listings/:id', requireAuth, validateJson(listingPatchReq), async 
   return c.json(await patchListing(firestore(c.env), c.env, fid, docId(c.req.param('id')), c.get('body')).catch(rethrow));
 });
 
-/** Buyer catalogue from the D1 mirror: 0 Firestore reads, no seller identity or exact place. */
+/** Buyer catalogue from the D1 mirror (10, 25 or 50 km): 0 Firestore reads, no seller identity or exact place. */
 market.get('/market/catalogue', requireAuth, async (c) => {
   const cell = c.req.query('cell') ?? '';
   if (!/^[0-9a-f]{15}$/.test(cell)) throw new ApiError(400, 'invalid_cell', 'Send your H3 cell.');
-  const items = await catalogue(c.env, cell, istToday());
+  const km = catalogueKm.safeParse(c.req.query('km'));
+  if (!km.success) throw new ApiError(400, 'invalid_km', 'Choose 10, 25 or 50 km.');
+  const items = await catalogue(c.env, cell, istToday(), km.data);
   c.header('Cache-Control', 'private, max-age=60');
   return c.json(catalogueRes.parse({ items }));
 });
