@@ -94,6 +94,8 @@ export interface ContentFiles {
   organic?: unknown;
   /** A29 setup catalogue (what, typical cost, subsidy hint): PLACEHOLDER until verified. */
   setup?: unknown[];
+  /** A30 company UPI ID (not agronomy; blank until the founder fills it). */
+  payTo?: { upiId: string; name: string; _note?: string };
   /** M7: trained model files for the phone (not `serverOnly`; checked by the content script). */
   models?: unknown[];
 }
@@ -263,6 +265,7 @@ export async function buildBundle(
     ...(files.rotations ? { rotations: files.rotations } : {}),
     ...(files.organic ? { organic: files.organic } : {}),
     ...(files.setup ? { setup: files.setup } : {}),
+    ...(files.payTo ? { payTo: { upiId: files.payTo.upiId.trim(), name: files.payTo.name } } : {}),
     ...(files.models?.length ? { models: files.models } : {}),
   };
   const modelBytes = files.models?.length ? JSON.stringify(files.models).length : 0;

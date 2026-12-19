@@ -83,9 +83,9 @@ function ProjectPanel({ p, lang, onSave }: { p: BoardProject; lang: string; onSa
   const [lines, setLines] = React.useState<QuoteLineForm[]>(() => (p.quote ? p.quote.lines.map((l) => ({ item: l.item, qty: String(l.qty), unitRs: String(l.unitRs), subsidyRs: l.subsidyRs ? String(l.subsidyRs) : '' })) : [emptyLine()]));
   const [validTill, setValidTill] = React.useState(p.quote?.validTill ?? '');
   const [quoteError, setQuoteError] = React.useState<QuoteError | null>(null);
-  const [amount, setAmount] = React.useState('');
+  const [amount, setAmount] = React.useState(p.payerMark ? String(p.payerMark.amountRs) : '');
   const [method, setMethod] = React.useState<Payment['method']>('upi');
-  const [upiRef, setUpiRef] = React.useState('');
+  const [upiRef, setUpiRef] = React.useState(p.payerMark?.upiRef ?? '');
   const [hiStep, setHiStep] = React.useState(p.nextStep?.hi ?? '');
   const [enStep, setEnStep] = React.useState(p.nextStep?.en ?? '');
   const [copied, setCopied] = React.useState(false);
@@ -198,6 +198,11 @@ function ProjectPanel({ p, lang, onSave }: { p: BoardProject; lang: string; onSa
       <div className="space-y-2">
         <h4 className="text-sm font-semibold">{t('ops.pipeline.payment')}</h4>
         {paid ? <p className="text-sm">{t('ops.pipeline.paid', { amount: formatINR(paid) })}</p> : null}
+        {p.payerMark && (
+          <p className="text-sm text-todo-fg" data-testid="payer-mark">
+            {t('ops.pipeline.payerMark', { amount: formatINR(p.payerMark.amountRs), ref: p.payerMark.upiRef ? ` (${p.payerMark.upiRef})` : '' })}
+          </p>
+        )}
         <div className="flex flex-wrap items-end gap-2">
           <label className="text-sm">
             {t('ops.pipeline.amount')}

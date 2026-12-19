@@ -1,11 +1,15 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { fallbackChain } from '@anvaddya/i18n';
 import { formatINR, serviceRequestType } from '@anvaddya/shared';
 import { useT } from '@/i18n/context';
-import { AppText, Badge, BigButton, Card, Skeleton, StatusTimeline } from '@/components';
+import { AppText, Badge, BigButton, Card, Skeleton, StatusTimeline, TextField } from '@/components';
+import { loadContent } from '@/features/content/api';
+import { markSetupPaid } from '@/features/pay/api';
+import { setupDue, setupPay } from '@/features/pay/pay';
+import { PayCard } from '@/features/pay/PayCard';
 import { localName } from '@/features/farm/farm';
 import { answerQuote, useProject } from '@/features/setup/api';
 import { paidSoFar, quoteRows, STAGE_STEPS, stageIndex } from '@/features/setup/setup';
@@ -22,6 +26,14 @@ export default function SetupProjectScreen() {
   const { project: p, loading } = useProject(id);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [payTo, setPayTo] = useState<{ upiId: string; name: string } | undefined>(undefined);
+  const [amount, setAmount] = useState('');
+  useEffect(() => {
+    loadContent().then(
+      (c) => setPayTo(c.bundle.payTo),
+      () => setPayTo(undefined),
+    );
+  }, []);
 
   if (loading) {
     return (
@@ -112,8 +124,47 @@ export default function SetupProjectScreen() {
           {paid ? <AppText testID="setup-paid">{t('setup.paid', { amount: formatINR(paid) })}</AppText> : null}
         </Card>
 
+        {(() => {
+          // A30 Pay by UPI to the company, in parts if the farmer wants (§12.1).
+          const due = setupDue(p);
+          if (!due) return null;
+          if (!payTo?.upiId) {
+            return (
+              <AppText testID="setup-pay-ask" tone="muted">
+                {t('pay.askTeam')}
+              </AppText>
+            );
+          }
+          const want = amount.trim() ? Number(amount) : due;
+          const pay = setupPay(p, payTo, Number.isInteger(want) ? want : 0);
+          const marked = !!p.payerMark && !(p.payments ?? []).some((x) => markMs(x.at) >= markMs(p.payerMark!.at));
+          return (
+            <>
+              <AppText testID="setup-due" weight="bold">
+                {t('pay.due', { amount: formatINR(due) })}
+              </AppText>
+              <TextField testID="setup-pay-amount" label={t('pay.amount')} value={amount} placeholder={String(due)} onChangeText={setAmount} keyboardType="number-pad" maxLength={9} />
+              {pay ? (
+                <PayCard testID="setup-upi" pay={pay} marked={marked} onPaid={(ref) => markSetupPaid(id, pay.amountRs, ref)} />
+              ) : (
+                <AppText tone="danger" testID="setup-pay-amount-error">
+                  {t('pay.errors.amount')}
+                </AppText>
+              )}
+            </>
+          );
+        })()}
+
         <BigButton testID="setup-ask" label={t('setup.ask')} icon="account-voice" variant="secondary" onPress={() => router.push({ pathname: '/request', params: { type: askType } })} />
       </ScrollView>
     </SafeAreaView>
   );
+}
+
+/** Milliseconds of a Firestore Timestamp, Date or ISO string (0 when unknown). */
+function markMs(x: unknown): number {
+  if (x instanceof Date) return x.getTime();
+  if (typeof x === 'string') return Date.parse(x) || 0;
+  const t = x as { toMillis?: () => number; seconds?: number } | null;
+  return t?.toMillis?.() ?? (typeof t?.seconds === 'number' ? t.seconds * 1000 : 0);
 }

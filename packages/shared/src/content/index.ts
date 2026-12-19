@@ -436,5 +436,7 @@ export const contentBundle = z.object({
   organic: organicContent.optional(),
   /** A29 setup catalogue. */
   setup: z.array(setupItem).optional(),
+  /** A30: the company's UPI ID for setup payments and platform fees (blank = pay by asking the team). */
+  payTo: z.object({ upiId: z.string().max(260), name: z.string().max(80) }).optional(),
 });
 export type ContentBundle = z.infer<typeof contentBundle>;

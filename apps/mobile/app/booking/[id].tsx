@@ -7,6 +7,9 @@ import { useT } from '@/i18n/context';
 import { AppText, BigButton, Card, ChoiceRow, EmptyState, Skeleton, StatusTimeline, TextField } from '@/components';
 import { cancelBooking, rateBooking, useBooking } from '@/features/bookings/api';
 import { cancelRule, canRate, RATING_CHIPS, STATUS_STEPS, stepIndex } from '@/features/bookings/bookings';
+import { markBookingPaid } from '@/features/pay/api';
+import { bookingPay } from '@/features/pay/pay';
+import { PayCard } from '@/features/pay/PayCard';
 
 /**
  * A27 Booking status (§10.1 steps 5–6): live status from the booking's own doc (the feature's one
@@ -83,6 +86,17 @@ export default function BookingScreen() {
               <BigButton testID="booking-call" label={t('book.call', { name: firstName })} icon="phone" variant="secondary" onPress={() => void Linking.openURL(`tel:${b.partnerPhone}`)} />
             ) : null}
           </Card>
+        ) : null}
+
+        {(() => {
+          // A30: pay the partner by UPI once the work is done (§12.1).
+          const pay = bookingPay(b);
+          return pay ? <PayCard testID="booking-pay" pay={pay} marked={!!b.payerMark} onPaid={(ref) => markBookingPaid(b.id, ref)} /> : null;
+        })()}
+        {b.status === 'paid' || b.status === 'rated' ? (
+          <AppText testID="booking-paid" weight="bold">
+            {t('pay.received')}
+          </AppText>
         ) : null}
 
         {b.estimate && b.status !== 'cancelled' && b.priceRs === undefined ? (

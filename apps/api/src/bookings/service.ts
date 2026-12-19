@@ -21,7 +21,7 @@ export class Budget {
   }
 }
 
-type PartnerRow = FsDoc<Pick<Partner, 'status' | 'available' | 'skills' | 'machines' | 'serviceCells' | 'uid' | 'name' | 'phone'> & { rating?: { avg: number; count: number }; jobsDone?: number }>;
+type PartnerRow = FsDoc<Pick<Partner, 'status' | 'available' | 'skills' | 'machines' | 'serviceCells' | 'uid' | 'name' | 'phone' | 'upiId'> & { rating?: { avg: number; count: number }; jobsDone?: number }>;
 
 /** Verified, available partners with this skill: 1 query (equality + array-contains: no composite index). */
 export async function partnersFor(fs: BookingFs, service: Booking['service']): Promise<PartnerRow[]> {
@@ -141,8 +141,9 @@ export async function acceptBooking(fs: BookingFs, bookingId: string, uid: strin
     await fs.commit([
       {
         path: doc.path,
-        data: { status: 'assigned', partnerId: me.id, partnerName: me.data.name.split(' ')[0]!, partnerPhone: me.data.phone, updatedAt: now },
-        mask: ['status', 'partnerId', 'partnerName', 'partnerPhone', 'updatedAt'],
+        // A30: the partner's UPI ID goes on the booking so the farmer can pay them by UPI.
+        data: { status: 'assigned', partnerId: me.id, partnerName: me.data.name.split(' ')[0]!, partnerPhone: me.data.phone, ...(me.data.upiId ? { partnerUpi: me.data.upiId } : {}), updatedAt: now },
+        mask: ['status', 'partnerId', 'partnerName', 'partnerPhone', ...(me.data.upiId ? ['partnerUpi'] : []), 'updatedAt'],
         ...(doc.updateTime ? { updateTime: doc.updateTime } : { mustExist: true }),
       },
     ]);

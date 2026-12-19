@@ -134,6 +134,10 @@ export const booking = z.object({
   ratingChips: z.array(z.string().max(30)).max(6).optional(),
   /** Partner's rating of the farmer: hidden from the farmer, used for dispatch. */
   partnerRatingOfFarmer: z.number().int().min(1).max(5).optional(),
+  /** A30: the partner's UPI ID, copied at accept/assign so the farmer can pay by UPI (§12.1). */
+  partnerUpi: upiId.optional(),
+  /** A30: the farmer's "I paid" (the partner then taps Payment received → `paid`). */
+  payerMark: z.object({ at: instant, upiRef: z.string().max(40).optional() }).optional(),
   ...docMeta,
 });
 export type Booking = z.infer<typeof booking>;
@@ -188,6 +192,8 @@ export const setupProject = z.object({
     })
     .optional(),
   payments: z.array(payment).max(50).default([]),
+  /** A30: the farmer's latest "I paid"; staff record it as a payment once it arrives. */
+  payerMark: z.object({ amountRs: rupees.positive(), at: instant, upiRef: z.string().max(40).optional() }).optional(),
   nextStep: i18nText.optional(),
   ...docMeta,
 });

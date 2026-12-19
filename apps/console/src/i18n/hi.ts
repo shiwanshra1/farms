@@ -420,6 +420,7 @@ export const consoleHi: ConsoleMessages = {
       price: 'कीमत {{amount}}',
       estimate: 'अनुमान {{min}} – {{max}}',
       partner: 'पार्टनर: {{name}}',
+      payerMark: 'किसान कहते हैं पैसे दिए{{ref}}',
     },
     partners: {
       title: 'पार्टनर',
@@ -491,6 +492,7 @@ export const consoleHi: ConsoleMessages = {
       nextStage: '{{stage}} पर ले जाएँ',
       nextStep: 'किसान के लिए अगला कदम (हिंदी / अंग्रेज़ी)',
       saveStep: 'अगला कदम सेव करें',
+      payerMark: 'किसान कहते हैं कि {{amount}} दिए{{ref}}। पैसे आए या नहीं देखें, फिर भुगतान दर्ज करें।',
     },
   },
   mlPage: {
