@@ -65,15 +65,22 @@ export function encodeFields(data: Record<string, unknown>): Record<string, FsVa
   return m.mapValue.fields ?? {};
 }
 
-type RawDoc = { name: string; fields?: Record<string, FsValue> };
+type RawDoc = { name: string; fields?: Record<string, FsValue>; updateTime?: string };
 
 export interface FsDoc<T = Record<string, unknown>> {
   id: string;
   path: string;
   data: T;
+  /** When the document last changed (for an `updateTime` precondition on commit). */
+  updateTime?: string;
 }
 
 export type Where = [field: string, op: 'EQUAL' | 'LESS_THAN' | 'LESS_THAN_OR_EQUAL' | 'GREATER_THAN' | 'GREATER_THAN_OR_EQUAL' | 'ARRAY_CONTAINS' | 'IN', value: unknown];
+
+/** A commit's `updateTime` precondition failed: someone else changed the document first. */
+export class PreconditionFailed extends Error {
+  override name = 'PreconditionFailed';
+}
 
 export class Firestore {
   private readonly base: string;
@@ -95,9 +102,9 @@ export class Firestore {
     });
   }
 
-  private toDoc<T>(raw: { name: string; fields?: Record<string, FsValue> }): FsDoc<T> {
+  private toDoc<T>(raw: RawDoc): FsDoc<T> {
     const path = raw.name.slice(this.root.length + 1);
-    return { id: path.split('/').pop()!, path, data: decodeFields(raw.fields ?? {}) as T };
+    return { id: path.split('/').pop()!, path, data: decodeFields(raw.fields ?? {}) as T, ...(raw.updateTime ? { updateTime: raw.updateTime } : {}) };
   }
 
   async get<T = Record<string, unknown>>(path: string): Promise<FsDoc<T> | null> {
@@ -197,8 +204,10 @@ export class Firestore {
    * Writes many documents atomically in one request (documents:commit, at most 500 writes).
    * Without `mask` a write replaces the document; with `mask` only those field paths change
    * (e.g. `weather.risk`), and `mustExist` makes the write fail if the document is missing.
+   * `updateTime` makes it fail unless the document is unchanged since that read (optimistic
+   * locking: the loser gets `PreconditionFailed`).
    */
-  async commit(writes: { path: string; data: Record<string, unknown>; mask?: string[]; mustExist?: boolean }[]): Promise<void> {
+  async commit(writes: { path: string; data: Record<string, unknown>; mask?: string[]; mustExist?: boolean; updateTime?: string }[]): Promise<void> {
     if (!writes.length) return;
     if (writes.length > 500) throw new Error('Firestore commit: at most 500 writes');
     const res = await this.req(`${this.base}:commit`, {
@@ -207,11 +216,17 @@ export class Firestore {
         writes: writes.map((w) => ({
           update: { name: `${this.root}/${w.path}`, fields: encodeFields(w.data) },
           ...(w.mask ? { updateMask: { fieldPaths: w.mask } } : {}),
-          ...(w.mustExist ? { currentDocument: { exists: true } } : {}),
+          ...(w.updateTime ? { currentDocument: { updateTime: w.updateTime } } : w.mustExist ? { currentDocument: { exists: true } } : {}),
         })),
       }),
     });
-    if (!res.ok) throw new Error(`Firestore commit: ${res.status} ${await res.text()}`);
+    if (!res.ok) {
+      const text = await res.text();
+      if (res.status === 400 || res.status === 409) {
+        if (/FAILED_PRECONDITION|ABORTED|does not match|stale|precondition/i.test(text)) throw new PreconditionFailed(text.slice(0, 200));
+      }
+      throw new Error(`Firestore commit: ${res.status} ${text}`);
+    }
   }
 
   /** Lists document ids in a collection (for the deletion job). */

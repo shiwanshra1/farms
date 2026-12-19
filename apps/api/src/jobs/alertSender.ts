@@ -13,7 +13,7 @@ export const FARMERS_PER_RUN = 6;
 export const EVENTS_PER_RUN = 2;
 const cursorKey = (eventId: string) => `alerts:cursor:${eventId}`;
 
-export type PushFn = (msg: { token: string; title: string; body: string; data: Record<string, string> }) => Promise<boolean>;
+export type PushFn = (msg: { token: string; title: string; body: string; data: Record<string, string>; channelId?: string }) => Promise<boolean>;
 
 export function defaultPush(env: Env): PushFn {
   const cfg = firebaseConfig(env);

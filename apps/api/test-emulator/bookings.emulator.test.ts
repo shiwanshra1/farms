@@ -1,0 +1,144 @@
+/**
+ * B17 bookings on the Firebase emulators (run by `pnpm test:rules`): the first partner to accept
+ * wins even when two accept at the same moment (updateTime precondition), and broadcast rings only
+ * available, verified partners in range.
+ */
+import { beforeAll, describe, expect, it } from 'vitest';
+import { latLngToCell } from 'h3-js';
+import { Firestore, PreconditionFailed, setCustomClaims, type FirebaseConfig } from '@anvaddya/server';
+import { createApp } from '../src/app';
+import type { Env } from '../src/env';
+
+type NodeProcess = { env: Record<string, string | undefined> };
+const proc = (globalThis as unknown as { process: NodeProcess }).process;
+const AUTH = proc.env.FIREBASE_AUTH_EMULATOR_HOST ?? '127.0.0.1:9099';
+const FIRESTORE = proc.env.FIRESTORE_EMULATOR_HOST ?? '127.0.0.1:8080';
+const PROJECT = proc.env.GCLOUD_PROJECT ?? 'demo-anvaddya-rules';
+const cfg: FirebaseConfig = {
+  projectId: PROJECT,
+  authEmulatorHost: AUTH,
+  firestoreEmulatorHost: FIRESTORE,
+};
+const fs = new Firestore(cfg);
+const kv = new Map<string, string>();
+const audit: unknown[][] = [];
+
+function env(): Env {
+  return {
+    // Test doubles implement only what the routes call.
+    KV: {
+      get: async (k: string) => kv.get(k) ?? null,
+      put: async (k: string, v: string) => void kv.set(k, v),
+    } as unknown as KVNamespace,
+    DB: {
+      prepare: () => ({
+        bind: (...args: unknown[]) => ({ run: async () => void audit.push(args) }),
+      }),
+    } as unknown as D1Database,
+    FIREBASE_PROJECT_ID: PROJECT,
+    FIREBASE_AUTH_EMULATOR_HOST: AUTH,
+    FIRESTORE_EMULATOR_HOST: FIRESTORE,
+  };
+}
+
+const idt = `http://${AUTH}/identitytoolkit.googleapis.com/v1`;
+/** Signs in on the Auth emulator with the given claims and returns a fresh ID token. */
+async function signIn(email: string, claims: Record<string, unknown>): Promise<string> {
+  const idToken = JSON.stringify({ sub: `g-${email}`, email, email_verified: true });
+  const res = await fetch(`${idt}/accounts:signInWithIdp?key=demo-key`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      requestUri: 'http://localhost',
+      postBody: `providerId=google.com&id_token=${encodeURIComponent(idToken)}`,
+      returnSecureToken: true,
+    }),
+  });
+  const b = (await res.json()) as { localId: string; refreshToken: string };
+  await setCustomClaims(cfg, b.localId, claims as Parameters<typeof setCustomClaims>[2]);
+  const r = await fetch(`http://${AUTH}/securetoken.googleapis.com/v1/token?key=demo-key`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: b.refreshToken }),
+  });
+  return ((await r.json()) as { id_token: string }).id_token;
+}
+
+async function post(url: string, token: string) {
+  const res = await createApp().request(url, { method: 'POST', headers: { authorization: `Bearer ${token}` } }, env());
+  return { status: res.status, body: (await res.json()) as Record<string, unknown> };
+}
+
+const CELL = latLngToCell(25.76, 84.15, 7);
+const AT = new Date('2026-12-19T00:00:00Z');
+const partnerDoc = (uid: string, over: Record<string, unknown> = {}) => ({
+  uid, name: `${uid} Kumar`, phone: '+919811111111', skills: ['labour'], machines: [], serviceCells: [CELL], radiusKm: 5,
+  status: 'active', available: true, jobsDone: 0, feesDueRs: 0, createdAt: AT, updatedAt: AT, schemaVersion: 1, ...over,
+});
+const bookingDoc = (over: Record<string, unknown> = {}) => ({
+  farmerId: 'f_book_1', service: 'labour', location: { lat: 25.76, lng: 84.15 }, h3Cell: CELL, workType: 'weeding',
+  date: '2026-12-20', slot: 'morning', callPhone: '+919822222222', status: 'requested', broadcastRound: 0,
+  offeredTo: [], createdAt: AT, updatedAt: AT, schemaVersion: 1, ...over,
+});
+
+const tok: Record<string, string> = {};
+const uidOf = async (t: string) => (JSON.parse(atob(t.split('.')[1]!.replace(/-/g, '+').replace(/_/g, '/'))) as { user_id: string }).user_id;
+
+beforeAll(async () => {
+  await fetch(`http://${FIRESTORE}/emulator/v1/projects/${PROJECT}/databases/(default)/documents`, { method: 'DELETE' });
+  await fetch(`http://${AUTH}/emulator/v1/projects/${PROJECT}/accounts`, { method: 'DELETE' });
+  for (const p of ['pa', 'pb', 'pc']) tok[p] = await signIn(`${p}.partner@example.test`, { role: 'partner' });
+  tok.farmer = await signIn('book.farmer@example.test', { role: 'farmer', farmerId: 'f_book_1' });
+  tok.other = await signIn('book.other@example.test', { role: 'farmer', farmerId: 'f_book_2' });
+  await fs.set('partners/pa', partnerDoc(await uidOf(tok.pa!)));
+  await fs.set('partners/pb', partnerDoc(await uidOf(tok.pb!)));
+  await fs.set('partners/pc', partnerDoc(await uidOf(tok.pc!), { available: false }));
+  await fs.set('partners/pfar', partnerDoc('u-far', { serviceCells: [latLngToCell(28.6, 77.2, 7)] }));
+});
+
+describe('B17 bookings', () => {
+  it('broadcast: only the owner; rings available verified partners in range, once', async () => {
+    await fs.set('bookings/bk1', bookingDoc());
+    expect((await post('/v1/bookings/bk1/broadcast', tok.other!)).status).toBe(403);
+    const r = await post('/v1/bookings/bk1/broadcast', tok.farmer!);
+    expect(r).toMatchObject({ status: 200, body: { status: 'requested', round: 0, offered: 2 } });
+    const b = (await fs.get<Record<string, unknown>>('bookings/bk1'))!.data;
+    expect([...(b.offeredTo as string[])].sort()).toEqual(['pa', 'pb']);
+    expect(b.roundEndsAt).toBeTruthy();
+    // A second call does not ring again.
+    expect((await post('/v1/bookings/bk1/broadcast', tok.farmer!)).body).toMatchObject({ round: 0 });
+    expect((await fs.get<Record<string, unknown>>('bookings/bk1'))!.data.offeredTo).toHaveLength(2);
+  });
+
+  it('first accept wins when two partners accept at once; a partner not rung cannot accept', async () => {
+    await fs.set('bookings/bk2', bookingDoc({ offeredTo: ['pa', 'pb'] }));
+    expect((await post('/v1/bookings/bk2/accept', tok.pc!)).status).toBe(403);
+    const [a, b] = await Promise.all([post('/v1/bookings/bk2/accept', tok.pa!), post('/v1/bookings/bk2/accept', tok.pb!)]);
+    const statuses = [a.status, b.status].sort();
+    expect(statuses).toEqual([200, 409]);
+    const loser = a.status === 409 ? a : b;
+    expect(loser.body).toMatchObject({ error: { code: 'taken' } });
+    const winner = a.status === 200 ? 'pa' : 'pb';
+    const doc = (await fs.get<Record<string, unknown>>('bookings/bk2'))!.data;
+    // The farmer sees the first name only.
+    expect(doc).toMatchObject({ status: 'assigned', partnerId: winner, partnerName: await uidOf(tok[winner]!), partnerPhone: '+919811111111' });
+    // Late accept after it is assigned.
+    expect((await post('/v1/bookings/bk2/accept', a.status === 409 ? tok.pa! : tok.pb!)).status).toBe(409);
+  });
+
+  it('a write with a stale updateTime fails with PreconditionFailed (what makes the race safe)', async () => {
+    await fs.set('bookings/bk4', bookingDoc());
+    const read = (await fs.get('bookings/bk4'))!;
+    expect(read.updateTime).toBeTruthy();
+    await fs.commit([{ path: 'bookings/bk4', data: { status: 'assigned' }, mask: ['status'], updateTime: read.updateTime! }]);
+    await expect(
+      fs.commit([{ path: 'bookings/bk4', data: { status: 'cancelled' }, mask: ['status'], updateTime: read.updateTime! }]),
+    ).rejects.toBeInstanceOf(PreconditionFailed);
+    expect((await fs.get<Record<string, unknown>>('bookings/bk4'))!.data.status).toBe('assigned');
+  });
+
+  it('a farmer cannot accept a job', async () => {
+    await fs.set('bookings/bk3', bookingDoc({ offeredTo: ['pa'] }));
+    expect((await post('/v1/bookings/bk3/accept', tok.farmer!)).status).toBe(403);
+  });
+});

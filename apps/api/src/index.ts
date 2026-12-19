@@ -1,3 +1,4 @@
+import { runBookingDispatch } from './jobs/bookingDispatch';
 import { createApp } from './app';
 import type { Env } from './env';
 import { runMandiImport } from './jobs/mandiImport';
@@ -34,6 +35,8 @@ export default {
       ctx.waitUntil(refreshActiveCells(env).then(() => undefined, logFail('refreshActiveCells')));
     }
     if (event.cron === CRONS.weatherScan) {
+      // B17: the booking dispatcher shares this run (its own budget keeps the run under 50).
+      ctx.waitUntil(runBookingDispatch(env).then(() => undefined, logFail('bookingDispatch')));
       ctx.waitUntil(runWeatherScan(env).then(() => undefined, logFail('weatherScan')));
     }
     if (event.cron === CRONS.alertSender) {
