@@ -1,7 +1,7 @@
 export interface Phase1NavItem {
   id: string;
   href: string;
-  titleKey: 'dashboard' | 'approvals' | 'farmers' | 'requests' | 'bookingsDispatch' | 'partners' | 'landVerify' | 'rateCards' | 'setupPipeline' | 'content' | 'health' | 'ml';
+  titleKey: 'dashboard' | 'approvals' | 'farmers' | 'requests' | 'bookingsDispatch' | 'partners' | 'landVerify' | 'rateCards' | 'setupPipeline' | 'content' | 'health' | 'ml' | 'privacyOperations' | 'auditLog';
   screenId: string;
 }
 
@@ -21,7 +21,6 @@ export interface LaterNavItem {
     | 'mandiBuyers'
     | 'schemesDesk'
     | 'insuranceDesk'
-    | 'privacyOperations'
     | 'translations'
     | 'cropDoctor'
     | 'settingsAudit';
@@ -44,7 +43,18 @@ export const PHASE1_NAV_ITEMS: readonly Phase1NavItem[] = [
   { id: 'content', href: '/content', titleKey: 'content', screenId: 'C10' },
   { id: 'health', href: '/health', titleKey: 'health', screenId: 'C11' },
   { id: 'ml', href: '/ml', titleKey: 'ml', screenId: 'K1' },
+  // K2: privacy operations and the audit log.
+  { id: 'privacy', href: '/privacy', titleKey: 'privacyOperations', screenId: 'C23' },
+  { id: 'audit', href: '/audit', titleKey: 'auditLog', screenId: 'C25' },
 ];
+
+/** Pages only admins may open (the Worker checks again); zone managers do not see them in the menu. */
+export const ADMIN_ONLY_PAGES: readonly string[] = ['audit'];
+
+/** Role guard for a console page by nav id (K2 AC: tested). */
+export function canOpenPage(role: 'admin' | 'zone_manager', id: string): boolean {
+  return role === 'admin' || !ADMIN_ONLY_PAGES.includes(id);
+}
 
 /**
  * Every later-phase console page from PRD §4A ("Everything else stays visible
@@ -64,7 +74,6 @@ export const LATER_NAV_ITEMS: readonly LaterNavItem[] = [
   { slug: 'mandi-buyers', titleKey: 'mandiBuyers', screenId: 'C20', phase: 'phase3' },
   { slug: 'schemes-desk', titleKey: 'schemesDesk', screenId: 'C21', phase: 'phase3' },
   { slug: 'insurance-desk', titleKey: 'insuranceDesk', screenId: 'C22', phase: 'phase3' },
-  { slug: 'privacy-operations', titleKey: 'privacyOperations', screenId: 'C23', phase: 'phase2' },
   { slug: 'translations', titleKey: 'translations', screenId: 'C24', phase: 'phase2' },
   { slug: 'settings-audit', titleKey: 'settingsAudit', screenId: 'C25', phase: 'phase2' },
   { slug: 'crop-doctor', titleKey: 'cropDoctor', screenId: 'C26', phase: 'later' },

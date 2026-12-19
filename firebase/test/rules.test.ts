@@ -1046,6 +1046,14 @@ describe('A35 policies, nominee relation and nomination requests', () => {
     await assertFails(db('zoneManager').doc('dataRequests/D1').update({ farmerId: 'f2', updatedAt: AT }));
     await assertFails(db('admin').doc('dataRequests/D1').delete());
   });
+  it('K2: approvers log a request received by phone (any type, open, no personal data); agents cannot', async () => {
+    await assertSucceeds(db('zoneManager').doc('dataRequests/K1').set(req({ type: 'grievance' })));
+    await assertSucceeds(db('admin').doc('dataRequests/K2').set(req({ type: 'erasure', farmerId: 'f2' })));
+    await assertFails(db('admin').doc('dataRequests/K3').set(req({ type: 'complaint' })));
+    await assertFails(db('admin').doc('dataRequests/K4').set(req({ status: 'done' })));
+    await assertFails(db('admin').doc('dataRequests/K5').set(req({ callerName: 'Ramesh' })));
+    await assertFails(db('agent').doc('dataRequests/K6').set(req({ type: 'grievance' })));
+  });
 });
 
 describe('A36 field agent: consent with every new farmer, visits and tasks', () => {

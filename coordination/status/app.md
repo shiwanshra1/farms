@@ -517,3 +517,12 @@ Spec `docs/PHASE_2_SPEC.md`, plan `docs/PHASE_2_ROADMAP.md` (44 steps, pilot reg
   - Voice: the voice fallback now stays within the same script. A Hindi voice cannot read Gurmukhi or Gujarati, so Punjabi and Gujarati are requested as asked (Android offers the voice download).
   - Verified: `pa-gu.test.ts` (8): every common key; core screens complete; no unknown keys; same `{{placeholders}}`; written in the right script; a missing screen falls back to Hindi; voice choice. Worker `i18nMr.test.ts` (+2). Mobile 446, api 178.
   - **Founder:** have native Punjabi and Gujarati speakers check the packs (all marked PLACEHOLDER). Then decide whether the remaining screens are needed before Wave 3; today they show Hindi.
+- [x] **41 K2 (first console page group): C23 Privacy operations + C25 audit log** (branch `phase2-k2`). Step 40 (B20 + A38 Razorpay premium) is skipped until the founder picks the premium features and checks the Play Store billing rule.
+  - Shared (own commit): `auditListRes` contract, `AUDIT_PAGE_SIZE` 50.
+  - Worker: `GET /v1/admin/audit?before=&action=` (admin only). Newest first, with an `at|id` cursor and an action-prefix filter (substr, so `_` is not a wildcard). Cost: 1 D1 read of ≤ 51 rows.
+  - Console `/privacy` (C23, approvers): dataRequests by status, soonest due first (≤ 25 reads a page; new index status + dueAt), with due/late badges. Actions: close Done or Closed with an outcome; log a request received by phone or WhatsApp (due in 90 days); admins open Export and Delete (the existing Worker routes) from the row. Every write adds an audit row.
+  - Console `/audit` (C25, admin only): table with filter and Load more. `canOpenPage` hides it from zone managers; the Worker refuses them too.
+  - Rules: approvers may create a dataRequest of any listed type, open, ids and dates only. Agents may not.
+  - Verified: rules 677 (+1 test, 6 asserts); api 179 (+1: 401/403, two pages of 50 + 10, prefix filter, bad cursor and filter rejected, bad meta JSON shown as {}); console 43 (+4: due dates, logged request shape, role guard, nav); shared 185.
+  - Not built: feature flags, WhatsApp settings and "Publish new notice version" (the notice version is a constant in the app today). "Settings" stays under Coming soon.
+  - **Deploy:** the dataRequests index ships with the Firestore index deploy at release.

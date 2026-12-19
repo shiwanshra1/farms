@@ -17,6 +17,8 @@ import {
   MapPin,
   Search,
   Sprout,
+  ScrollText,
+  ShieldCheck,
   Users,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -27,7 +29,7 @@ import { useConsole } from '@/components/providers/ConsoleProviders';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { LATER_NAV_ITEMS, PHASE1_NAV_ITEMS } from '@/lib/navigation';
+import { LATER_NAV_ITEMS, PHASE1_NAV_ITEMS, canOpenPage } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
 
 const PHASE1_ICONS = {
@@ -42,6 +44,8 @@ const PHASE1_ICONS = {
   content: FileText,
   health: Activity,
   ml: BrainCircuit,
+  privacy: ShieldCheck,
+  audit: ScrollText,
 } as const;
 
 export function ConsoleShell({ children }: { children: React.ReactNode }) {
@@ -81,7 +85,7 @@ export function ConsoleShell({ children }: { children: React.ReactNode }) {
             {t('nav.phase1Group')}
           </div>
           <ul className="space-y-1">
-            {PHASE1_NAV_ITEMS.map((item) => {
+            {PHASE1_NAV_ITEMS.filter((item) => !authorized || canOpenPage(authorized.role, item.id)).map((item) => {
               const Icon = PHASE1_ICONS[item.id as keyof typeof PHASE1_ICONS] ?? LayoutDashboard;
               const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
               return (
