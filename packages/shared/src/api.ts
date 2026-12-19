@@ -9,7 +9,8 @@ import { daySummary } from './models/ops';
 import { modelId, seasonOutlook } from './ml/types';
 import { e164, latLng as latLngSchema } from './primitives';
 import { upiId } from './models/farmer';
-import { BOOKING_SLOTS, BOOKING_STATUSES, bookingService, hhmm, LISTING_CATEGORIES, LISTING_UNITS, ORDER_STATUSES } from './models/phase2';
+import { BOOKING_SLOTS, BOOKING_STATUSES, bookingService, hhmm, LAND_LISTING_KINDS, LISTING_CATEGORIES, LISTING_UNITS, ORDER_STATUSES } from './models/phase2';
+import { soilType, waterSource } from './content';
 
 /**
  * Contracts between the app/console and the API Worker (TRD §9). Each B step
@@ -475,3 +476,43 @@ export const orderStatusReq = z.object({
   rating: z.number().int().min(1).max(5).optional(),
 });
 export type OrderStatusReq = z.infer<typeof orderStatusReq>;
+
+// ------------------------------------------------------------------ B19 land (§11)
+
+/**
+ * GET /v1/land?district=&kind= : verified listings, public fields only (§11.3). The pin is the
+ * village's map point (or the ~5 km² H3 cell centre), never the field; no owner name, record
+ * number or boundary.
+ */
+export const landPublic = z.object({
+  id: z.string(),
+  kind: z.enum(LAND_LISTING_KINDS),
+  areaAcres: z.number(),
+  priceRs: rupees,
+  priceUnit: z.enum(['total', 'per_acre', 'per_acre_year']),
+  leaseYears: z.number().int().optional(),
+  waterSources: z.array(waterSource),
+  roadAccess: z.boolean().optional(),
+  soilType: soilType.optional(),
+  villageName: z.string(),
+  districtId: z.string(),
+  stateId: z.string(),
+  pin: latLngSchema,
+  verified: z.literal(true),
+});
+export type LandPublic = z.infer<typeof landPublic>;
+export const landListRes = z.object({ items: z.array(landPublic) });
+
+/** POST /v1/land/:id/interest : the interested person's name and phone stay private until the owner accepts. */
+export const landInterestReq = z.object({
+  kind: z.enum(['buy', 'lease_in']),
+  message: z.string().trim().max(300).optional(),
+  name: z.string().trim().min(1).max(80),
+  phone: e164,
+});
+export type LandInterestReq = z.infer<typeof landInterestReq>;
+/** POST /v1/land/interests/:id/answer (owner). */
+export const landAnswerReq = z.object({ accept: z.boolean() });
+/** POST /v1/admin/land/:id/verify (zone manager / admin) after checking the land record. */
+export const landVerifyReq = z.object({ status: z.enum(['verified', 'rejected']), note: z.string().trim().max(500).optional() });
+export type LandVerifyReq = z.infer<typeof landVerifyReq>;
