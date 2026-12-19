@@ -233,3 +233,57 @@ describe('A39 buyer and farm worker sign-up', () => {
     expect((await api('GET', '/v1/me/export', farmer)).status).toBe(409);
   });
 });
+
+describe('0.3.1 roles after login: one person can be farmer, buyer and farm worker', () => {
+  it('a new login waits for a choice, joins roles, and switches between them', async () => {
+    const s = await googleSignIn('r031-new@example.test', 'Sita');
+    const b = await api('POST', '/v1/auth/bootstrap', s, { language: 'hi', askRoles: true });
+    expect(b.body).toMatchObject({ role: 'farmer', roles: [], farmerId: null });
+    expect((await refresh(s)).farmerId).toBeUndefined();
+
+    const j = await api('POST', '/v1/auth/roles', s, { add: ['buyer', 'farmer'], active: 'buyer' });
+    expect(j.status).toBe(200);
+    expect(j.body).toMatchObject({ role: 'buyer', roles: ['farmer', 'buyer'] });
+    const farmerId = j.body.farmerId as string;
+    expect(farmerId).toMatch(/^f_/);
+    expect(await refresh(s)).toMatchObject({ role: 'buyer', farmerId });
+
+    const sw = await api('POST', '/v1/auth/roles', s, { active: 'farmer' });
+    expect(sw.body).toMatchObject({ role: 'farmer', roles: ['farmer', 'buyer'], farmerId });
+    expect((await refresh(s)).role).toBe('farmer');
+    // The next sign-in keeps the roles and the one in use.
+    expect((await api('POST', '/v1/auth/bootstrap', s, { askRoles: true })).body).toMatchObject({ role: 'farmer', roles: ['farmer', 'buyer'], farmerId });
+    // A buyer who also farms erases through the farmer's own privacy flow.
+    await api('POST', '/v1/auth/roles', s, { active: 'buyer' });
+    await refresh(s);
+    expect((await api('POST', '/v1/me/erase', s, { confirm: 'DELETE' })).status).toBe(409);
+  });
+
+  it('a pure buyer gets no farm; a worker keeps their partnerId while using another role', async () => {
+    const s = await googleSignIn('r031-buyer@example.test');
+    await api('POST', '/v1/auth/bootstrap', s, { askRoles: true });
+    expect((await api('POST', '/v1/auth/roles', s, { add: ['buyer'], active: 'buyer' })).body).toMatchObject({ role: 'buyer', roles: ['buyer'], farmerId: null });
+
+    await fs.set(`users/${s.uid}`, { partnerId: 'p_r031' }, { merge: true });
+    expect((await api('POST', '/v1/auth/roles', s, { add: ['worker'], active: 'worker' })).body).toMatchObject({ role: 'partner', roles: ['buyer', 'partner'], farmerId: null });
+    expect(await refresh(s)).toMatchObject({ role: 'partner', partnerId: 'p_r031' });
+    await api('POST', '/v1/auth/roles', s, { active: 'buyer' });
+    expect((await refresh(s)).partnerId).toBeUndefined();
+    expect((await fs.get<User>(`users/${s.uid}`))?.data).toMatchObject({ partnerId: 'p_r031', role: 'buyer' });
+    await api('POST', '/v1/auth/roles', s, { active: 'worker' });
+    expect((await refresh(s)).partnerId).toBe('p_r031');
+  });
+
+  it('logins from before keep their role; old apps and team logins behave as before', async () => {
+    const old = await googleSignIn('r031-old@example.test');
+    const f = await api('POST', '/v1/auth/bootstrap', old, {});
+    expect(f.body).toMatchObject({ role: 'farmer', roles: ['farmer'] });
+    expect(typeof f.body.farmerId).toBe('string');
+    const legacyBuyer = await googleSignIn('r031-oldbuyer@example.test');
+    expect((await api('POST', '/v1/auth/bootstrap', legacyBuyer, { as: 'buyer' })).body).toMatchObject({ role: 'buyer', roles: ['buyer'] });
+
+    await fs.set(`users/${old.uid}`, { role: 'agent', zones: ['z1'] }, { merge: true });
+    expect((await api('POST', '/v1/auth/roles', old, { active: 'buyer' })).status).toBe(409);
+    expect((await api('POST', '/v1/auth/roles', old, { active: 'admin' })).status).toBe(400);
+  });
+});

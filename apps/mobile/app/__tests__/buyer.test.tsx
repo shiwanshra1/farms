@@ -4,7 +4,8 @@ import RoleScreen from '../onboarding/role';
 import BuyerSetup from '../buyer/setup';
 import BuyerHome from '../buyer/index';
 import { I18nProvider } from '@/i18n/context';
-import { saveSignUpAs } from '@/features/onboarding/storage';
+import { chooseRoles, writeConsent } from '@/features/auth/api';
+import { clearPending, markConsented } from '@/features/onboarding/storage';
 import { loadBuyerProfile, saveBuyerProfile } from '@/features/buyer/api';
 import { loadMyOrders } from '@/features/market/api';
 
@@ -21,9 +22,13 @@ jest.mock('@/features/auth/session', () => {
   const user = { uid: 'u-buyer', email: 'b@example.test' };
   return { useSession: () => ({ status: 'signedIn', user }) };
 });
-jest.mock('@/features/auth/api', () => ({ signOut: jest.fn(async () => undefined) }));
+jest.mock('@/features/auth/api', () => ({
+  signOut: jest.fn(async () => undefined),
+  chooseRoles: jest.fn(async () => ({ uid: 'u-buyer', role: 'buyer', roles: ['buyer', 'partner'], farmerId: null, claimsChanged: true })),
+  writeConsent: jest.fn(async () => undefined),
+}));
 jest.mock('@/features/onboarding/storage', () => ({
-  saveSignUpAs: jest.fn(async () => undefined),
+  markConsented: jest.fn(async () => undefined),
   loadPending: jest.fn(async () => ({ noticeVersion: 'v1', purposes: ['core'], language: 'hi', agreedAt: '2026-12-19T10:00:00Z' })),
   clearPending: jest.fn(async () => undefined),
 }));
@@ -43,12 +48,40 @@ const wrap = (el: React.ReactElement) => render(<I18nProvider initial="en">{el}<
 beforeEach(() => jest.clearAllMocks());
 
 describe('A39 buyer and worker sign-up', () => {
-  it('Who are you: each choice is saved and opens the notice', async () => {
+  it('0.3.1 Who are you (after sign-in): pick one or more; buyer and worker go on without a farm', async () => {
     await wrap(<RoleScreen />);
-    expect(screen.getByTestId('role-farmer')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('role-continue'));
+    expect(chooseRoles).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByTestId('role-worker'));
-    await waitFor(() => expect(saveSignUpAs).toHaveBeenCalledWith('worker'));
-    expect(router.replace).toHaveBeenCalledWith('/onboarding/consent');
+    await fireEvent.press(screen.getByTestId('role-buyer'));
+    expect(screen.getByTestId('role-notice-buyer')).toBeTruthy();
+    expect(screen.getByTestId('role-notice-worker')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('role-continue'));
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/'));
+    // The first chosen role in show order (farmer, buyer, worker) is the one used first.
+    expect(chooseRoles).toHaveBeenCalledWith(expect.objectContaining({ uid: 'u-buyer' }), ['worker', 'buyer'], 'buyer');
+    expect(writeConsent).not.toHaveBeenCalled();
+    expect(clearPending).not.toHaveBeenCalled();
+  });
+
+  it('0.3.1 joining as a farmer writes the consent agreed before sign-in', async () => {
+    (chooseRoles as jest.Mock).mockResolvedValueOnce({ uid: 'u-buyer', role: 'farmer', roles: ['farmer'], farmerId: 'f_1', claimsChanged: true });
+    await wrap(<RoleScreen />);
+    await fireEvent.press(screen.getByTestId('role-farmer'));
+    await fireEvent.press(screen.getByTestId('role-continue'));
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/'));
+    expect(writeConsent).toHaveBeenCalledWith('f_1', expect.objectContaining({ noticeVersion: 'v1' }));
+    expect(markConsented).toHaveBeenCalledWith('u-buyer');
+    expect(clearPending).toHaveBeenCalled();
+  });
+
+  it('0.3.1 a failed save says so and keeps the choice', async () => {
+    (chooseRoles as jest.Mock).mockRejectedValueOnce(new Error('offline'));
+    await wrap(<RoleScreen />);
+    await fireEvent.press(screen.getByTestId('role-buyer'));
+    await fireEvent.press(screen.getByTestId('role-continue'));
+    expect(await screen.findByTestId('role-error')).toBeTruthy();
+    expect(router.replace).not.toHaveBeenCalled();
   });
 
   it('buyer sign-up checks the fields, keeps only the map cell, stores the consent', async () => {

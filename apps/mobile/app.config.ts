@@ -18,14 +18,14 @@ const config: ExpoConfig = {
   name: 'Anvaddya Farms',
   slug: 'anvaddya-farms',
   scheme: 'anvaddya',
-  version: '0.3.0',
+  version: '0.3.1',
   orientation: 'portrait',
   userInterfaceStyle: 'light',
   icon: './assets/brand/icon.png',
   platforms: ['android'],
   android: {
     package: 'in.anvaddya.app',
-    versionCode: 4,
+    versionCode: 5,
     // Android 14+ predictive back: the screen previews where back will go as the thumb drags.
     predictiveBackGestureEnabled: true,
     adaptiveIcon: {

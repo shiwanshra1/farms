@@ -43,7 +43,9 @@ adminPartners.post('/:id/status', requireAuth, requireRole('zone_manager', 'admi
     if (user) {
       const claims = normalizeClaims({ role: 'partner', partnerId: id.data, ...(user.farmerId ? { farmerId: user.farmerId } : {}) });
       await setCustomClaims(firebaseConfig(c.env), uid, claims);
-      await fs.commit([{ path: path.user(uid), data: { role: 'partner', updatedAt: now.toISOString() }, mask: ['role', 'updatedAt'] }]);
+      // 0.3.1: the worker role joins the person's roles; the partnerId stays even while they use another role.
+      const roles = [...new Set([...(user.roles ?? (user.farmerId ? ['farmer' as const] : [])), 'partner' as const])];
+      await fs.commit([{ path: path.user(uid), data: { role: 'partner', roles, partnerId: id.data, updatedAt: now.toISOString() }, mask: ['role', 'roles', 'partnerId', 'updatedAt'] }]);
     }
   }
   await audit(c.env, c.get('user').uid, `partner_${status}`, id.data, {});

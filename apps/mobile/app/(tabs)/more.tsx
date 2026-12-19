@@ -5,6 +5,7 @@ import { AppText } from '@/components';
 import { MenuList } from '@/features/nav/MenuList';
 import { ProfileCard, useMe } from '@/features/nav/ProfileCard';
 import { SoonRow } from '@/features/me/components/SoonRow';
+import { RoleSwitcher } from '@/features/roles/RoleSwitcher';
 
 /**
  * U3 More tab: profile, then the grouped list (My farm · Farm services · Account and app · Help and
@@ -21,6 +22,7 @@ export default function MoreScreen() {
           {t('nav.tab_more')}
         </AppText>
         <ProfileCard me={me} />
+        <RoleSwitcher />
         <MenuList />
         <SoonRow place="all" />
       </ScrollView>

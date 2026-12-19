@@ -69,3 +69,22 @@ export async function loadSignUpAs(): Promise<SignUpChoice | null> {
   const v = await AsyncStorage.getItem(SIGN_UP_AS).catch(() => null);
   return v === 'farmer' || v === 'buyer' || v === 'worker' ? v : null;
 }
+
+const MY_ROLES = (uid: string) => `anvaddya.roles.${uid}`;
+export type MyRole = 'farmer' | 'buyer' | 'partner';
+/** 0.3.1: the roles this login has joined (from the Worker), kept so the gate and Me need no call. */
+export async function saveMyRoles(uid: string, roles: readonly MyRole[]): Promise<void> {
+  await AsyncStorage.setItem(MY_ROLES(uid), JSON.stringify(roles));
+}
+export async function loadMyRoles(uid: string): Promise<MyRole[] | null> {
+  const v = await AsyncStorage.getItem(MY_ROLES(uid)).catch(() => null);
+  if (!v) return null;
+  try {
+    const list = JSON.parse(v) as unknown;
+    return Array.isArray(list)
+      ? list.filter((r): r is MyRole => r === 'farmer' || r === 'buyer' || r === 'partner')
+      : null;
+  } catch {
+    return null;
+  }
+}

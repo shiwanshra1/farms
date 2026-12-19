@@ -582,3 +582,19 @@ Spec `docs/PHASE_2_SPEC.md`, plan `docs/PHASE_2_ROADMAP.md` (44 steps, pilot reg
   - Pay by UPI uses the founder's UPI ID (`pay-to.json`; content, no APK change). It is used for setup payments and platform fees. There is no farmer subscription in the app; that is for later.
   - Cost: daily data jobs cover 55 districts instead of 40. The D1 write budget is a hard daily stop, so this stays on the free plan.
   - Verified: tests updated (content +1 "farmer testing", pilot, onboarding states, mandi Coming soon now uses a non-pilot district, API pilot and data health counts). All suites pass.
+- [x] **0.3.1 Roles after login (founder, 19 Dec)** (branch `phase2-roles`). Login is plain Google sign-in again: the "Who are you?" question no longer comes before it.
+  - **Flow:** after sign-in and consent, a new login picks one or more roles (farmer, buyer, farm worker). The first in that order is the one used first. More → My roles (also on the buyer home and Partner work) shows the role in use, switches to another held role, or adds one. One person can be all three.
+  - **Shared** (own commit): `PERSONAS`; `user.roles` and `user.partnerId`; `bootstrapReq.askRoles`; `bootstrapRes.roles`; `rolesReq`; `personaOf` and `signUpAsOf`.
+  - **Worker:** `POST /v1/auth/roles` (1 read, 1 write, plus claims when they change). The claim `role` is the role in use.
+    - A farmerId is created only once someone joins as a farmer; a pure buyer never gets one.
+    - A verified worker's partnerId is kept on users/{uid} and goes back on the token when they switch back.
+    - Team logins are refused.
+  - **Older apps and logins:** bootstrap without `askRoles` (0.3.0 and older apps, tests) works as before. Logins from before 0.3.1 keep their role: a partner who farms gets roles [farmer, partner]. Partner verification adds `partner` to roles.
+  - **Privacy:** anyone who has joined as a farmer erases through My data and privacy (`/v1/me/erase` refuses while a farmerId exists). Buyer and worker notices now show on the role screen.
+  - **Reads:** the start gate keeps the roles on the phone, so it calls the server once per login per phone and reads the role in use from the token. No rules change: rules already check the role in use.
+  - **Verified:**
+    - shared +3 tests;
+    - API emulator +3 (new login waits, then joins and switches; pure buyer; worker keeps partnerId; old logins and old apps; team login refused; a buyer who farms cannot use the buyer erase);
+    - mobile: role screen +3, My roles +5, start gate +6 (new file);
+    - all suites green, rules 680, API emulator 53, mobile 478.
+  - Version 0.3.1 (versionCode 5).

@@ -4,12 +4,33 @@ import { router, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { groupIndian, partnerEarnings, type BookingOffer } from '@anvaddya/shared';
 import { useT } from '@/i18n/context';
-import { AppText, Badge, BigButton, Card, ChoiceRow, EmptyState, PressScale, Skeleton, StatTile, SwitchRow } from '@/components';
+import {
+  AppText,
+  Badge,
+  BigButton,
+  Card,
+  ChoiceRow,
+  EmptyState,
+  PressScale,
+  Skeleton,
+  StatTile,
+  SwitchRow,
+} from '@/components';
 import { useSession } from '@/features/auth/session';
 import { currentPartnerId } from '@/features/auth/api';
-import { acceptJob, loadMyJobs, loadOffers, loadPartner, PartnerApiError, setAvailable, type MyJob, type MyPartner } from '@/features/partner/api';
+import {
+  acceptJob,
+  loadMyJobs,
+  loadOffers,
+  loadPartner,
+  PartnerApiError,
+  setAvailable,
+  type MyJob,
+  type MyPartner,
+} from '@/features/partner/api';
 import { minutesLeft } from '@/features/partner/partner';
 import { WorkerAccount } from '@/features/buyer/WorkerAccount';
+import { RoleSwitcher } from '@/features/roles/RoleSwitcher';
 
 type Tab = 'jobs' | 'mine' | 'earnings';
 
@@ -48,7 +69,10 @@ export default function PartnerScreen() {
   const refresh = useCallback(async () => {
     if (!pid) return;
     setMsg(null);
-    const [o, j] = await Promise.all([loadOffers().catch(() => null), loadMyJobs(pid).catch(() => null)]);
+    const [o, j] = await Promise.all([
+      loadOffers().catch(() => null),
+      loadMyJobs(pid).catch(() => null),
+    ]);
     setOffers(o ?? []);
     setJobs(j ?? []);
   }, [pid]);
@@ -74,19 +98,36 @@ export default function PartnerScreen() {
             {t('partner.title')}
           </AppText>
           {me?.status === 'pending' ? (
-            <Card title={t('partner.pending')} speak={`${t('partner.pending')}. ${t('partner.pendingBody')}`} testID="partner-pending">
+            <Card
+              title={t('partner.pending')}
+              speak={`${t('partner.pending')}. ${t('partner.pendingBody')}`}
+              testID="partner-pending"
+            >
               <AppText>{t('partner.pendingBody')}</AppText>
             </Card>
           ) : me?.status === 'suspended' ? (
-            <Card title={t('partner.title')} speak={t('partner.suspended')} testID="partner-suspended">
+            <Card
+              title={t('partner.title')}
+              speak={t('partner.suspended')}
+              testID="partner-suspended"
+            >
               <AppText>{t('partner.suspended')}</AppText>
             </Card>
           ) : (
-            <Card title={t('partner.become')} speak={`${t('partner.become')}. ${t('partner.intro')}`}>
+            <Card
+              title={t('partner.become')}
+              speak={`${t('partner.become')}. ${t('partner.intro')}`}
+            >
               <AppText>{t('partner.intro')}</AppText>
-              <BigButton testID="partner-become" label={t('partner.become')} icon="handshake-outline" onPress={() => router.push('/partner/apply')} />
+              <BigButton
+                testID="partner-become"
+                label={t('partner.become')}
+                icon="handshake-outline"
+                onPress={() => router.push('/partner/apply')}
+              />
             </Card>
           )}
+          <RoleSwitcher />
           <WorkerAccount />
         </ScrollView>
       </SafeAreaView>
@@ -121,11 +162,23 @@ export default function PartnerScreen() {
         <AppText variant="headline" accessibilityRole="header">
           {t('partner.title')}
         </AppText>
-        <SwitchRow testID="partner-available" icon="account-check-outline" label={t('partner.available')} note={me.available ? t('partner.availableOn') : t('partner.availableOff')} value={me.available} onChange={(on) => void flip(on)} />
+        <SwitchRow
+          testID="partner-available"
+          icon="account-check-outline"
+          label={t('partner.available')}
+          note={me.available ? t('partner.availableOn') : t('partner.availableOff')}
+          value={me.available}
+          onChange={(on) => void flip(on)}
+        />
         <View className="flex-row gap-2">
           {(['jobs', 'mine', 'earnings'] as const).map((k) => (
             <View key={k} className="flex-1">
-              <ChoiceRow testID={`partner-tab-${k}`} label={t(`partner.tabs.${k}`)} selected={tab === k} onPress={() => setTab(k)} />
+              <ChoiceRow
+                testID={`partner-tab-${k}`}
+                label={t(`partner.tabs.${k}`)}
+                selected={tab === k}
+                onPress={() => setTab(k)}
+              />
             </View>
           ))}
         </View>
@@ -137,35 +190,107 @@ export default function PartnerScreen() {
 
         {tab === 'jobs' ? (
           <>
-            {offers && shown.length === 0 ? <EmptyState testID="partner-no-offers" icon="bell-sleep-outline" title={t('partner.noOffers')} /> : null}
+            {offers && shown.length === 0 ? (
+              <EmptyState
+                testID="partner-no-offers"
+                icon="bell-sleep-outline"
+                title={t('partner.noOffers')}
+              />
+            ) : null}
             {shown.map((o) => {
               const left = minutesLeft(o.roundEndsAt, new Date());
-              const qty = o.quantity?.workers ? t('partner.workers', { n: o.quantity.workers }) : o.quantity?.acres ? t('partner.acres', { n: o.quantity.acres }) : o.quantity?.hours ? t('partner.hours', { n: o.quantity.hours }) : null;
-              const line = t('partner.offerLine', { work: t(`book.work_types.${o.workType}`, { defaultValue: o.workType }), date: day(o.date), slot: t(`book.slots.${o.slot}`) });
+              const qty = o.quantity?.workers
+                ? t('partner.workers', { n: o.quantity.workers })
+                : o.quantity?.acres
+                  ? t('partner.acres', { n: o.quantity.acres })
+                  : o.quantity?.hours
+                    ? t('partner.hours', { n: o.quantity.hours })
+                    : null;
+              const line = t('partner.offerLine', {
+                work: t(`book.work_types.${o.workType}`, { defaultValue: o.workType }),
+                date: day(o.date),
+                slot: t(`book.slots.${o.slot}`),
+              });
               return (
-                <Card key={o.id} testID={`partner-offer-${o.id}`} title={t(`book.title.${o.service}`)} speak={`${t(`book.title.${o.service}`)}. ${line}. ${t('partner.distance', { km: o.distanceKm })}`}>
+                <Card
+                  key={o.id}
+                  testID={`partner-offer-${o.id}`}
+                  title={t(`book.title.${o.service}`)}
+                  speak={`${t(`book.title.${o.service}`)}. ${line}. ${t('partner.distance', { km: o.distanceKm })}`}
+                >
                   <AppText weight="bold">{line}</AppText>
                   {qty ? <AppText>{qty}</AppText> : null}
                   <AppText tone="muted">{t('partner.distance', { km: o.distanceKm })}</AppText>
-                  {o.estimate ? <AppText>{t('partner.pay', { min: groupIndian(o.estimate.minRs), max: groupIndian(o.estimate.maxRs) })}</AppText> : null}
+                  {o.estimate ? (
+                    <AppText>
+                      {t('partner.pay', {
+                        min: groupIndian(o.estimate.minRs),
+                        max: groupIndian(o.estimate.maxRs),
+                      })}
+                    </AppText>
+                  ) : null}
                   {left ? <Badge label={t('partner.answerIn', { min: left })} tone="todo" /> : null}
-                  <BigButton testID={`partner-accept-${o.id}`} label={t('partner.accept')} icon="check-circle-outline" loading={busy === o.id} disabled={!!busy} onPress={() => void accept(o.id)} />
-                  <BigButton testID={`partner-decline-${o.id}`} label={t('partner.decline')} icon="close" variant="secondary" onPress={() => setHidden((h) => [...h, o.id])} />
+                  <BigButton
+                    testID={`partner-accept-${o.id}`}
+                    label={t('partner.accept')}
+                    icon="check-circle-outline"
+                    loading={busy === o.id}
+                    disabled={!!busy}
+                    onPress={() => void accept(o.id)}
+                  />
+                  <BigButton
+                    testID={`partner-decline-${o.id}`}
+                    label={t('partner.decline')}
+                    icon="close"
+                    variant="secondary"
+                    onPress={() => setHidden((h) => [...h, o.id])}
+                  />
                 </Card>
               );
             })}
-            <BigButton testID="partner-refresh" label={t('partner.refresh')} icon="refresh" variant="secondary" onPress={() => void refresh()} />
+            <BigButton
+              testID="partner-refresh"
+              label={t('partner.refresh')}
+              icon="refresh"
+              variant="secondary"
+              onPress={() => void refresh()}
+            />
           </>
         ) : null}
 
         {tab === 'mine' ? (
           <>
-            {jobs && jobs.length === 0 ? <EmptyState testID="partner-no-jobs" icon="clipboard-text-outline" title={t('partner.noJobs')} /> : null}
+            {jobs && jobs.length === 0 ? (
+              <EmptyState
+                testID="partner-no-jobs"
+                icon="clipboard-text-outline"
+                title={t('partner.noJobs')}
+              />
+            ) : null}
             {(jobs ?? []).map((j) => (
-              <PressScale key={j.id} testID={`partner-job-${j.id}`} accessibilityRole="button" onPress={() => router.push({ pathname: '/partner/job/[id]', params: { id: j.id } })}>
-                <Card title={t(`book.title.${j.service}`)} speak={`${t(`book.title.${j.service}`)}. ${t(`book.status.${j.status}`)}`}>
-                  <AppText tone="muted">{t('partner.offerLine', { work: t(`book.work_types.${j.workType}`, { defaultValue: j.workType }), date: day(j.date), slot: t(`book.slots.${j.slot}`) })}</AppText>
-                  <Badge label={t(`book.status.${j.status}`)} tone={['done', 'paid', 'rated', 'cancelled'].includes(j.status) ? 'neutral' : 'todo'} />
+              <PressScale
+                key={j.id}
+                testID={`partner-job-${j.id}`}
+                accessibilityRole="button"
+                onPress={() => router.push({ pathname: '/partner/job/[id]', params: { id: j.id } })}
+              >
+                <Card
+                  title={t(`book.title.${j.service}`)}
+                  speak={`${t(`book.title.${j.service}`)}. ${t(`book.status.${j.status}`)}`}
+                >
+                  <AppText tone="muted">
+                    {t('partner.offerLine', {
+                      work: t(`book.work_types.${j.workType}`, { defaultValue: j.workType }),
+                      date: day(j.date),
+                      slot: t(`book.slots.${j.slot}`),
+                    })}
+                  </AppText>
+                  <Badge
+                    label={t(`book.status.${j.status}`)}
+                    tone={
+                      ['done', 'paid', 'rated', 'cancelled'].includes(j.status) ? 'neutral' : 'todo'
+                    }
+                  />
                 </Card>
               </PressScale>
             ))}
@@ -173,17 +298,42 @@ export default function PartnerScreen() {
         ) : null}
 
         {tab === 'earnings' ? (
-          <Card testID="partner-earnings" title={t('partner.tabs.earnings')} speak={`${t('partner.net')}: ₹${groupIndian(earn.netRs)}`}>
+          <Card
+            testID="partner-earnings"
+            title={t('partner.tabs.earnings')}
+            speak={`${t('partner.net')}: ₹${groupIndian(earn.netRs)}`}
+          >
             <View className="flex-row flex-wrap gap-2">
-              <StatTile testID="partner-earn-jobs" label={t('partner.earningsJobs')} value={String(earn.jobs)} />
-              <StatTile testID="partner-earn-gross" label={t('partner.gross')} value={`₹${groupIndian(earn.grossRs)}`} />
-              <StatTile testID="partner-earn-fee" label={t('partner.fee')} value={`₹${groupIndian(earn.feeRs)}`} />
-              <StatTile testID="partner-earn-net" label={t('partner.net')} value={`₹${groupIndian(earn.netRs)}`} />
+              <StatTile
+                testID="partner-earn-jobs"
+                label={t('partner.earningsJobs')}
+                value={String(earn.jobs)}
+              />
+              <StatTile
+                testID="partner-earn-gross"
+                label={t('partner.gross')}
+                value={`₹${groupIndian(earn.grossRs)}`}
+              />
+              <StatTile
+                testID="partner-earn-fee"
+                label={t('partner.fee')}
+                value={`₹${groupIndian(earn.feeRs)}`}
+              />
+              <StatTile
+                testID="partner-earn-net"
+                label={t('partner.net')}
+                value={`₹${groupIndian(earn.netRs)}`}
+              />
             </View>
-            {me.feesDueRs ? <AppText testID="partner-fees-due">{t('partner.feesDue', { fee: groupIndian(me.feesDueRs) })}</AppText> : null}
+            {me.feesDueRs ? (
+              <AppText testID="partner-fees-due">
+                {t('partner.feesDue', { fee: groupIndian(me.feesDueRs) })}
+              </AppText>
+            ) : null}
             <AppText tone="muted">{t('partner.feesNote')}</AppText>
           </Card>
         ) : null}
+        <RoleSwitcher />
         <WorkerAccount />
       </ScrollView>
     </SafeAreaView>

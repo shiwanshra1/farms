@@ -5,10 +5,14 @@ import {
   SCHEMA_VERSION,
   bootstrapReq,
   col,
+  isPersona,
+  personaOf,
+  rolesReq,
   path,
   user as userSchema,
   type BootstrapRes,
   type Farmer,
+  type Persona,
   type User,
 } from '@anvaddya/shared';
 import type { AppEnv } from '../env';
@@ -41,7 +45,7 @@ export const auth = new Hono<AppEnv>().post('/bootstrap', requireAuth, validateJ
 
   const existing = (await fs.get<User>(path.user(token.uid)))?.data;
   // A39: a brand-new login may sign up as a buyer or a farm worker; existing roles never change here.
-  const signUpAs = c.get('body').as;
+  const { as: signUpAs, askRoles } = c.get('body');
   const role = existing?.role ?? (signUpAs === 'buyer' ? 'buyer' : signUpAs === 'worker' ? 'partner' : 'farmer');
   let farmerId = existing?.farmerId ?? (role === 'farmer' ? token.farmerId : undefined);
 
@@ -53,7 +57,13 @@ export const auth = new Hono<AppEnv>().post('/bootstrap', requireAuth, validateJ
       farmerId = match.id;
     }
   }
-  if (!farmerId && role === 'farmer') farmerId = newFarmerId();
+  // 0.3.1: every role this person holds. A brand-new login has not chosen yet (the app asks after
+  // consent), unless an older app sent its sign-up choice or an agent already made their farm.
+  // Logins from before keep their one role. The farmerId comes once they join as a farmer.
+  const roles: Persona[] =
+    existing?.roles ?? (existing ? legacyRoles(existing.role, existing.farmerId ?? farmerId) : signUpAs ? [personaOf(signUpAs)] : farmerId || !askRoles ? ['farmer'] : []);
+  if (!farmerId && role === 'farmer' && roles.includes('farmer')) farmerId = newFarmerId();
+  const partnerId = existing?.partnerId ?? token.partnerId;
 
   // The sign-in method plus any linked identity (A15: a WhatsApp user who links Google).
   const linked = [token.firebase?.sign_in_provider ?? '', ...Object.keys(token.firebase?.identities ?? {})];
@@ -61,6 +71,8 @@ export const auth = new Hono<AppEnv>().post('/bootstrap', requireAuth, validateJ
   const providers = [...new Set([...(existing?.providers ?? []), ...fresh])];
   const doc = userSchema.parse({
     role,
+    roles,
+    ...(partnerId ? { partnerId } : {}),
     ...(existing?.zones ? { zones: existing.zones } : {}),
     ...(farmerId ? { farmerId } : {}),
     displayName: (existing?.displayName ?? (typeof token.name === 'string' ? token.name : '')).slice(0, 80),
@@ -86,11 +98,45 @@ export const auth = new Hono<AppEnv>().post('/bootstrap', requireAuth, validateJ
   }
 
   // A29: a verified partner keeps their partnerId claim across sign-ins.
-  const want = normalizeClaims({ role, ...(farmerId ? { farmerId } : {}), ...(existing?.zones ? { zones: existing.zones } : {}), ...(role === 'partner' && token.partnerId ? { partnerId: token.partnerId } : {}) });
+  const want = normalizeClaims({ role, ...(farmerId ? { farmerId } : {}), ...(existing?.zones ? { zones: existing.zones } : {}), ...(role === 'partner' && partnerId ? { partnerId } : {}) });
   const claimsChanged = !sameClaims(token, want);
   if (claimsChanged) await setCustomClaims(firebaseConfig(c.env), token.uid, want);
 
-  return c.json({ uid: token.uid, role, farmerId: farmerId ?? null, claimsChanged } satisfies BootstrapRes);
+  return c.json({ uid: token.uid, role, roles, farmerId: farmerId ?? null, claimsChanged } satisfies BootstrapRes);
+});
+
+/** The roles of a login from before 0.3.1: its one role, plus farmer for a partner who farms. */
+function legacyRoles(role: string, farmerId: string | undefined): Persona[] {
+  if (!isPersona(role)) return [];
+  return role === 'partner' && farmerId ? ['farmer', 'partner'] : [role];
+}
+
+/**
+ * POST /v1/auth/roles (founder, 19 Dec): join more roles (farmer, buyer, farm worker) and choose
+ * the one in use. Login stays plain Google; the app asks after consent and from Me → My roles.
+ * Joining as a farmer gives a farmerId; a verified worker keeps their partnerId. Staff logins are
+ * refused (their role is set in the console). Cost: 1 read, 1 write, + claims when they change.
+ */
+auth.post('/roles', requireAuth, validateJson(rolesReq), async (c) => {
+  const token = c.get('user');
+  const { add, active } = c.get('body');
+  const fs = firestore(c.env);
+  const existing = (await fs.get<User>(path.user(token.uid)))?.data;
+  if (!existing) throw new ApiError(409, 'no_user', 'Sign in first.');
+  if (!isPersona(existing.role)) throw new ApiError(409, 'staff_login', 'Team logins change roles in the console.');
+  const have = existing.roles ?? legacyRoles(existing.role, existing.farmerId);
+  const roles = [...new Set<Persona>([...have, ...add.map(personaOf), personaOf(active)])].sort(
+    (a, b) => ['farmer', 'buyer', 'partner'].indexOf(a) - ['farmer', 'buyer', 'partner'].indexOf(b),
+  );
+  const role = personaOf(active);
+  const farmerId = existing.farmerId ?? (roles.includes('farmer') ? newFarmerId() : undefined);
+  const partnerId = existing.partnerId ?? token.partnerId;
+  const now = new Date().toISOString();
+  await fs.set(path.user(token.uid), { role, roles, ...(farmerId ? { farmerId } : {}), ...(partnerId ? { partnerId } : {}), updatedAt: now }, { merge: true });
+  const want = normalizeClaims({ role, ...(farmerId ? { farmerId } : {}), ...(role === 'partner' && partnerId ? { partnerId } : {}) });
+  const claimsChanged = !sameClaims(token, want);
+  if (claimsChanged) await setCustomClaims(firebaseConfig(c.env), token.uid, want);
+  return c.json({ uid: token.uid, role, roles, farmerId: farmerId ?? null, claimsChanged } satisfies BootstrapRes);
 });
 
 /** PROPOSED for packages/shared/src/api.ts (founder-gated): the app's FCM token (B8). */
