@@ -174,3 +174,12 @@ export async function signOut(): Promise<void> {
   if (!usesDevGoogleAccount) await GoogleSignin.signOut().catch(() => null);
   await fbSignOut(auth());
 }
+
+/**
+ * A28: the partners/{id} this login is, from the token's claims (staff set role `partner` and
+ * `partnerId` on verification). `refresh` re-reads the token once, for a just-verified partner.
+ */
+export async function currentPartnerId(user: User, refresh = false): Promise<string | null> {
+  const { claims } = await getIdTokenResult(user, refresh);
+  return claims.role === 'partner' && typeof claims.partnerId === 'string' ? claims.partnerId : null;
+}

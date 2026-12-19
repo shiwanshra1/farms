@@ -49,7 +49,7 @@ describe('U3 menu and More', () => {
     expect(await screen.findByText('Ramesh')).toBeTruthy();
     for (const g of ['farm', 'services', 'account', 'about']) expect(screen.getByTestId(`menu-group-${g}`)).toBeTruthy();
     expect(screen.getByTestId('menu-group-account')).toHaveTextContent(/privacy/);
-    expect(screen.getByTestId('soon-row-all')).toHaveTextContent(/14 features on the way/);
+    expect(screen.getByTestId('soon-row-all')).toHaveTextContent(/13 features on the way/);
     expect(screen.queryByTestId('soon-tile-crop_doctor')).toBeNull();
     await fireEvent.press(screen.getByTestId('soon-row-all'));
     expect(screen.getByTestId('soon-tile-crop_doctor')).toBeTruthy();

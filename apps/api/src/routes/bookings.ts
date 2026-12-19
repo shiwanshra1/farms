@@ -1,11 +1,12 @@
 import { Hono } from 'hono';
-import { id as idSchema, isStaff, path, type Booking } from '@anvaddya/shared';
+import { bookingStatusReq, id as idSchema, isStaff, path, type Booking } from '@anvaddya/shared';
 import type { AppEnv } from '../env';
 import { ApiError } from '../lib/errors';
 import { firestore } from '../lib/firebase';
 import { requireAuth } from '../middleware/auth';
 import { defaultPush } from '../jobs/alertSender';
 import { Budget, BookingError, acceptBooking, advanceBooking } from '../bookings/service';
+import { moveBooking, offersFor } from '../bookings/partner';
 
 /**
  * B17 bookings (§10.1). The phone creates the `bookings` doc (A27), then calls broadcast to ring
@@ -47,4 +48,26 @@ bookings.post('/:id/accept', requireAuth, async (c) => {
   const id = bookingId(c.req.param('id'));
   const r = await acceptBooking(firestore(c.env), id, user.uid, new Date()).catch(rethrow);
   return c.json({ id, ...r });
+});
+
+/** The partner's login must carry the partnerId claim (set by staff on verification, C17). */
+const myPartnerId = (user: { role?: string; partnerId?: string }) => {
+  if (user.role !== 'partner' || !user.partnerId) throw new ApiError(403, 'forbidden', 'Only verified partners do this.');
+  return user.partnerId;
+};
+
+/** A28 Jobs tab: open jobs rung to me. 1 partner read + 1 query. */
+bookings.get('/offers', requireAuth, async (c) => {
+  const pid = myPartnerId(c.get('user'));
+  const offers = await offersFor(firestore(c.env), pid, new Date()).catch(rethrow);
+  return c.json({ offers });
+});
+
+/** A28 status buttons: forward only; `done` writes the price, the fee and the ledger entry. */
+bookings.post('/:id/status', requireAuth, async (c) => {
+  const pid = myPartnerId(c.get('user'));
+  const id = bookingId(c.req.param('id'));
+  const body = bookingStatusReq.safeParse(await c.req.json().catch(() => null));
+  if (!body.success) throw new ApiError(400, 'invalid_body', 'Check the status.');
+  return c.json(await moveBooking(firestore(c.env), defaultPush(c.env), id, pid, body.data, new Date()).catch(rethrow));
 });

@@ -10,6 +10,7 @@ import { content } from './routes/content';
 import { plans } from './routes/plans';
 import { mandi } from './routes/mandi';
 import { bookings } from './routes/bookings';
+import { partners } from './routes/partners';
 import { serviceRequests } from './routes/serviceRequests';
 import { health } from './routes/health';
 import { risk, weather } from './routes/risk';
@@ -49,6 +50,7 @@ export function createApp(): Hono<AppEnv> {
   app.route('/v1/mandi', mandi);
   app.route('/v1/service-requests', serviceRequests);
   app.route('/v1/bookings', bookings);
+  app.route('/v1/partners', partners);
   app.route('/v1/risk', risk);
   app.route('/v1/weather', weather);
   app.route('/v1/home', home);

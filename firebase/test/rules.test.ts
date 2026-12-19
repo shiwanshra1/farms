@@ -764,3 +764,52 @@ describe('A27 bookings', () => {
     await assertFails(db('farmer').doc(`rateCards/${ZONE}_labour_worker_day`).set(card));
   });
 });
+
+describe('A28 partners and ledger', () => {
+  const partnerDoc = (patch: Doc = {}): Doc => ({
+    uid: 'u-pa', name: 'Ravi Kumar', phone: '+919811111111', skills: ['labour'], machines: [], serviceCells: ['873da1b2affffff'],
+    radiusKm: 10, status: 'active', available: false, jobsDone: 0, feesDueRs: 0, ...meta, ...patch,
+  });
+  const partner = (pid: string, uid = `u-${pid}`) => env.authenticatedContext(uid, { role: 'partner', partnerId: pid }).firestore();
+  const seed = () =>
+    env.withSecurityRulesDisabled(async (ctx) => {
+      await ctx.firestore().doc('partners/pa').set(partnerDoc());
+      await ctx.firestore().doc('ledger/bk_b1').set({ partyKind: 'partner', partyId: 'pa', source: 'booking', sourceId: 'b1', grossRs: 1400, feeRs: 70, status: 'due', weekOf: '2026-12-14', ...meta });
+    });
+
+  it('a partner reads their own doc (by claim, or by login while pending); not others', async () => {
+    await seed();
+    await assertSucceeds(partner('pa').doc('partners/pa').get());
+    await assertSucceeds(env.authenticatedContext('u-pa', { role: 'farmer' }).firestore().doc('partners/pa').get());
+    await assertFails(partner('pb').doc('partners/pa').get());
+    await assertFails(db('farmer').doc('partners/pa').get());
+    await assertSucceeds(db('agent').doc('partners/pa').get());
+  });
+  it('a partner flips availability (and hours, UPI) only; never status, cells or fees', async () => {
+    await seed();
+    const upd = (who: Db, patch: Doc) => who.doc('partners/pa').update({ ...patch, updatedAt: AT });
+    await assertSucceeds(upd(partner('pa'), { available: true }));
+    await assertSucceeds(upd(partner('pa'), { available: false, workingHours: { from: '07:00', to: '17:00' }, upiId: 'ravi.k@okaxis' }));
+    await assertFails(upd(partner('pa'), { available: 'yes' }));
+    await assertFails(upd(partner('pa'), { status: 'suspended' }));
+    await assertFails(upd(partner('pa'), { serviceCells: [] }));
+    await assertFails(upd(partner('pa'), { feesDueRs: 5 }));
+    await assertFails(upd(partner('pa'), { upiId: 'nope' }));
+    await assertFails(upd(partner('pb'), { available: true }));
+    await assertFails(partner('pa').doc('partners/pnew').set(partnerDoc()));
+  });
+  it('the ledger: approvers read; nobody writes from a client', async () => {
+    await seed();
+    await assertSucceeds(db('zoneManager').doc('ledger/bk_b1').get());
+    await assertFails(db('agent').doc('ledger/bk_b1').get());
+    await assertFails(partner('pa').doc('ledger/bk_b1').get());
+    await assertFails(db('admin').doc('ledger/bk_b2').set({ grossRs: 1 }));
+  });
+  it('a partner lists the bookings assigned to them', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await ctx.firestore().doc('bookings/m1').set({ farmerId: 'f1', zoneId: ZONE, partnerId: 'pa', status: 'assigned', date: '2026-12-20', ...meta });
+    });
+    await assertSucceeds(partner('pa').collection('bookings').where('partnerId', '==', 'pa').get());
+    await assertFails(partner('pa').collection('bookings').where('partnerId', '==', 'pb').get());
+  });
+});

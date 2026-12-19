@@ -345,3 +345,36 @@ Spec `docs/PHASE_2_SPEC.md`, plan `docs/PHASE_2_ROADMAP.md` (44 steps, pilot reg
   - Proposed decisions:
     - (1) Work-type and machine chips live in the app until content carries them per service.
     - (2) Partners read only bookings assigned to them; offers go through the Worker (A28).
+- [x] A28 — **19 Dec.** Partner mode in the same app (§10.2).
+  - Shared commit:
+    - `bookings.ts`: `bookingUnit`, `feeOn`, `PARTNER_NEXT` / `partnerNextStep`, `partnerEarnings`, `ledgerTotals`, `weekOf`;
+    - `api.ts`: `partnerApplyReq/Res`, `bookingOffer(s)Res`, `bookingStatusReq`, `PARTNER_RADII_KM`;
+    - `hhmm` exported.
+  - Worker:
+    - `POST /v1/partners/apply` writes `partners/{uid}` as `pending` and not available, with res-7 service cells from centre + radius (5/10/20 km → 37/91/331 cells). The centre is not stored. An application already verified is left alone.
+    - `GET /v1/bookings/offers` (partnerId claim): open jobs rung to me, without the phone or exact spot, with a rough distance and the round's end.
+    - `POST /v1/bookings/:id/status`: forward only. `done` needs the price; the fee comes from `rateCards/{zone}_{service}_{unit}`. One commit writes the booking (price, fee), `ledger/bk_{id}` (due, IST settlement week) and the partner's `jobsDone`/`feesDueRs`, with updateTime preconditions. Pushes the farmer for "on the way" and "done".
+  - Rules:
+    - `partners`: read own (by claim, or by login while pending) and by staff. A partner flips only `available`, `workingHours` and `upiId`.
+    - `ledger`: approvers read; no client writes.
+    - A partner may list the bookings where `partnerId` is theirs.
+  - Indexes: bookings (offeredTo contains + status), bookings (partnerId + date desc).
+  - App:
+    - Menu entry **Partner work** (`/partner`). Not a partner: Become a partner (`/partner/apply`: name, phone, skills, machines, a field or here, 5/10/20 km, UPI ID). Applied: the pending note. Suspended: a note.
+    - Verified: availability switch, **Jobs** (offer cards with work, day, slot, workers/acres, distance, pay range, "answer within N min"; Accept → My job; "taken" hides it; Not now), **My jobs**, **Earnings** (jobs, gross, fee, net, fees due).
+    - `/partner/job/[id]`: the farmer's call button and place (geo: link), **one forward button** (on the way → started → done with price → paid), and a hidden rating of the farmer.
+    - Android channel **`jobs`**: MAX importance, sound, long vibration, public on the lock screen. The Worker's offers use it.
+    - A tapped job push opens `/partner`; a booking push opens `/booking/[id]`.
+    - SOON `partner_app` removed (13 left).
+  - Export/erasure: `partners/{authUid}` added. Ledger rows stay; they are money records with no personal data. **PRD §10 needs "partners" and "bookings" rows (founder, docs).**
+  - Cost:
+    - partner hub: 1 read (my partner doc) + the offers call (1 read + 1 query on the Worker) + my jobs (≤ 50 reads) on open and refresh;
+    - job screen: 1 listener on that booking;
+    - availability: 1 write.
+  - Verified:
+    - shared 163 (+4: fee, unit, next step, earnings = ledger totals, IST week, apply contract);
+    - api 171 (+1: radius → cells);
+    - rules 650 (+4 blocks: partner doc read/write, ledger, partner's own bookings list);
+    - api emulator 38: **apply → staff verify → offers without phone → accept → started; on_the_way refused (forward only); done refused without price; done with ₹1,400 → fee ₹70 from the rate card, ledger entry, partner feesDue 70; done again refused; paid → partnerEarnings(bookings) equals ledgerTotals(ledger)**;
+    - mobile 378 (+13: join, pending, offer card + accept, taken + not now, availability, earnings sums, forward-only button, price needed, rate farmer, apply form).
+  - Not shown: the AC asks for a ringing push on the emulator (screenshot/video). Per the founder's instructions I install no dev build and send no screenshots, so **founder to check the ringing push on the emulator** once a build with this code is installed.

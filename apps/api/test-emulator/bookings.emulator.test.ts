@@ -176,4 +176,55 @@ describe('B17 bookings', () => {
     const read = await fetch(`${docs}/bookings/flow1`, { headers: { authorization: `Bearer ${tok.pa!}` } });
     expect(read.status).toBe(403);
   });
+
+  it('A28 partner: apply → verified → offers without phone → accept → forward-only status → done writes the ledger; earnings match it', async () => {
+    const pe = await signIn('pe.partner@example.test', { role: 'farmer' });
+    const uid = await uidOf(pe);
+    const apply = async (token: string, body: unknown) => {
+      const res = await createApp().request('/v1/partners/apply', { method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: JSON.stringify(body) }, env());
+      return { status: res.status, body: (await res.json()) as Record<string, unknown> };
+    };
+    expect((await apply(pe, { name: 'Ravi', skills: [] })).status).toBe(400);
+    const a = await apply(pe, { name: 'Ravi Kumar', phone: '+919833333333', skills: ['labour'], centre: { lat: 25.76, lng: 84.15 }, radiusKm: 5, upiId: 'ravi.k@okaxis' });
+    expect(a.body).toEqual({ partnerId: uid, status: 'pending', cells: 37 });
+    // Not verified yet: no jobs.
+    const pendingTok = await signIn('pe.partner@example.test', { role: 'partner', partnerId: uid });
+    const get = async (token: string) => {
+      const res = await createApp().request('/v1/bookings/offers', { headers: { authorization: `Bearer ${token}` } }, env());
+      return { status: res.status, body: (await res.json()) as Record<string, unknown> };
+    };
+    expect((await get(pendingTok)).status).toBe(403);
+    // Staff verify (C17): active and available.
+    await fs.commit([{ path: `partners/${uid}`, data: { status: 'active', available: true }, mask: ['status', 'available'] }]);
+    await fs.set('rateCards/zone-1_labour_worker_day', { zoneId: 'zone-1', service: 'labour', unit: 'worker_day', priceRs: { min: 400, max: 500 }, fee: { kind: 'pct', value: 5 }, createdAt: AT, updatedAt: AT, schemaVersion: 1 });
+    await fs.set('bookings/job1', bookingDoc({ zoneId: 'zone-1', date: '2099-01-02', estimate: { minRs: 1200, maxRs: 1500, feeRs: 75 } }));
+    expect((await post('/v1/bookings/job1/broadcast', tok.farmer!)).body).toMatchObject({ round: 0 });
+    const offers = (await get(pendingTok)).body.offers as Record<string, unknown>[];
+    const job = offers.find((o) => o.id === 'job1')!;
+    expect(job).toMatchObject({ service: 'labour', workType: 'weeding', distanceKm: 0, estimate: { maxRs: 1500 } });
+    expect(JSON.stringify(job)).not.toMatch(/callPhone|\+9198|lat/);
+    // Accept, then forward only.
+    expect((await post('/v1/bookings/job1/accept', pendingTok)).status).toBe(200);
+    const move = async (body: unknown) => {
+      const res = await createApp().request('/v1/bookings/job1/status', { method: 'POST', headers: { authorization: `Bearer ${pendingTok}`, 'content-type': 'application/json' }, body: JSON.stringify(body) }, env());
+      return { status: res.status, body: (await res.json()) as Record<string, unknown> };
+    };
+    expect((await move({ status: 'started' })).status).toBe(200);
+    expect((await move({ status: 'on_the_way' })).status).toBe(409);
+    expect((await move({ status: 'done' })).body).toMatchObject({ error: { code: 'price_needed' } });
+    expect((await move({ status: 'done', priceRs: 1400 })).body).toMatchObject({ status: 'done', priceRs: 1400, feeRs: 70 });
+    const ledger = (await fs.get<Record<string, unknown>>('ledger/bk_job1'))!.data;
+    expect(ledger).toMatchObject({ partyKind: 'partner', partyId: uid, source: 'booking', sourceId: 'job1', grossRs: 1400, feeRs: 70, status: 'due' });
+    expect((await fs.get<Record<string, unknown>>(`partners/${uid}`))!.data).toMatchObject({ jobsDone: 1, feesDueRs: 70 });
+    // Another partner cannot move it; it cannot be done twice.
+    expect((await post('/v1/bookings/job1/accept', tok.pa!)).status).toBe(409);
+    expect((await move({ status: 'done', priceRs: 1 })).status).toBe(409);
+    expect((await move({ status: 'paid' })).status).toBe(200);
+    // Earnings from the partner's bookings equal the ledger for them.
+    const { partnerEarnings, ledgerTotals } = await import('@anvaddya/shared');
+    const mine = await fs.query<Record<string, unknown>>('bookings', { where: [['partnerId', 'EQUAL', uid]] });
+    const entries = await fs.query<Record<string, unknown>>('ledger', { where: [['partyId', 'EQUAL', uid]] });
+    expect(partnerEarnings(mine.map((d) => d.data) as never)).toEqual(ledgerTotals(entries.map((d) => d.data) as never));
+    expect(ledgerTotals(entries.map((d) => d.data) as never)).toEqual({ jobs: 1, grossRs: 1400, feeRs: 70, netRs: 1330 });
+  });
 });

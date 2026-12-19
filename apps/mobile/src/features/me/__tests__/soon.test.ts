@@ -9,7 +9,7 @@ describe('Coming soon entries (PRD §4A)', () => {
     expect((Object.values(SOON) as { place: string }[]).some((x) => x.place === 'farm')).toBe(false);
     expect(soonIn('seva')).toEqual(['setup_projects', 'pay_in_app']);
     expect(soonIn('mandi')).toEqual(['sell_produce', 'buyers', 'brand']);
-    expect(soonIn('me')).toEqual(['add_policy', 'nominate', 'more_languages', 'certification', 'agent_mode', 'partner_app']);
+    expect(soonIn('me')).toEqual(['add_policy', 'nominate', 'more_languages', 'certification', 'agent_mode']);
     expect(soonIn('about')).toEqual(['abroad']);
   });
 
