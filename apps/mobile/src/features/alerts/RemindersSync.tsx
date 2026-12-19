@@ -105,6 +105,8 @@ export function RemindersSync() {
       else if (d.kind === 'job_offer') router.push('/partner');
       else if (d.kind === 'booking' && d.bookingId) router.push({ pathname: '/booking/[id]', params: { id: d.bookingId } });
       // A31: a new order offer or an order update opens that order.
+      // A33: someone asked about my land, or the owner said yes: open Land.
+      else if (d.kind === 'land_interest') router.push('/land');
       else if ((d.kind === 'order_offer' || d.kind === 'order') && d.orderId) router.push({ pathname: '/market/order/[id]', params: { id: d.orderId } });
     });
     // Re-register only for a new sign-in; the user object changes on token refresh.

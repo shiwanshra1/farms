@@ -1,6 +1,6 @@
 'use client';
 
-import { col, path, SCHEMA_VERSION, type SetupProject } from '@anvaddya/shared';
+import { col, path, SCHEMA_VERSION, type LandListing, type SetupProject } from '@anvaddya/shared';
 import {
   collection,
   doc,
@@ -128,4 +128,27 @@ export async function patchProject(id: string, patch: Partial<Pick<SetupProject,
   const db = getFirestoreDb();
   if (!db) throw new Error('no_db');
   await updateDoc(doc(db, path.setupProject(id)), { ...patch, updatedAt: serverTimestamp() });
+}
+
+// ---------------------------------------------------------------- B19 land
+
+export type BoardLand = Pick<LandListing, 'kind' | 'areaAcres' | 'villageName' | 'districtId' | 'priceRs' | 'priceUnit' | 'ownerNameOnRecord' | 'ownerDeclaration' | 'status'> &
+  Partial<Pick<LandListing, 'landRecordNo' | 'leaseYears' | 'verifyNote'>> & { id: string };
+
+/** Land listings by status, newest first (composite index status + createdAt). Cost: ≤ PAGE_SIZE reads per page. */
+export async function listLand(status: LandListing['status'], after: Cursor = null): Promise<Page<BoardLand>> {
+  const db = getFirestoreDb();
+  if (!db) return empty(true);
+  const q = query(collection(db, col.landListings), where('status', '==', status), orderBy('createdAt', 'desc'), ...(after ? [startAfter(after)] : []), limit(PAGE_SIZE));
+  const snap = await getDocs(q);
+  return {
+    items: snap.docs.map((d) => ({ ...(d.data() as Omit<BoardLand, 'id'>), id: d.id })),
+    next: snap.docs.length === PAGE_SIZE ? snap.docs[snap.docs.length - 1]! : null,
+    isDemo: false,
+  };
+}
+
+/** Verified (goes public in D1) or Rejected with a note, through the Worker (audited). */
+export async function verifyLand(id: string, status: 'verified' | 'rejected', note?: string): Promise<void> {
+  await apiFetch(`/v1/admin/land/${encodeURIComponent(id)}/verify`, { method: 'POST', body: JSON.stringify({ status, ...(note?.trim() ? { note: note.trim() } : {}) }) });
 }

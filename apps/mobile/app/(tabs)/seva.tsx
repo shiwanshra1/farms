@@ -88,6 +88,13 @@ export default function SevaScreen() {
           </AppText>
           <Icon name="chevron-right" size={22} color={color.inkSubtle} />
         </PressScale>
+        <PressScale testID="seva-land" onPress={() => router.push('/land')} accessibilityRole="button" accessibilityLabel={t('landMkt.open')} className="min-h-14 flex-row items-center gap-3 rounded-tile border border-border bg-surface px-4" style={{ borderCurve: 'continuous' }}>
+          <Icon name="sign-real-estate" size={24} color={color.primary} />
+          <AppText weight="bold" className="flex-1">
+            {t('landMkt.open')}
+          </AppText>
+          <Icon name="chevron-right" size={22} color={color.inkSubtle} />
+        </PressScale>
         <SoonRow place="seva" title={t('seva.soonTitle')} />
       </ScrollView>
       <Sheet open={!!open} onClose={() => setOpen(null)} title={open ? t(`request.types.${open.type}`) : undefined} testID="seva-sheet">
