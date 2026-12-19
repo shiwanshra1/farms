@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { consoleEn } from '../src/i18n/en';
 import { consoleHi } from '../src/i18n/hi';
 import { evaluateConsoleAccess } from '../src/lib/auth';
-import { LATER_NAV_ITEMS, PHASE1_NAV_ITEMS, findLaterNavItem } from '../src/lib/navigation';
+import { LATER_NAV_ITEMS, PHASE1_NAV_ITEMS } from '../src/lib/navigation';
 
 const staffUser = { uid: 'u1', email: 'staff@anvaddya.in', displayName: 'Staff User' };
 

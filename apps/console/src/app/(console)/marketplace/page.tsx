@@ -70,7 +70,7 @@ export default function MarketplacePage() {
                     <td className="py-1 font-mono text-xs">{o.id}</td>
                     <td>{o.items.map((i) => `${i.itemKey} × ${i.qty}`).join(', ')}</td>
                     <td>{o.round}</td>
-                    <td>{o.totalRs != null ? `₹${groupIndian(o.totalRs)}` : '—'}</td>
+                    <td>{o.totalRs !== undefined ? `₹${groupIndian(o.totalRs)}` : '—'}</td>
                     <td>{isStuck(o, now) ? <Badge variant="danger">{t('marketOps.stuck')}</Badge> : null}</td>
                   </tr>
                 ))}
