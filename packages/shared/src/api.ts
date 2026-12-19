@@ -392,3 +392,7 @@ export const bookingStatusReq = z.object({
   priceRs: rupees.nonnegative().max(10_000_000).optional(),
 });
 export type BookingStatusReq = z.infer<typeof bookingStatusReq>;
+
+/** POST /v1/admin/partners/:id/status (approver, C17): verify (`active`) or pause (`suspended`). Sets the claims. */
+export const partnerStatusReq = z.object({ status: z.enum(['active', 'suspended']) });
+export type PartnerStatusReq = z.infer<typeof partnerStatusReq>;
