@@ -18,7 +18,7 @@ import { deadlinesOf, schemesFor, schemesFromRaw, seasonsOf, type SchemeEntry } 
 /**
  * F35 Insurance (Phase 1): insurance schemes for the farmer's state with the seasonal enrolment
  * last dates (marked for the seasons of their running crops), what to do after a loss, and
- * Help me enrol / Help me claim (F25). "Add my policy" is Phase 2. Cost: as F34, plus the shared
+ * Help me enrol / Help me claim (F25). A35: My policies opens "Add my policy". Cost: as F34, plus the shared
  * home listener for the crops.
  */
 export default function InsuranceScreen() {
@@ -50,6 +50,7 @@ export default function InsuranceScreen() {
     <SafeAreaView className="flex-1 bg-background">
       <ScrollView testID="insurance" contentContainerClassName="gap-4 p-4 pb-12">
         <AppText variant="headline">{t('insurance.title')}</AppText>
+        <BigButton testID="insurance-policies" label={t('policies.open')} icon="shield-check-outline" variant="secondary" onPress={() => router.push('/policies')} />
         {!data ? (
           <Skeleton />
         ) : data.list.length ? (

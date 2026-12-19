@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { Share } from 'react-native';
 import ProfileScreen from '../profile';
@@ -8,7 +8,7 @@ import AboutScreen from '../about';
 import { I18nProvider } from '@/i18n/context';
 import { SettingsProvider } from '@/features/settings/settings';
 import { AppText } from '@/components';
-import { saveRecords } from '@/features/me/api';
+import { fileNomination, saveRecords } from '@/features/me/api';
 import { requestReminderSync } from '@/features/alerts/RemindersSync';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: () => true }, useLocalSearchParams: () => ({}) }));
@@ -28,8 +28,10 @@ jest.mock('@/features/me/api', () => {
   const actual = jest.requireActual('@/features/me/api');
   return {
     recordsPatch: actual.recordsPatch,
+    nomineeChanged: actual.nomineeChanged,
+    fileNomination: jest.fn(async () => undefined),
     loadDetails: jest.fn(async () => ({ name: 'Ramesh', villageName: 'Rampur', districtId: null, stateId: null, language: 'en', phone: null, email: null, channels: ['app'] })),
-    loadRecords: jest.fn(async () => ({ kisanId: '', kccHolder: null, pmKisan: true, upiId: '', nomineeName: '', nomineePhone: '' })),
+    loadRecords: jest.fn(async () => ({ kisanId: '', kccHolder: null, pmKisan: true, upiId: '', nomineeName: '', nomineePhone: '', nomineeRelation: '' })),
     saveRecords: jest.fn(async () => undefined),
     loadNotifyMe: jest.fn(async () => []),
     setNotifyMe: jest.fn(async () => undefined),
@@ -78,6 +80,7 @@ it('U10 Farm records: bad UPI and Kisan ID are refused; a good save is one write
   await fireEvent.press(screen.getByTestId('records-kcc-yes'));
   await fireEvent.changeText(screen.getByTestId('records-nominee-name'), 'Sita');
   await fireEvent.changeText(screen.getByTestId('records-nominee-phone'), '9800000009');
+  await fireEvent.press(screen.getByTestId('records-relation-spouse'));
   await fireEvent.press(screen.getByTestId('records-save'));
   expect(await screen.findByTestId('records-saved')).toBeTruthy();
   expect(saveRecords).toHaveBeenCalledTimes(1);
@@ -88,7 +91,14 @@ it('U10 Farm records: bad UPI and Kisan ID are refused; a good save is one write
     upiId: 'ramesh@okaxis',
     nomineeName: 'Sita',
     nomineePhone: '+919800000009',
+    nomineeRelation: 'spouse',
   });
+  // A35: a new nominee files a DPDP nomination request (90-day due date); saving again without a change does not.
+  expect(fileNomination).toHaveBeenCalledTimes(1);
+  expect(fileNomination).toHaveBeenCalledWith('f1', expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/));
+  await fireEvent.press(screen.getByTestId('records-save'));
+  await waitFor(() => expect(saveRecords).toHaveBeenCalledTimes(2));
+  expect(fileNomination).toHaveBeenCalledTimes(1);
 });
 
 it('U10 App settings: Large text scales every AppText; the reminder hour reschedules', async () => {

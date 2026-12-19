@@ -80,6 +80,7 @@ service cloud.firestore {
         && (!('pmKisan' in f) || f.pmKisan is bool)
         && (!('nomineeName' in f) || (f.nomineeName is string && f.nomineeName.size() <= 80))
         && (!('nomineePhone' in f) || isE164(f.nomineePhone))
+        && (!('nomineeRelation' in f) || f.nomineeRelation in ['spouse', 'son', 'daughter', 'father', 'mother', 'brother', 'sister', 'other'])
         && !('bankAccount' in f) && !('accountNumber' in f);
     }
     // UX 1.1 (U9): the farmer's own costs for a crop, per item, whole rupees.
@@ -127,6 +128,18 @@ service cloud.firestore {
     }
 
     // ================= farmers/{fid} and its subcollections =================
+    function validPolicy(p) {
+      return p.keys().hasOnly(['scheme', 'policyNo', 'insurer', 'cropId', 'season', 'year', 'sumInsuredRs', 'premiumRs', 'expiry',
+          'createdAt', 'updatedAt', 'schemaVersion'])
+        && p.scheme in ['pmfby', 'rwbcis', 'private', 'other']
+        && p.policyNo is string && p.policyNo.size() > 0 && p.policyNo.size() <= 40
+        && p.insurer is string && p.insurer.size() > 0 && p.insurer.size() <= 80
+        && p.cropId is string && p.cropId.size() > 0 && p.cropId.size() <= 40
+        && p.season in ['kharif', 'rabi', 'zaid']
+        && p.year is int && p.year >= 2000 && p.year <= 2100
+        && optNum(p, 'sumInsuredRs', 0, 100000000) && optNum(p, 'premiumRs', 0, 10000000)
+        && (!('expiry' in p) || isLocalDate(p.expiry));
+    }
     match /farmers/{fid} {
       // `zoneId` read straight from the document so list queries filtered by zone are allowed.
       allow get: if isFarmer(fid) || inMyZone(existing().get('zoneId', null));
@@ -215,6 +228,13 @@ service cloud.firestore {
           && changedKeys().hasOnly(['readAt', 'actedAt', 'action', 'updatedAt'])
           && (!('action' in incoming()) || incoming().action in ['done', 'book', 'call']);
         allow create, delete: if false;
+      }
+
+      // A35 "Add my policy": the farmer's own insurance policies (no claim documents: no uploads).
+      match /policies/{policyId} {
+        allow read: if canUseFarm();
+        allow create, update: if isFarmer(fid) && hasMeta() && validPolicy(incoming());
+        allow delete: if isFarmer(fid);
       }
 
       // Consent is append-only; the only change allowed later is a withdrawal.
@@ -519,6 +539,19 @@ service cloud.firestore {
       match /private/{doc} {
         allow read, write: if false;
       }
+    }
+    // A35 DPDP rights requests (TRD §5): the farmer files one (today only nominations from the app;
+    // the others still go by message); approvers work them. No personal data in the doc.
+    match /dataRequests/{id} {
+      allow read: if (signedIn() && myFarmerId() != '' && existing().farmerId == myFarmerId()) || isApprover();
+      allow create: if isFarmer(incoming().farmerId) && hasMeta()
+        && incoming().keys().hasOnly(['farmerId', 'type', 'dueAt', 'status', 'createdAt', 'updatedAt', 'schemaVersion'])
+        && incoming().type == 'nomination' && incoming().status == 'open' && isLocalDate(incoming().dueAt);
+      allow update: if isApprover() && hasMeta()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'outcome', 'updatedAt'])
+        && incoming().status in ['open', 'done', 'closed']
+        && (!('outcome' in incoming()) || (incoming().outcome is string && incoming().outcome.size() <= 500));
+      allow delete: if false;
     }
     // A31 §9.2: buyers directory (business names and numbers, kept by staff).
     match /buyers/{id} {

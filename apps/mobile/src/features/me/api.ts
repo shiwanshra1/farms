@@ -1,11 +1,12 @@
 import { getIdToken, type User } from '@react-native-firebase/auth';
 import { addDoc, collection, deleteField, doc, getDoc, getDocFromCache, getDocs, limit, orderBy, query, serverTimestamp, updateDoc } from '@react-native-firebase/firestore';
-import { consentRecord, languageCode, OPTIONAL_PURPOSES, path, UPI_ID_RE, type LanguageCode, type Purpose } from '@anvaddya/shared';
+import { addDays, col, consentRecord, DATA_REQUEST_DUE_DAYS, languageCode, NOMINEE_RELATIONS, OPTIONAL_PURPOSES, path, UPI_ID_RE, type LanguageCode, type Purpose } from '@anvaddya/shared';
 import { auth, firestore } from '@/lib/firebase';
 import { consentDoc, draftConsent } from '@/features/onboarding/consent';
 import { settle } from '@/lib/offline';
 
 const API = process.env.EXPO_PUBLIC_API_BASE_URL ?? 'http://10.0.2.2:8787';
+export type NomineeRelation = (typeof NOMINEE_RELATIONS)[number];
 
 export interface MyDetails {
   name: string;
@@ -118,6 +119,8 @@ export interface FarmRecords {
   upiId: string;
   nomineeName: string;
   nomineePhone: string;
+  /** A35: '' until chosen. */
+  nomineeRelation: NomineeRelation | '';
 }
 
 export function recordsOf(v: Record<string, unknown>): FarmRecords {
@@ -128,6 +131,7 @@ export function recordsOf(v: Record<string, unknown>): FarmRecords {
     upiId: str(v.upiId) ?? '',
     nomineeName: str(v.nomineeName) ?? '',
     nomineePhone: str(v.nomineePhone) ?? '',
+    nomineeRelation: (NOMINEE_RELATIONS as readonly string[]).includes(str(v.nomineeRelation) ?? '') ? (v.nomineeRelation as NomineeRelation) : '',
   };
 }
 
@@ -157,7 +161,21 @@ export function recordsPatch(r: FarmRecords, toE164: (s: string) => string | nul
     upiId: or(upi, gone),
     nomineeName: or(r.nomineeName.trim().slice(0, 80), gone),
     nomineePhone: or(e164, gone),
+    nomineeRelation: or(r.nomineeRelation, gone),
   };
+}
+
+/** A35: did the farmer name a new nominee (or change who it is)? Then a nomination request is filed. Pure. */
+export function nomineeChanged(before: FarmRecords | null, after: FarmRecords): boolean {
+  if (!after.nomineeName.trim()) return false;
+  return !before || before.nomineeName.trim() !== after.nomineeName.trim() || before.nomineePhone.replace(/\D/g, '').slice(-10) !== after.nomineePhone.replace(/\D/g, '').slice(-10) || before.nomineeRelation !== after.nomineeRelation;
+}
+
+/** A35 DPDP nomination: a `dataRequests` record (no names or phones; they stay on the farmer doc). 1 write. */
+export async function fileNomination(farmerId: string, today: string): Promise<void> {
+  await settle(
+    addDoc(collection(firestore(), col.dataRequests), { farmerId, type: 'nomination', dueAt: addDays(today, DATA_REQUEST_DUE_DAYS), status: 'open', createdAt: serverTimestamp(), updatedAt: serverTimestamp(), schemaVersion: 1 }),
+  );
 }
 
 /** 1 write. */

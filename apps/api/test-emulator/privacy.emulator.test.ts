@@ -37,6 +37,8 @@ describe('privacy export and erasure (U10)', () => {
     await fs.set(`orders/os-${F}/private/contact`, { buyerName: 'Asha', buyerPhone: '+919800000002', sellerName: 'Test', sellerPhone: PHONE });
     await fs.set(`orders/ob-${F}`, { buyerUid: U, status: 'placed', items: [] });
     await fs.set(`orders/ob-${F}/private/buyer`, { name: 'Test', phone: PHONE });
+    await fs.set(`farmers/${F}/policies/pol1`, { scheme: 'pmfby', policyNo: 'PM-1', insurer: 'AIC', cropId: 'wheat', season: 'rabi', year: 2026 });
+    await fs.set(`dataRequests/dr-${F}`, { farmerId: F, type: 'nomination', dueAt: '2027-03-19', status: 'open' });
     await fs.set(`landListings/ll-${F}`, { ownerFarmerId: F, landRecordNo: 'KH-9', ownerNameOnRecord: 'Test', status: 'verified' });
     await fs.set(`landInterests/lg-${F}`, { ownerFarmerId: F, interestedUid: 'u-other', listingId: `ll-${F}`, status: 'accepted' });
     await fs.set(`landInterests/lg-${F}/private/contact`, { ownerName: 'Test', ownerPhone: PHONE });
@@ -54,14 +56,16 @@ describe('privacy export and erasure (U10)', () => {
     expect(out.listings[`l-${F}`]).toMatchObject({ itemKey: 'straw' });
     expect(out.orders[`os-${F}`]).toMatchObject({ contact: { sellerPhone: PHONE } });
     expect(out.orders[`ob-${F}`]).toMatchObject({ buyerContact: { phone: PHONE } });
+    expect(out.records.policies?.pol1).toMatchObject({ policyNo: 'PM-1' });
+    expect(out.dataRequests[`dr-${F}`]).toMatchObject({ type: 'nomination' });
     expect(out.landListings[`ll-${F}`]).toMatchObject({ landRecordNo: 'KH-9' });
     expect(out.landInterests[`lg-${F}`]).toMatchObject({ contact: { ownerPhone: PHONE } });
     expect(out.landInterests[`ls-${F}`]).toMatchObject({ myContact: { phone: PHONE } });
     expect(out.account).toMatchObject({ role: 'farmer' });
 
     const counts = await eraseFarmer(fs, cfg, F);
-    expect(counts).toMatchObject({ landListings: 1, landInterests: 2, listings: 1, orderContacts: 2, plots: 1, cropPlans: 1, consents: 1, serviceRequests: 1, bookings: 1, farmer: 1 });
-    for (const p of [`farmers/${F}`, `farmers/${F}/plots/p1`, `farmers/${F}/cropPlans/c1`, `serviceRequests/sr-${F}`, `bookings/bk-${F}`, `setupProjects/sp-${F}`, `partners/${U}`, `phoneIndex/${PHONE}`, `emailIndex/${U}@example.test`, `users/${U}`, `home/${F}`, `listings/l-${F}`, `orders/os-${F}/private/contact`, `orders/ob-${F}/private/buyer`, `landListings/ll-${F}`, `landInterests/lg-${F}`, `landInterests/lg-${F}/private/contact`, `landInterests/ls-${F}/private/interested`]) {
+    expect(counts).toMatchObject({ policies: 1, dataRequests: 1, landListings: 1, landInterests: 2, listings: 1, orderContacts: 2, plots: 1, cropPlans: 1, consents: 1, serviceRequests: 1, bookings: 1, farmer: 1 });
+    for (const p of [`farmers/${F}`, `farmers/${F}/plots/p1`, `farmers/${F}/cropPlans/c1`, `serviceRequests/sr-${F}`, `bookings/bk-${F}`, `setupProjects/sp-${F}`, `partners/${U}`, `phoneIndex/${PHONE}`, `emailIndex/${U}@example.test`, `users/${U}`, `home/${F}`, `listings/l-${F}`, `orders/os-${F}/private/contact`, `orders/ob-${F}/private/buyer`, `farmers/${F}/policies/pol1`, `dataRequests/dr-${F}`, `landListings/ll-${F}`, `landInterests/lg-${F}`, `landInterests/lg-${F}/private/contact`, `landInterests/ls-${F}/private/interested`]) {
       expect(await fs.get(p), p).toBeNull();
     }
     // The orders stay for the other party, with no names or phones on them.

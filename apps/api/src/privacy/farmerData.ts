@@ -5,7 +5,7 @@ import { unmirrorListings } from '../market/mirror';
 import { unmirrorLand } from '../land/service';
 
 /** Every subcollection under farmers/{id} (PRD §10). New ones must be added here. */
-export const FARMER_SUBCOLLECTIONS = [sub.plots, sub.history, sub.cropPlans, sub.logs, sub.alerts, sub.consents] as const;
+export const FARMER_SUBCOLLECTIONS = [sub.plots, sub.history, sub.cropPlans, sub.logs, sub.alerts, sub.consents, sub.policies] as const;
 
 export interface FarmerExport {
   farmerId: string;
@@ -24,6 +24,8 @@ export interface FarmerExport {
   /** B19: their land listings (owner name, record number, boundary) and land interests with the contact. */
   landListings: Record<string, Record<string, unknown>>;
   landInterests: Record<string, Record<string, unknown>>;
+  /** A35: their DPDP rights requests (nomination). Policies are under `records.policies`. */
+  dataRequests: Record<string, Record<string, unknown>>;
   /** A28: this login's partner application or profile (name, phone, skills, area, UPI ID). */
   partner: Record<string, unknown> | null;
   account: Record<string, unknown> | null;
@@ -49,6 +51,7 @@ export async function exportFarmer(fs: Firestore, farmerId: string, now = new Da
   const requests = await fs.query(col.serviceRequests, { where: [['farmerId', 'EQUAL', farmerId]] });
   const bookings = await fs.query(col.bookings, { where: [['farmerId', 'EQUAL', farmerId]] });
   const setupProjects = await fs.query(col.setupProjects, { where: [['farmerId', 'EQUAL', farmerId]] });
+  const dataRequests = await fs.query(col.dataRequests, { where: [['farmerId', 'EQUAL', farmerId]] });
   const authUid = typeof farmer?.authUid === 'string' ? farmer.authUid : null;
   const account = authUid ? ((await fs.get(path.user(authUid)))?.data ?? null) : null;
   const partner = authUid ? ((await fs.get(path.partner(authUid)))?.data ?? null) : null;
@@ -81,6 +84,7 @@ export async function exportFarmer(fs: Firestore, farmerId: string, now = new Da
     orders: orderOut,
     landListings: Object.fromEntries(lands.map((d) => [d.id, d.data])),
     landInterests: landOut,
+    dataRequests: Object.fromEntries(dataRequests.map((d) => [d.id, d.data])),
     partner,
     account,
   };
@@ -124,6 +128,9 @@ export async function eraseFarmer(fs: Firestore, cfg: FirebaseConfig, farmerId: 
   const projects = await fs.query(col.setupProjects, { where: [['farmerId', 'EQUAL', farmerId]], select: [] });
   for (const p of projects) await fs.delete(p.path);
   counts.setupProjects = projects.length;
+  const dataRequests = await fs.query(col.dataRequests, { where: [['farmerId', 'EQUAL', farmerId]], select: [] });
+  for (const d of dataRequests) await fs.delete(d.path);
+  counts.dataRequests = dataRequests.length;
   // B18: listings (and their D1 catalogue rows); the contact and buyer docs of their orders. The
   // order itself stays for the other party (items, money and status; no names or phones on it).
   const listings = await fs.query(col.listings, { where: [['sellerFarmerId', 'EQUAL', farmerId]], select: [] });
