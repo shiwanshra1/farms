@@ -958,3 +958,54 @@ describe('B18 marketplace: listings, orders and the contact after accept', () =>
     await assertFails(db('farmer').doc('orders/o1').get());
   });
 });
+
+describe('B19 land: pending listings, interests and the contact after accept', () => {
+  const B = [{ lat: 25.7, lng: 84.1 }, { lat: 25.71, lng: 84.1 }, { lat: 25.71, lng: 84.11 }];
+  const listing = (p: Doc = {}): Doc => ({ ownerFarmerId: 'f1', kind: 'sell', boundary: B, centroid: { lat: 25.705, lng: 84.105 }, h3Cell: '87283472bffffff', areaAcres: 2, villageName: 'Rampur', districtId: 'up-ballia', stateId: 'UP', priceRs: 1500000, priceUnit: 'per_acre', waterSources: ['tubewell'], landRecordNo: 'KH-77/2', ownerNameOnRecord: 'Ram Kumar', ownerDeclaration: 'owner', status: 'pending_verification', ...meta, ...p });
+  const interest = (p: Doc = {}): Doc => ({ listingId: 'L1', ownerFarmerId: 'f1', interestedUid: 'u-f2', kind: 'buy', status: 'sent', ...meta, ...p });
+  const seed = (ip: Doc = {}) =>
+    env.withSecurityRulesDisabled(async (ctx) => {
+      const f = ctx.firestore();
+      await f.doc('landListings/L1').set(listing({ status: 'verified' }));
+      await f.doc('landInterests/I1').set(interest(ip));
+      await f.doc('landInterests/I1/private/contact').set({ ownerName: 'Ram', ownerPhone: '+919811111111', interestedName: 'Asha', interestedPhone: '+919800000002', boundary: B, ...meta });
+      await f.doc('landInterests/I1/private/interested').set({ name: 'Asha Devi', phone: '+919800000002', ...meta });
+    });
+
+  it('the owner saves a pending listing; nothing else can be written from a phone', async () => {
+    await assertSucceeds(db('farmer').doc('landListings/N1').set(listing()));
+    await assertFails(db('farmer').doc('landListings/N2').set(listing({ status: 'verified' })));
+    await assertFails(db('farmer').doc('landListings/N3').set(listing({ ownerFarmerId: 'f2' })));
+    await assertFails(db('farmer').doc('landListings/N4').set(listing({ verifiedBy: 'u-x' })));
+    await assertFails(db('farmer').doc('landListings/N5').set(listing({ boundary: B.slice(0, 2) })));
+    await assertFails(db('farmer').doc('landListings/N6').set(listing({ priceRs: 0 })));
+    await assertFails(db('farmer').doc('landListings/N1').update({ status: 'verified', updatedAt: AT }));
+  });
+  it('owner name, record number and boundary: the owner and staff only', async () => {
+    await seed();
+    await assertSucceeds(db('farmer').doc('landListings/L1').get());
+    await assertSucceeds(db('agent').doc('landListings/L1').get());
+    await assertFails(db('otherFarmer').doc('landListings/L1').get());
+    await assertSucceeds(db('farmer').collection('landListings').where('ownerFarmerId', '==', 'f1').get());
+  });
+  it('interests: the two parties and staff read; no phone writes', async () => {
+    await seed();
+    await assertSucceeds(db('otherFarmer').doc('landInterests/I1').get());
+    await assertSucceeds(db('farmer').doc('landInterests/I1').get());
+    await assertSucceeds(db('zoneManager').doc('landInterests/I1').get());
+    await assertFails(db('otherFarmer').doc('landInterests/I1').update({ status: 'accepted', updatedAt: AT }));
+    await assertFails(db('otherFarmer').doc('landInterests/I2').set(interest()));
+    await assertSucceeds(db('otherFarmer').collection('landInterests').where('interestedUid', '==', 'u-f2').get());
+    await assertSucceeds(db('farmer').collection('landInterests').where('ownerFarmerId', '==', 'f1').get());
+  });
+  it('contact only after the owner accepts, and only to the two of them', async () => {
+    await seed();
+    await assertFails(db('otherFarmer').doc('landInterests/I1/private/contact').get());
+    await assertFails(db('farmer').doc('landInterests/I1/private/contact').get());
+    await seed({ status: 'accepted' });
+    await assertSucceeds(db('otherFarmer').doc('landInterests/I1/private/contact').get());
+    await assertSucceeds(db('farmer').doc('landInterests/I1/private/contact').get());
+    await assertFails(db('agent').doc('landInterests/I1/private/contact').get());
+    await assertFails(db('farmer').doc('landInterests/I1/private/interested').get());
+  });
+});

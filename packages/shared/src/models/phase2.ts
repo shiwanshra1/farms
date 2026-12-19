@@ -337,6 +337,18 @@ export const landInterest = z.object({
 });
 export type LandInterest = z.infer<typeof landInterest>;
 
+/** landInterests/{id}/private/contact: written by the Worker when the owner accepts; the two parties only. */
+export const landContact = z.object({
+  ownerName: shortText(80).min(1),
+  ownerPhone: e164,
+  interestedName: shortText(80).min(1),
+  interestedPhone: e164,
+  /** The exact boundary, shared with the interested person only now (§11.2). */
+  boundary: z.array(latLng).min(3).max(500),
+  ...docMeta,
+});
+export type LandContact = z.infer<typeof landContact>;
+
 // ------------------------------------------------------------------ Insurance policy (§13)
 
 export const POLICY_SCHEMES = ['pmfby', 'rwbcis', 'private', 'other'] as const;

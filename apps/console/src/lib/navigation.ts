@@ -1,7 +1,7 @@
 export interface Phase1NavItem {
   id: string;
   href: string;
-  titleKey: 'dashboard' | 'approvals' | 'farmers' | 'requests' | 'bookingsDispatch' | 'partners' | 'rateCards' | 'setupPipeline' | 'content' | 'health' | 'ml';
+  titleKey: 'dashboard' | 'approvals' | 'farmers' | 'requests' | 'bookingsDispatch' | 'partners' | 'landVerify' | 'rateCards' | 'setupPipeline' | 'content' | 'health' | 'ml';
   screenId: string;
 }
 
@@ -37,6 +37,8 @@ export const PHASE1_NAV_ITEMS: readonly Phase1NavItem[] = [
   // A29: Phase 2 operations (C16–C19).
   { id: 'bookings', href: '/bookings', titleKey: 'bookingsDispatch', screenId: 'C16' },
   { id: 'partners', href: '/partners', titleKey: 'partners', screenId: 'C17' },
+  // B19: land listings to verify.
+  { id: 'land', href: '/land', titleKey: 'landVerify', screenId: 'C27' },
   { id: 'rateCards', href: '/rate-cards', titleKey: 'rateCards', screenId: 'C18' },
   { id: 'setupPipeline', href: '/setup-pipeline', titleKey: 'setupPipeline', screenId: 'C19' },
   { id: 'content', href: '/content', titleKey: 'content', screenId: 'C10' },

@@ -16,6 +16,7 @@ const TABLES = [
   'd1_writes',
   'district_crop_stats',
   'job_runs',
+  'land_listings',
   'listings',
   'mandi_map',
   'mandi_markets',
@@ -71,6 +72,14 @@ describe('D1 migrations', () => {
     const cols = [...sql.matchAll(/^\s+([a-z_0-9]+)\s+(TEXT|REAL|INTEGER)/gm)].map((m) => m[1]);
     expect(cols).toEqual(expect.arrayContaining(['cell', 'village', 'item_key', 'price_rs']));
     for (const c of cols) expect(c).not.toMatch(/phone|email|name|uid|user|farmer|seller|plot|lat|lng|lon|address/);
+  });
+
+  it('B19: the land table holds public fields only (no owner, record number or boundary)', async () => {
+    const fs = (await import('node:fs' as string)) as NodeFs;
+    const sql = fs.readFileSync(new URL('../migrations/0008_land.sql', import.meta.url), 'utf8').replace(/--.*$/gm, '');
+    const cols = [...sql.matchAll(/^\s+([a-z_0-9]+)\s+(TEXT|REAL|INTEGER)/gm)].map((m) => m[1]);
+    expect(cols).toEqual(expect.arrayContaining(['village', 'pin_lat', 'pin_lng', 'price_rs']));
+    for (const c of cols) expect(c).not.toMatch(/phone|email|name|uid|user|farmer|owner|record|boundary|centroid|cell|plot|address/);
   });
 
   it('M1: the ML feature tables hold no personal data (areas and districts only)', async () => {

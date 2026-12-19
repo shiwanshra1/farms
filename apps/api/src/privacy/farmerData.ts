@@ -2,6 +2,7 @@ import { deleteAuthUser, type FirebaseConfig, type Firestore } from '@anvaddya/s
 import { col, path, sub } from '@anvaddya/shared';
 import type { Env } from '../env';
 import { unmirrorListings } from '../market/mirror';
+import { unmirrorLand } from '../land/service';
 
 /** Every subcollection under farmers/{id} (PRD §10). New ones must be added here. */
 export const FARMER_SUBCOLLECTIONS = [sub.plots, sub.history, sub.cropPlans, sub.logs, sub.alerts, sub.consents] as const;
@@ -20,6 +21,9 @@ export interface FarmerExport {
   /** B18: their marketplace listings, and orders they placed or sold with the contact doc (names, phones). */
   listings: Record<string, Record<string, unknown>>;
   orders: Record<string, Record<string, unknown>>;
+  /** B19: their land listings (owner name, record number, boundary) and land interests with the contact. */
+  landListings: Record<string, Record<string, unknown>>;
+  landInterests: Record<string, Record<string, unknown>>;
   /** A28: this login's partner application or profile (name, phone, skills, area, UPI ID). */
   partner: Record<string, unknown> | null;
   account: Record<string, unknown> | null;
@@ -56,6 +60,13 @@ export async function exportFarmer(fs: Firestore, farmerId: string, now = new Da
     const buyer = o.data.buyerUid === authUid ? (await fs.get(`${o.path}/private/buyer`))?.data : undefined;
     orderOut[o.id] = { ...o.data, ...(contact ? { contact } : {}), ...(buyer ? { buyerContact: buyer } : {}) };
   }
+  const lands = await fs.query(col.landListings, { where: [['ownerFarmerId', 'EQUAL', farmerId]] });
+  const landOut: FarmerExport['landInterests'] = {};
+  for (const i of await landInterestsOf(fs, farmerId, authUid)) {
+    const contact = (await fs.get(`${i.path}/private/contact`))?.data;
+    const mine = i.data.interestedUid === authUid ? (await fs.get(`${i.path}/private/interested`))?.data : undefined;
+    landOut[i.id] = { ...i.data, ...(contact ? { contact } : {}), ...(mine ? { myContact: mine } : {}) };
+  }
   return {
     farmerId,
     exportedAt: now.toISOString(),
@@ -68,6 +79,8 @@ export async function exportFarmer(fs: Firestore, farmerId: string, now = new Da
     setupProjects: Object.fromEntries(setupProjects.map((d) => [d.id, d.data])),
     listings: Object.fromEntries(listings.map((d) => [d.id, d.data])),
     orders: orderOut,
+    landListings: Object.fromEntries(lands.map((d) => [d.id, d.data])),
+    landInterests: landOut,
     partner,
     account,
   };
@@ -79,6 +92,14 @@ async function marketOrders(fs: Firestore, farmerId: string, authUid: string | n
   const bought = authUid ? await fs.query(col.orders, { where: [['buyerUid', 'EQUAL', authUid]] }) : [];
   const seen = new Set<string>();
   return [...sold, ...bought].filter((d) => !seen.has(d.id) && !!seen.add(d.id));
+}
+
+/** Land interests about their land (owner) or sent from their login. 1–2 queries. */
+async function landInterestsOf(fs: Firestore, farmerId: string, authUid: string | null) {
+  const got = await fs.query(col.landInterests, { where: [['ownerFarmerId', 'EQUAL', farmerId]] });
+  const sent = authUid ? await fs.query(col.landInterests, { where: [['interestedUid', 'EQUAL', authUid]] }) : [];
+  const seen = new Set<string>();
+  return [...got, ...sent].filter((d) => !seen.has(d.id) && !!seen.add(d.id));
 }
 
 /**
@@ -115,6 +136,19 @@ export async function eraseFarmer(fs: Firestore, cfg: FirebaseConfig, farmerId: 
     if (o.data.buyerUid === authUid) await fs.delete(`${o.path}/private/buyer`);
   }
   counts.orderContacts = orders.length;
+  // B19: land listings (and their D1 rows); interests about their land go with them; for interests
+  // they sent, the private name/phone and the contact go (the owner keeps the bare request).
+  const lands = await fs.query(col.landListings, { where: [['ownerFarmerId', 'EQUAL', farmerId]], select: [] });
+  for (const l of lands) await fs.delete(l.path);
+  if (env) await unmirrorLand(env, lands.map((l) => l.id));
+  counts.landListings = lands.length;
+  const interests = await landInterestsOf(fs, farmerId, authUid);
+  for (const i of interests) {
+    await fs.delete(`${i.path}/private/contact`);
+    await fs.delete(`${i.path}/private/interested`);
+    if (i.data.ownerFarmerId === farmerId) await fs.delete(i.path);
+  }
+  counts.landInterests = interests.length;
   if (typeof farmer?.phone === 'string') await fs.delete(path.phoneIndex(farmer.phone));
   if (authUid) {
     const emails = await fs.query(col.emailIndex, { where: [['uid', 'EQUAL', authUid]], select: [] });

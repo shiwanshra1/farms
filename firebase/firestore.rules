@@ -478,6 +478,48 @@ service cloud.firestore {
     // B18 marketplace (§9.1). Listings and orders are written only by the Worker (it keeps the D1
     // catalogue mirror and the cascade in step). Phones live in orders/{id}/private/contact, opened
     // to the two parties only once a seller has accepted.
+    // B19 land (§11). The owner saves a listing as pending; staff verify it through the Worker, which
+    // puts only public fields in D1. Owner name, record number and boundary: the owner and staff.
+    function validNewLand(b) {
+      return b.keys().hasAll(['ownerFarmerId', 'kind', 'boundary', 'centroid', 'h3Cell', 'areaAcres', 'villageName',
+          'districtId', 'stateId', 'priceRs', 'priceUnit', 'ownerNameOnRecord', 'ownerDeclaration', 'status',
+          'createdAt', 'updatedAt', 'schemaVersion'])
+        && b.keys().hasOnly(['ownerFarmerId', 'kind', 'boundary', 'centroid', 'h3Cell', 'areaAcres', 'villageId', 'villageName',
+          'districtId', 'stateId', 'priceRs', 'priceUnit', 'leaseYears', 'waterSources', 'roadAccess', 'soilType',
+          'landRecordNo', 'ownerNameOnRecord', 'ownerDeclaration', 'status', 'createdAt', 'updatedAt', 'schemaVersion'])
+        && b.status == 'pending_verification'
+        && b.kind in ['sell', 'lease_out']
+        && b.boundary is list && b.boundary.size() >= 3 && b.boundary.size() <= 500
+        && b.centroid is map && b.h3Cell is string && b.h3Cell.size() == 15
+        && b.areaAcres is number && b.areaAcres > 0 && b.areaAcres <= 10000
+        && b.priceRs is int && b.priceRs > 0
+        && b.priceUnit in ['total', 'per_acre', 'per_acre_year']
+        && (!('leaseYears' in b) || (b.leaseYears is int && b.leaseYears > 0 && b.leaseYears <= 99))
+        && b.ownerDeclaration in ['owner', 'authorised']
+        && b.ownerNameOnRecord is string && b.ownerNameOnRecord.size() > 0 && b.ownerNameOnRecord.size() <= 80
+        && optStr(b, 'landRecordNo', 60) && optStr(b, 'villageId', 20)
+        && b.villageName is string && b.villageName.size() > 0 && b.villageName.size() <= 120;
+    }
+    match /landListings/{id} {
+      allow read: if (signedIn() && myFarmerId() != '' && existing().ownerFarmerId == myFarmerId()) || isStaff();
+      allow create: if isFarmer(incoming().ownerFarmerId) && validNewLand(request.resource.data);
+      allow update, delete: if false;
+    }
+    function landParty(i) {
+      return signedIn() && (i.interestedUid == request.auth.uid || (myFarmerId() != '' && i.ownerFarmerId == myFarmerId()));
+    }
+    match /landInterests/{id} {
+      allow read: if landParty(existing()) || isStaff();
+      allow write: if false;
+      match /private/contact {
+        allow read: if landParty(get(/databases/$(database)/documents/landInterests/$(id)).data)
+          && get(/databases/$(database)/documents/landInterests/$(id)).data.status == 'accepted';
+        allow write: if false;
+      }
+      match /private/{doc} {
+        allow read, write: if false;
+      }
+    }
     // A31 §9.2: buyers directory (business names and numbers, kept by staff).
     match /buyers/{id} {
       allow read: if signedIn();

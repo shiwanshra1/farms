@@ -20,7 +20,7 @@ export async function registerPushToken(user: User, token: string): Promise<void
   if (!res.ok) throw new Error(`push-token ${res.status}`);
 }
 
-export type PushData = { kind?: string; riskEventId?: string; alertId?: string; id?: string; bookingId?: string; orderId?: string };
+export type PushData = { kind?: string; riskEventId?: string; alertId?: string; id?: string; bookingId?: string; orderId?: string; interestId?: string };
 
 /**
  * Registers this phone for alert pushes and routes taps. `open` gets the message data.
