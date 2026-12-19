@@ -431,6 +431,14 @@ service cloud.firestore {
         && (!('preferredDates' in b) || (b.preferredDates is list && b.preferredDates.size() <= 3))
         && (!('payments' in b) || b.payments == []);
     }
+    // A30: the payer's "I paid" mark: a time, an optional UPI ref, and (setup) the amount.
+    function validPayerMark(m, needAmount) {
+      return m is map && m.keys().hasOnly(['at', 'upiRef', 'amountRs']) && m.keys().hasAll(['at'])
+        && (!('upiRef' in m) || (m.upiRef is string && m.upiRef.matches('^[A-Za-z0-9]{6,40}$')))
+        && (needAmount
+          ? (m.get('amountRs', null) is int && m.amountRs > 0 && m.amountRs <= 100000000)
+          : !('amountRs' in m));
+    }
     match /setupProjects/{id} {
       allow read: if (signedIn() && existing().farmerId == myFarmerId())
         || isAdmin()
@@ -442,6 +450,11 @@ service cloud.firestore {
           && changedKeys().hasOnly(['quote', 'updatedAt'])
           && incoming().quote.diff(existing().quote).affectedKeys().hasOnly(['status'])
           && incoming().quote.status in ['accepted', 'declined'])
+        // A30 "I paid" on an accepted quote: the team records it as a payment once it arrives.
+        || (isFarmer(existing().farmerId)
+          && existing().get('quote', null) != null && existing().quote.status == 'accepted'
+          && changedKeys().hasOnly(['payerMark', 'updatedAt'])
+          && validPayerMark(incoming().payerMark, true))
         || (inMyZone(existing().get('zoneId', null))
           && !changedKeys().hasAny(['farmerId', 'zoneId', 'kind', 'createdAt'])
           && incoming().stage in ['survey', 'design', 'quote', 'finance', 'build', 'care', 'closed']);
@@ -492,6 +505,10 @@ service cloud.firestore {
             && incoming().status == 'rated'
             && incoming().farmerRating is int && incoming().farmerRating >= 1 && incoming().farmerRating <= 5
             && (!('ratingChips' in incoming()) || (incoming().ratingChips is list && incoming().ratingChips.size() <= 6)))
+          // A30 "I paid": the farmer marks a done job paid by UPI (with the ref); the partner confirms.
+          || (existing().status == 'done'
+            && changedKeys().hasOnly(['payerMark', 'updatedAt'])
+            && validPayerMark(incoming().payerMark, false))
         ))
         // The assigned partner moves it forward only, and may set the price and rate the farmer.
         || (isBookingPartner(existing())
@@ -503,7 +520,7 @@ service cloud.firestore {
             || (incoming().partnerRatingOfFarmer is int && incoming().partnerRatingOfFarmer >= 1 && incoming().partnerRatingOfFarmer <= 5)))
         // Staff in the zone run the dispatch board (C16): assign, re-assign, cancel.
         || (inMyZone(existing().get('zoneId', null))
-          && changedKeys().hasOnly(['status', 'partnerId', 'partnerName', 'partnerPhone', 'priceRs',
+          && changedKeys().hasOnly(['status', 'partnerId', 'partnerName', 'partnerPhone', 'partnerUpi', 'priceRs',
             'feeRs', 'cancelReason', 'date', 'slot', 'time', 'updatedAt'])
           && (!('date' in incoming()) || isLocalDate(incoming().date))
           && incoming().status in ['requested', 'assigned', 'on_the_way', 'started', 'done', 'paid', 'cancelled', 'dispatch']);

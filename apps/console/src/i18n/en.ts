@@ -422,6 +422,7 @@ export const consoleEn = {
       price: 'Price {{amount}}',
       estimate: 'Estimate {{min}} – {{max}}',
       partner: 'Partner: {{name}}',
+      payerMark: 'Farmer says paid{{ref}}',
     },
     partners: {
       title: 'Partners',
@@ -493,6 +494,7 @@ export const consoleEn = {
       nextStage: 'Move to {{stage}}',
       nextStep: 'Next step for the farmer (Hindi / English)',
       saveStep: 'Save next step',
+      payerMark: 'Farmer says they paid {{amount}}{{ref}}. Check it arrived, then record the payment.',
     },
   },
   mlPage: {

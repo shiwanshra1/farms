@@ -13,6 +13,8 @@ export interface FarmerExport {
   serviceRequests: Record<string, Record<string, unknown>>;
   /** A27 bookings (phone, location, work, ratings). */
   bookings: Record<string, Record<string, unknown>>;
+  /** A29/A30 setup projects (kind, field, notes, quote, payments and UPI refs). */
+  setupProjects: Record<string, Record<string, unknown>>;
   /** A28: this login's partner application or profile (name, phone, skills, area, UPI ID). */
   partner: Record<string, unknown> | null;
   account: Record<string, unknown> | null;
@@ -37,6 +39,7 @@ export async function exportFarmer(fs: Firestore, farmerId: string, now = new Da
   }
   const requests = await fs.query(col.serviceRequests, { where: [['farmerId', 'EQUAL', farmerId]] });
   const bookings = await fs.query(col.bookings, { where: [['farmerId', 'EQUAL', farmerId]] });
+  const setupProjects = await fs.query(col.setupProjects, { where: [['farmerId', 'EQUAL', farmerId]] });
   const authUid = typeof farmer?.authUid === 'string' ? farmer.authUid : null;
   const account = authUid ? ((await fs.get(path.user(authUid)))?.data ?? null) : null;
   const partner = authUid ? ((await fs.get(path.partner(authUid)))?.data ?? null) : null;
@@ -49,6 +52,7 @@ export async function exportFarmer(fs: Firestore, farmerId: string, now = new Da
     // The partner's rating of the farmer is staff-only (dispatch), but it is about the farmer, so the
     // right of access includes it.
     bookings: Object.fromEntries(bookings.map((d) => [d.id, d.data])),
+    setupProjects: Object.fromEntries(setupProjects.map((d) => [d.id, d.data])),
     partner,
     account,
   };
@@ -73,6 +77,9 @@ export async function eraseFarmer(fs: Firestore, cfg: FirebaseConfig, farmerId: 
   const bookings = await fs.query(col.bookings, { where: [['farmerId', 'EQUAL', farmerId]], select: [] });
   for (const b of bookings) await fs.delete(b.path);
   counts.bookings = bookings.length;
+  const projects = await fs.query(col.setupProjects, { where: [['farmerId', 'EQUAL', farmerId]], select: [] });
+  for (const p of projects) await fs.delete(p.path);
+  counts.setupProjects = projects.length;
   if (typeof farmer?.phone === 'string') await fs.delete(path.phoneIndex(farmer.phone));
   if (authUid) {
     const emails = await fs.query(col.emailIndex, { where: [['uid', 'EQUAL', authUid]], select: [] });

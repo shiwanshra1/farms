@@ -1,0 +1,5 @@
+{
+  "_note": "A30: the company's UPI ID for setup payments and platform fees. Founder to fill upiId (blank hides Pay by UPI on setup projects).",
+  "upiId": "",
+  "name": "Anvaddya Farms"
+}

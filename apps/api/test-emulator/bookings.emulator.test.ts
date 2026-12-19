@@ -227,6 +227,8 @@ describe('B17 bookings', () => {
     expect(JSON.stringify(job)).not.toMatch(/callPhone|\+9198|lat/);
     // Accept, then forward only.
     expect((await post('/v1/bookings/job1/accept', pendingTok)).status).toBe(200);
+    // A30: the farmer can pay this partner by UPI.
+    expect((await fs.get<Record<string, unknown>>('bookings/job1'))?.data.partnerUpi).toBe('ravi.k@okaxis');
     const move = async (body: unknown) => {
       const res = await createApp().request('/v1/bookings/job1/status', { method: 'POST', headers: { authorization: `Bearer ${pendingTok}`, 'content-type': 'application/json' }, body: JSON.stringify(body) }, env());
       return { status: res.status, body: (await res.json()) as Record<string, unknown> };

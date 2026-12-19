@@ -863,3 +863,36 @@ describe('A29 setup projects and dispatch reschedule', () => {
     await assertFails(db('agent').doc('bookings/r1').update({ date: 'tomorrow', updatedAt: AT }));
   });
 });
+
+describe('A30 UPI pay marks', () => {
+  const seedBooking = (id: string, status: string) =>
+    env.withSecurityRulesDisabled(async (ctx) => {
+      await ctx.firestore().doc(`bookings/${id}`).set({ farmerId: 'f1', zoneId: ZONE, status, partnerId: 'pa', priceRs: 1400, partnerUpi: 'ravi.k@okaxis', ...meta });
+    });
+  it('the farmer marks a done booking "I paid" with an optional UPI ref; not before done, not a bad ref', async () => {
+    await seedBooking('u1', 'done');
+    await assertFails(db('farmer').doc('bookings/u1').update({ payerMark: { at: AT, upiRef: '12 34' }, updatedAt: AT }));
+    await assertFails(db('farmer').doc('bookings/u1').update({ payerMark: { at: AT, amountRs: 5 }, updatedAt: AT }));
+    await assertFails(db('farmer').doc('bookings/u1').update({ payerMark: { at: AT }, status: 'paid', updatedAt: AT }));
+    await assertFails(db('otherFarmer').doc('bookings/u1').update({ payerMark: { at: AT }, updatedAt: AT }));
+    await assertSucceeds(db('farmer').doc('bookings/u1').update({ payerMark: { at: AT, upiRef: '412345678901' }, updatedAt: AT }));
+    await seedBooking('u2', 'started');
+    await assertFails(db('farmer').doc('bookings/u2').update({ payerMark: { at: AT }, updatedAt: AT }));
+  });
+  it('setup: "I paid" with an amount only on an accepted quote', async () => {
+    const quote = { lines: [{ item: 'Kit', qty: 1, unitRs: 1000 }], totalRs: 1000, subsidyRs: 0, validTill: '2027-01-15', status: 'accepted' };
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await ctx.firestore().doc('setupProjects/pm1').set({ farmerId: 'f1', zoneId: ZONE, kind: 'drip', stage: 'build', quote, payments: [], ...meta });
+      await ctx.firestore().doc('setupProjects/pm2').set({ farmerId: 'f1', zoneId: ZONE, kind: 'drip', stage: 'quote', quote: { ...quote, status: 'sent' }, payments: [], ...meta });
+    });
+    await assertFails(db('farmer').doc('setupProjects/pm1').update({ payerMark: { at: AT }, updatedAt: AT }));
+    await assertFails(db('farmer').doc('setupProjects/pm1').update({ payerMark: { at: AT, amountRs: 0 }, updatedAt: AT }));
+    await assertFails(db('farmer').doc('setupProjects/pm1').update({ payerMark: { at: AT, amountRs: 500 }, payments: [{ amountRs: 500 }], updatedAt: AT }));
+    await assertSucceeds(db('farmer').doc('setupProjects/pm1').update({ payerMark: { at: AT, amountRs: 500, upiRef: 'UTR412345678' }, updatedAt: AT }));
+    await assertFails(db('farmer').doc('setupProjects/pm2').update({ payerMark: { at: AT, amountRs: 500 }, updatedAt: AT }));
+  });
+  it('staff assign may copy the partner UPI ID', async () => {
+    await seedBooking('u3', 'dispatch');
+    await assertSucceeds(db('agent').doc('bookings/u3').update({ status: 'assigned', partnerId: 'pb', partnerName: 'Ravi', partnerPhone: '+919800000001', partnerUpi: 'ravi.k@okaxis', updatedAt: AT }));
+  });
+});

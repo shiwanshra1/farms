@@ -419,3 +419,34 @@ Spec `docs/PHASE_2_SPEC.md`, plan `docs/PHASE_2_ROADMAP.md` (44 steps, pilot reg
     - "farmer sees stages and quote lines written by the console": the project screen renders the console's `quote` and `nextStep` (screen tests), and the rules let zone staff write them (rules tests).
     - "accept quote writes 1 doc": `answerQuote` is a single updateDoc; the rules allow only the status.
     - "console boards paginate": 25 per page + Load more on C16, C17 and C19.
+- [x] A30 — **19 Dec.** UPI pay (§12.1), free, no gateway.
+  - Shared commit:
+    - `upiIntent` builds `upi://pay?pa&pn&am=<₹>.00&tr&tn&cu=INR`. Names and notes are percent-encoded; the ref is alphanumeric, ≤ 35. It returns null for a bad UPI ID, amount or ref.
+    - `upiRef`.
+    - `booking.partnerUpi`, `booking.payerMark`, `setupProject.payerMark`, `bundle.payTo`.
+  - Content: `packages/content/data/pay-to.json`, the company UPI ID for setup payments. **Founder to fill `upiId`**: while it is blank, the setup screen says "ask our team" instead of showing Pay.
+  - Worker: accept copies the partner's UPI ID onto the booking (emulator-tested). Console assign copies it too.
+  - Rules:
+    - Farmer "I paid": `payerMark` only, on a `done` booking, or on a setup project with an accepted quote (with a whole-rupee amount). The UPI ref is optional and letters/digits only.
+    - Staff assign may write `partnerUpi`.
+  - App:
+    - `PayCard`: **Pay by UPI app** (Linking.openURL with the intent; if no app opens, it shows the QR), **Show QR for another phone** (QR drawn with `qrcode-generator`, pure JS, MIT, over the existing react-native-svg, so no new native code), **I paid** with an optional UPI ref.
+    - Booking: shown at `done`; then "Waiting for Ravi to confirm"; at `paid`, "Payment received".
+    - Partner job: "The farmer says they paid (ref)", a collect QR with the amount, and the forward button reads **Payment received** (→ paid).
+    - Setup project: "Left to pay" (farmer share − recorded payments), pay all or part, I paid records the amount.
+  - Console:
+    - The dispatch card flags the farmer's "I paid".
+    - The setup panel shows it and prefills Record payment (amount + ref) so staff confirm with one click.
+  - Privacy: **setupProjects added to export and erasure** (missed in A29; notes, payments, UPI refs). Privacy emulator test extended.
+  - Cost: no reads added (bundle cached; booking/project listeners already open); 1 write per "I paid".
+  - Verified:
+    - shared 168 (+5 intent: amount format, encoding incl. Hindi/&/=, refusals, ref cap, ref schema);
+    - mobile 399 (+11: pay logic, due, setup intent, ref cleaning, QR matrix, **no gateway SDK in package.json**, booking pay screen (intent opened, QR renders, bad ref refused, I paid = 1 write with ref), marked state, paid state, partner mark + QR + Payment received → `paid`, setup part-pay + I paid amount, blank company UPI → ask team);
+    - rules 658 (+3);
+    - api emulator 39 (partnerUpi at accept; privacy incl. setup projects);
+    - console 39.
+  - **AC:**
+    - intent string unit-tested (amount, ref, encoding) ✔;
+    - QR renders ✔ (screen tests);
+    - "I paid" and "Payment received" update status ✔ (payerMark write; partner paid move; staff record payment);
+    - no gateway SDK in the bundle ✔ (dependency test).

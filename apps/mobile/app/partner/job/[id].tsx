@@ -4,10 +4,11 @@ import { useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { groupIndian, partnerNextStep } from '@anvaddya/shared';
 import { useT } from '@/i18n/context';
-import { AppText, BigButton, Card, ChoiceRow, EmptyState, Skeleton, StatusTimeline, TextField } from '@/components';
+import { AppText, BigButton, Card, ChoiceRow, EmptyState, Skeleton, StatusTimeline, TextField, QrCode } from '@/components';
 import { useBooking } from '@/features/bookings/api';
 import { STATUS_STEPS, stepIndex } from '@/features/bookings/bookings';
 import { moveJob, rateFarmer } from '@/features/partner/api';
+import { bookingPay } from '@/features/pay/pay';
 
 /**
  * A28 My job (§10.2): the assigned partner sees the farmer's phone and place (rules let only them
@@ -78,6 +79,24 @@ export default function PartnerJobScreen() {
           </Card>
         ) : null}
         {b.priceRs !== undefined ? <AppText testID="partner-job-price">{t('book.price', { price: groupIndian(b.priceRs) })}</AppText> : null}
+        {b.status === 'done' ? (
+          <>
+            {b.payerMark ? (
+              <AppText testID="partner-job-payer-mark" weight="bold">
+                {t('pay.farmerSaysPaid', { ref: b.payerMark.upiRef ? ` (${b.payerMark.upiRef})` : '' })}
+              </AppText>
+            ) : null}
+            {(() => {
+              // A30: the partner can show a UPI QR with the amount for the farmer to scan.
+              const pay = bookingPay(b);
+              return pay ? (
+                <Card title={t('pay.collect')} speak={t('pay.collect')} testID="partner-job-collect">
+                  <QrCode testID="partner-job-qr" value={pay.intent} label={t('pay.qrLabel', { amount: `₹${groupIndian(pay.amountRs)}`, name: pay.payee })} />
+                </Card>
+              ) : null;
+            })()}
+          </>
+        ) : null}
         {next && b.status !== 'cancelled' ? (
           <Card title={t(`partner.next.${next}`)} speak={t(`partner.next.${next}`)}>
             {next === 'done' ? <TextField testID="partner-job-price-input" label={t('partner.price')} value={price} onChangeText={setPrice} keyboardType="number-pad" maxLength={7} /> : null}

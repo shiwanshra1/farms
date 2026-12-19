@@ -84,6 +84,7 @@ export default function BookingsDispatchPage() {
                       {b.workType} · {b.date} · {t(`ops.dispatch.slots.${b.slot}`)}
                     </p>
                     {b.partnerName && <p className="text-xs">{t('ops.dispatch.partner', { name: b.partnerName })}</p>}
+                    {b.status === 'done' && b.payerMark && <Badge variant="todo">{t('ops.dispatch.payerMark', { ref: b.payerMark.upiRef ? ` · ${b.payerMark.upiRef}` : '' })}</Badge>}
                     {b.priceRs !== undefined ? (
                       <p className="text-xs">{t('ops.dispatch.price', { amount: formatINR(b.priceRs) })}</p>
                     ) : b.estimate ? (

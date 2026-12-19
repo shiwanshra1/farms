@@ -39,3 +39,4 @@ export { ToastProvider, useToast } from './motion/Toast';
 export { Sheet } from './motion/Sheet';
 export { FabMenu, type FabAction } from './motion/FabMenu';
 export { PullRefresh } from './motion/PullRefresh';
+export { QrCode } from './QrCode';

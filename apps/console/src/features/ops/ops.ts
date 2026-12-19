@@ -41,7 +41,7 @@ export function columnOf(status: BookingStatus): DispatchColumn | null {
 }
 
 export type BoardBooking = Pick<Booking, 'service' | 'workType' | 'date' | 'slot' | 'status' | 'h3Cell'> &
-  Partial<Pick<Booking, 'zoneId' | 'partnerId' | 'partnerName' | 'priceRs' | 'estimate' | 'quantity'>> & { id: string };
+  Partial<Pick<Booking, 'zoneId' | 'partnerId' | 'partnerName' | 'priceRs' | 'estimate' | 'quantity' | 'payerMark'>> & { id: string };
 
 export function groupBookings(items: BoardBooking[]): Record<DispatchColumn, BoardBooking[]> {
   const out = Object.fromEntries(DISPATCH_COLUMNS.map((c) => [c, [] as BoardBooking[]])) as Record<DispatchColumn, BoardBooking[]>;
@@ -53,7 +53,7 @@ export function groupBookings(items: BoardBooking[]): Record<DispatchColumn, Boa
 }
 
 export type BoardPartner = Pick<Partner, 'name' | 'phone' | 'skills' | 'serviceCells' | 'status' | 'available' | 'jobsDone'> &
-  Partial<Pick<Partner, 'rating' | 'machines' | 'radiusKm' | 'feesDueRs' | 'uid' | 'zoneId'>> & { id: string };
+  Partial<Pick<Partner, 'rating' | 'machines' | 'radiusKm' | 'feesDueRs' | 'uid' | 'zoneId' | 'upiId'>> & { id: string };
 
 /**
  * Nearest available verified partners for a booking: they offer the service and serve its cell.
@@ -70,7 +70,7 @@ export function nearestPartners(b: Pick<Booking, 'service' | 'h3Cell'>, partners
 }
 
 /** The staff assign write (rules: zone staff dispatch). */
-export const assignPatch = (p: Pick<BoardPartner, 'id' | 'name' | 'phone'>) => ({ status: 'assigned' as const, partnerId: p.id, partnerName: p.name, partnerPhone: p.phone });
+export const assignPatch = (p: Pick<BoardPartner, 'id' | 'name' | 'phone' | 'upiId'>) => ({ status: 'assigned' as const, partnerId: p.id, partnerName: p.name.split(' ')[0]!, partnerPhone: p.phone, ...(p.upiId ? { partnerUpi: p.upiId } : {}) });
 
 /** What staff may do from each column. */
 export function dispatchActions(status: BookingStatus): { assign: boolean; reschedule: boolean; cancel: boolean; markPaid: boolean } {
@@ -132,7 +132,7 @@ export const nextStage = (s: Stage): Stage | null => {
   return i >= 0 && i < SETUP_STAGES.length - 1 ? SETUP_STAGES[i + 1]! : null;
 };
 
-export type BoardProject = Pick<SetupProject, 'kind' | 'stage' | 'farmerId'> & Partial<Pick<SetupProject, 'zoneId' | 'quote' | 'payments' | 'notes' | 'preferredDates' | 'nextStep'>> & { id: string };
+export type BoardProject = Pick<SetupProject, 'kind' | 'stage' | 'farmerId'> & Partial<Pick<SetupProject, 'zoneId' | 'quote' | 'payments' | 'notes' | 'preferredDates' | 'nextStep' | 'payerMark'>> & { id: string };
 
 /** ₹ value of a project on the board: its quote total, or 0 before a quote. */
 export const projectValue = (p: Pick<BoardProject, 'quote'>): number => p.quote?.totalRs ?? 0;
