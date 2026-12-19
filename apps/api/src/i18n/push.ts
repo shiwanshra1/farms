@@ -25,7 +25,24 @@ const gu: PushText = {
   planReadyTitle: 'તમારી પાક યોજના તૈયાર છે',
   planReadyBody: 'અમારી ટીમે તેને તમારા ખેતર માટે તપાસી લીધી છે. જોવા માટે એપ ખોલો.',
 };
-const packs: Partial<Record<LanguageCode, PushText>> = { en, hi, mr, pa, gu };
+// A37c: Telugu, Kannada, Malayalam and Assamese drafts, PLACEHOLDER — native speakers to verify.
+const te: PushText = {
+  planReadyTitle: 'మీ పంట ప్రణాళిక సిద్ధంగా ఉంది',
+  planReadyBody: 'మా టీమ్ దీన్ని మీ పొలానికి సరిచూసింది. చూడటానికి యాప్ తెరవండి.',
+};
+const kn: PushText = {
+  planReadyTitle: 'ನಿಮ್ಮ ಬೆಳೆ ಯೋಜನೆ ಸಿದ್ಧವಾಗಿದೆ',
+  planReadyBody: 'ನಮ್ಮ ತಂಡ ಇದನ್ನು ನಿಮ್ಮ ಹೊಲಕ್ಕಾಗಿ ಪರಿಶೀಲಿಸಿದೆ. ನೋಡಲು ಆಪ್ ತೆರೆಯಿರಿ.',
+};
+const ml: PushText = {
+  planReadyTitle: 'നിങ്ങളുടെ വിള പ്ലാൻ തയ്യാറാണ്',
+  planReadyBody: 'ഞങ്ങളുടെ ടീം ഇത് നിങ്ങളുടെ കൃഷിയിടത്തിനായി പരിശോധിച്ചു. കാണാൻ ആപ്പ് തുറക്കുക.',
+};
+const as_: PushText = {
+  planReadyTitle: 'আপোনাৰ শস্যৰ পৰিকল্পনা সাজু',
+  planReadyBody: 'আমাৰ দলে আপোনাৰ পথাৰৰ বাবে ইয়াক পৰীক্ষা কৰিছে। চাবলৈ এপ খোলক।',
+};
+const packs: Partial<Record<LanguageCode, PushText>> = { en, hi, mr, pa, gu, te, kn, ml, as: as_ };
 
 export function pushText(lang: LanguageCode | undefined): PushText {
   for (const l of fallbackChain(lang ?? 'hi')) {

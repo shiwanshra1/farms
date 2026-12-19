@@ -38,3 +38,20 @@ describe.each([
     for (const t of Object.values(WA_TEXT)) expect((t as Record<string, string>)[lang]).toMatch(script);
   });
 });
+
+describe('A37c Telugu, Kannada, Malayalam, Assamese (Worker texts)', () => {
+  it('risk titles, dates and the push line in each script; others fall back English-first for te/kn/ml', async () => {
+    const { THREAT_TITLE, WHEN, OPEN_APP, pick } = await import('../src/i18n/risk');
+    const { pushText } = await import('../src/i18n/push');
+    const scripts: Record<string, RegExp> = { te: /[ఀ-౿]/, kn: /[ಀ-೿]/, ml: /[ഀ-ൿ]/, as: /[ঀ-৿]/ };
+    for (const [l, re] of Object.entries(scripts)) {
+      for (const t of Object.values(THREAT_TITLE)) expect(pick(t, l)).toMatch(re);
+      expect(pick(WHEN, l)).toContain('{{from}}');
+      expect(pick(OPEN_APP, l)).toMatch(re);
+      expect(pushText(l as 'te').planReadyTitle).toMatch(re);
+    }
+    // A text with no Telugu falls back to English; with no Assamese, to Hindi.
+    expect(pick({ en: 'Hello', hi: 'नमस्ते' }, 'te')).toBe('Hello');
+    expect(pick({ en: 'Hello', hi: 'नमस्ते' }, 'as')).toBe('नमस्ते');
+  });
+});
