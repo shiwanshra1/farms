@@ -457,9 +457,16 @@ export const listingPatchReq = z
   .refine((v) => Object.keys(v).length > 0, 'Nothing to change');
 
 /**
- * GET /v1/market/catalogue?cell=<h3 res 7> (any signed-in user): active listings in the buyer's ring
- * from the D1 mirror. Never a seller's name, phone, id or exact place: only the village and a ring.
+ * GET /v1/market/catalogue?cell=<h3 res 7>&km=<10|25|50> (any signed-in user): active listings
+ * within about `km` of the buyer (default 10) from the D1 mirror. Never a seller's name, phone, id
+ * or exact place: only the village and a ring.
  */
+export const CATALOGUE_KM = [10, 25, 50] as const;
+export type CatalogueKm = (typeof CATALOGUE_KM)[number];
+export const catalogueKm = z.coerce
+  .number()
+  .refine((n): n is CatalogueKm => (CATALOGUE_KM as readonly number[]).includes(n), 'Choose 10, 25 or 50 km')
+  .default(10);
 export const catalogueItem = z.object({
   id: z.string(),
   category: z.enum(LISTING_CATEGORIES),
