@@ -1,0 +1,258 @@
+{
+  "_placeholderNote": "PLACEHOLDER — founder to verify. A32 export section; the app makes no live trade calls. valueTrend is US$ million per year, left empty until the founder enters figures.",
+  "suitThreshold": 0.6,
+  "products": [
+    {
+      "id": "onion",
+      "cropId": "onion",
+      "name": {
+        "en": "Fresh onion",
+        "hi": "ताज़ा प्याज़"
+      },
+      "hsCode": "0703",
+      "importers": [
+        "Bangladesh",
+        "Malaysia",
+        "UAE",
+        "Sri Lanka"
+      ],
+      "valueTrend": [],
+      "benchmarks": [
+        {
+          "kind": "residue",
+          "text": {
+            "en": "Pesticide residues within the buying country's limits (MRL); keep spray records.",
+            "hi": "कीटनाशक का अंश ख़रीदार देश की सीमा (MRL) के अंदर हो; छिड़काव का रिकॉर्ड रखें।"
+          }
+        },
+        {
+          "kind": "certification",
+          "text": {
+            "en": "Exporter registered with APEDA; farm registered on the traceability system where required.",
+            "hi": "निर्यातक APEDA में पंजीकृत हो; जहाँ ज़रूरी हो वहाँ खेत ट्रेसबिलिटी सिस्टम पर पंजीकृत हो।"
+          }
+        },
+        {
+          "kind": "grade",
+          "text": {
+            "en": "Sorted by size and quality as the buyer asks (e.g. AGMARK grade).",
+            "hi": "ख़रीदार के कहे अनुसार आकार और गुणवत्ता से छँटाई (जैसे AGMARK ग्रेड)।"
+          }
+        },
+        {
+          "kind": "packaging",
+          "text": {
+            "en": "Dry, cured bulbs in ventilated mesh bags.",
+            "hi": "सूखे, पके कंद, हवादार जाली की बोरियों में।"
+          }
+        }
+      ],
+      "states": [
+        "MH",
+        "KA",
+        "MP"
+      ],
+      "_placeholderNote": "PLACEHOLDER — founder to verify every field"
+    },
+    {
+      "id": "basmati_rice",
+      "cropId": "paddy",
+      "name": {
+        "en": "Basmati rice",
+        "hi": "बासमती चावल"
+      },
+      "hsCode": "1006",
+      "importers": [
+        "Saudi Arabia",
+        "Iran",
+        "Iraq",
+        "UAE"
+      ],
+      "valueTrend": [],
+      "benchmarks": [
+        {
+          "kind": "residue",
+          "text": {
+            "en": "Pesticide residues within the buying country's limits (MRL); keep spray records.",
+            "hi": "कीटनाशक का अंश ख़रीदार देश की सीमा (MRL) के अंदर हो; छिड़काव का रिकॉर्ड रखें।"
+          }
+        },
+        {
+          "kind": "certification",
+          "text": {
+            "en": "Exporter registered with APEDA; farm registered on the traceability system where required.",
+            "hi": "निर्यातक APEDA में पंजीकृत हो; जहाँ ज़रूरी हो वहाँ खेत ट्रेसबिलिटी सिस्टम पर पंजीकृत हो।"
+          }
+        },
+        {
+          "kind": "grade",
+          "text": {
+            "en": "Sorted by size and quality as the buyer asks (e.g. AGMARK grade).",
+            "hi": "ख़रीदार के कहे अनुसार आकार और गुणवत्ता से छँटाई (जैसे AGMARK ग्रेड)।"
+          }
+        },
+        {
+          "kind": "other",
+          "text": {
+            "en": "Only basmati varieties notified for the GI area qualify.",
+            "hi": "सिर्फ़ GI क्षेत्र के लिए अधिसूचित बासमती किस्में मान्य हैं।"
+          }
+        }
+      ],
+      "states": [
+        "PB",
+        "HR",
+        "UP"
+      ],
+      "_placeholderNote": "PLACEHOLDER — founder to verify every field"
+    },
+    {
+      "id": "grapes",
+      "cropId": "grapes",
+      "name": {
+        "en": "Fresh grapes",
+        "hi": "ताज़े अंगूर"
+      },
+      "hsCode": "0806",
+      "importers": [
+        "Netherlands",
+        "UK",
+        "Germany",
+        "Russia"
+      ],
+      "valueTrend": [],
+      "benchmarks": [
+        {
+          "kind": "residue",
+          "text": {
+            "en": "Pesticide residues within the buying country's limits (MRL); keep spray records.",
+            "hi": "कीटनाशक का अंश ख़रीदार देश की सीमा (MRL) के अंदर हो; छिड़काव का रिकॉर्ड रखें।"
+          }
+        },
+        {
+          "kind": "certification",
+          "text": {
+            "en": "Exporter registered with APEDA; farm registered on the traceability system where required.",
+            "hi": "निर्यातक APEDA में पंजीकृत हो; जहाँ ज़रूरी हो वहाँ खेत ट्रेसबिलिटी सिस्टम पर पंजीकृत हो।"
+          }
+        },
+        {
+          "kind": "grade",
+          "text": {
+            "en": "Sorted by size and quality as the buyer asks (e.g. AGMARK grade).",
+            "hi": "ख़रीदार के कहे अनुसार आकार और गुणवत्ता से छँटाई (जैसे AGMARK ग्रेड)।"
+          }
+        },
+        {
+          "kind": "packaging",
+          "text": {
+            "en": "Pre-cooled, packed in cartons with liners.",
+            "hi": "पहले ठंडा करके, लाइनर वाले डिब्बों में पैक।"
+          }
+        }
+      ],
+      "states": [
+        "MH"
+      ],
+      "_placeholderNote": "PLACEHOLDER — founder to verify every field"
+    },
+    {
+      "id": "banana",
+      "cropId": "banana",
+      "name": {
+        "en": "Fresh banana",
+        "hi": "ताज़ा केला"
+      },
+      "hsCode": "0803",
+      "importers": [
+        "UAE",
+        "Iran",
+        "Oman",
+        "Saudi Arabia"
+      ],
+      "valueTrend": [],
+      "benchmarks": [
+        {
+          "kind": "residue",
+          "text": {
+            "en": "Pesticide residues within the buying country's limits (MRL); keep spray records.",
+            "hi": "कीटनाशक का अंश ख़रीदार देश की सीमा (MRL) के अंदर हो; छिड़काव का रिकॉर्ड रखें।"
+          }
+        },
+        {
+          "kind": "certification",
+          "text": {
+            "en": "Exporter registered with APEDA; farm registered on the traceability system where required.",
+            "hi": "निर्यातक APEDA में पंजीकृत हो; जहाँ ज़रूरी हो वहाँ खेत ट्रेसबिलिटी सिस्टम पर पंजीकृत हो।"
+          }
+        },
+        {
+          "kind": "grade",
+          "text": {
+            "en": "Sorted by size and quality as the buyer asks (e.g. AGMARK grade).",
+            "hi": "ख़रीदार के कहे अनुसार आकार और गुणवत्ता से छँटाई (जैसे AGMARK ग्रेड)।"
+          }
+        },
+        {
+          "kind": "packaging",
+          "text": {
+            "en": "Hands cut and packed in cartons; cold chain.",
+            "hi": "गुच्छे काटकर डिब्बों में पैक; कोल्ड चेन।"
+          }
+        }
+      ],
+      "states": [
+        "MH",
+        "AP",
+        "GJ",
+        "TN"
+      ],
+      "_placeholderNote": "PLACEHOLDER — founder to verify every field"
+    },
+    {
+      "id": "pomegranate",
+      "cropId": "pomegranate",
+      "name": {
+        "en": "Fresh pomegranate",
+        "hi": "ताज़ा अनार"
+      },
+      "hsCode": "0810",
+      "importers": [
+        "UAE",
+        "Netherlands",
+        "Bangladesh",
+        "Saudi Arabia"
+      ],
+      "valueTrend": [],
+      "benchmarks": [
+        {
+          "kind": "residue",
+          "text": {
+            "en": "Pesticide residues within the buying country's limits (MRL); keep spray records.",
+            "hi": "कीटनाशक का अंश ख़रीदार देश की सीमा (MRL) के अंदर हो; छिड़काव का रिकॉर्ड रखें।"
+          }
+        },
+        {
+          "kind": "certification",
+          "text": {
+            "en": "Exporter registered with APEDA; farm registered on the traceability system where required.",
+            "hi": "निर्यातक APEDA में पंजीकृत हो; जहाँ ज़रूरी हो वहाँ खेत ट्रेसबिलिटी सिस्टम पर पंजीकृत हो।"
+          }
+        },
+        {
+          "kind": "grade",
+          "text": {
+            "en": "Sorted by size and quality as the buyer asks (e.g. AGMARK grade).",
+            "hi": "ख़रीदार के कहे अनुसार आकार और गुणवत्ता से छँटाई (जैसे AGMARK ग्रेड)।"
+          }
+        }
+      ],
+      "states": [
+        "MH",
+        "KA",
+        "GJ"
+      ],
+      "_placeholderNote": "PLACEHOLDER — founder to verify every field"
+    }
+  ]
+}
