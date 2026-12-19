@@ -450,3 +450,14 @@ Spec `docs/PHASE_2_SPEC.md`, plan `docs/PHASE_2_ROADMAP.md` (44 steps, pilot reg
     - QR renders ✔ (screen tests);
     - "I paid" and "Payment received" update status ✔ (payerMark write; partner paid move; staff record payment);
     - no gateway SDK in the bundle ✔ (dependency test).
+- [x] **33 B18 Marketplace API** (branch `phase2-b18`).
+  - Shared (own commit): `listingReq/Res`, `listingPatchReq`, `catalogueItem/Res` (village + ring only), `orderReq/Res`, `orderAcceptReq`, `orderStatusReq`; `src/market.ts` (`ORDER_SELLER_NEXT`, `buyerCanCancel`, `buyerCanRate`, `orderTotal`).
+  - D1 `0007_listings.sql`: catalogue mirror with no seller id, name, phone or exact place (H3 res-7 cell + village label only; test in `migrations.test.ts`).
+  - Worker (`src/market/*`, `routes/market.ts`): `POST /v1/listings` (place from the seller's field), `PATCH /v1/listings/:id`, `GET /v1/market/catalogue?cell=` (D1 only, 0 Firestore reads), `POST /v1/orders` (+ Worker-only `orders/{id}/private/buyer`, round 0 at once), `POST /v1/orders/:id/accept` (updateTime precondition, first wins; writes `private/contact` with first names + phones in the same commit), `POST /v1/orders/:id/status` (seller ready → handed_over → paid; buyer cancel before accept, rate after hand-over).
+  - Cascade `jobs/orderDispatch.ts` in the */5 cron after the booking dispatcher, on what bookings left of the 15-subrequest budget: village → k1 → k2 → k4 (30 min each; empty rounds skip ahead) → `team` + buyer push.
+  - Rules: `listings` read by seller/staff; `orders` read by buyer, accepted seller, sellers being rung while placed, staff; `private/contact` only the two parties after accept; `private/buyer` closed; no client writes.
+  - Privacy: export adds listings and orders (with contact); erasure deletes listings (+ D1 rows) and the order contact/buyer docs (orders stay for the other party, no personal data on them).
+  - Cost: catalogue 0 Firestore reads; order 1 batchGet + 1 commit + round 0; dispatcher 1 query per run + ≤ 3 subrequests per order rung.
+  - Verified: shared 173, api 175 (+3 cascade, +1 migration privacy), rules 662 (+4), api emulator 44 (+5 market: listing mirror has no seller identity; catalogue returns only the public keys; cascade village→k1→k2→k4→team with pushes; two sellers accept at once → one 200, one 409, contact written only then; cancel/paused).
+  - **AC:** catalogue never returns phone, name or exact coordinates ✔ (emulator + migration tests); cascade rounds ✔; accept is a transaction ✔ (race test).
+  - Founder: the orders fee (ledger) is not in this step; Firestore rules still need deploying to production with the release.

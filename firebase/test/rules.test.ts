@@ -351,8 +351,8 @@ const MATRIX: Case[] = [
   { name: 'serviceRequests delete', op: 'delete', allow: [], run: del('serviceRequests/sr1') },
 
   // anything not in Phase 1 is closed
-  { name: 'orders (no rules yet) get', op: 'get', allow: [], run: get('orders/o1') },
-  { name: 'orders (no rules yet) create', op: 'create', allow: [], run: create('orders/o2', { farmerId: 'f1' }) },
+  { name: 'tickets (no rules yet) get', op: 'get', allow: [], run: get('tickets/t1') },
+  { name: 'tickets (no rules yet) create', op: 'create', allow: [], run: create('tickets/t2', { farmerId: 'f1' }) },
 ];
 
 beforeAll(async () => {
@@ -894,5 +894,50 @@ describe('A30 UPI pay marks', () => {
   it('staff assign may copy the partner UPI ID', async () => {
     await seedBooking('u3', 'dispatch');
     await assertSucceeds(db('agent').doc('bookings/u3').update({ status: 'assigned', partnerId: 'pb', partnerName: 'Ravi', partnerPhone: '+919800000001', partnerUpi: 'ravi.k@okaxis', updatedAt: AT }));
+  });
+});
+
+describe('B18 marketplace: listings, orders and the contact after accept', () => {
+  const order = (patch: Doc = {}): Doc => ({ buyerUid: 'u-f2', buyerCell: '87283472bffffff', items: [{ listingId: 'l1', itemKey: 'tomato', qty: 10, unit: 'kg' }], status: 'placed', round: 0, offeredTo: ['f1'], totalRs: 200, ...meta, ...patch });
+  const seed = (patch: Doc = {}) =>
+    env.withSecurityRulesDisabled(async (ctx) => {
+      const f = ctx.firestore();
+      await f.doc('listings/l1').set({ sellerFarmerId: 'f1', category: 'produce', itemKey: 'tomato', quantity: 50, unit: 'kg', priceRsPerUnit: 20, status: 'active', villageName: 'Rampur', h3Cell: '87283472bffffff', ...meta });
+      await f.doc('orders/o1').set(order(patch));
+      await f.doc('orders/o1/private/contact').set({ buyerName: 'Asha', buyerPhone: '+919800000002', sellerName: 'Ram', sellerPhone: '+919800000001', ...meta });
+      await f.doc('orders/o1/private/buyer').set({ name: 'Asha Devi', phone: '+919800000002', ...meta });
+    });
+
+  it('listings: the seller and staff read; nobody writes from a phone', async () => {
+    await seed();
+    await assertSucceeds(db('farmer').doc('listings/l1').get());
+    await assertSucceeds(db('admin').doc('listings/l1').get());
+    await assertFails(db('otherFarmer').doc('listings/l1').get());
+    await assertFails(db('farmer').doc('listings/l1').update({ priceRsPerUnit: 1, updatedAt: AT }));
+    await assertFails(db('farmer').doc('listings/l2').set({ sellerFarmerId: 'f1', ...meta }));
+  });
+  it('orders: buyer, rung sellers while placed, staff; no phone writes', async () => {
+    await seed();
+    await assertSucceeds(db('otherFarmer').doc('orders/o1').get());
+    await assertSucceeds(db('farmer').doc('orders/o1').get());
+    await assertSucceeds(db('zoneManager').doc('orders/o1').get());
+    await assertFails(db('agent').doc('orders/o1').get());
+    await assertFails(db('otherFarmer').doc('orders/o1').update({ status: 'cancelled', updatedAt: AT }));
+    await assertFails(db('otherFarmer').doc('orders/o9').set(order()));
+  });
+  it('contact is shown only after accept, and only to the two parties', async () => {
+    await seed();
+    await assertFails(db('otherFarmer').doc('orders/o1/private/contact').get());
+    await assertFails(db('farmer').doc('orders/o1/private/contact').get());
+    await seed({ status: 'accepted', sellerFarmerId: 'f1' });
+    await assertSucceeds(db('otherFarmer').doc('orders/o1/private/contact').get());
+    await assertSucceeds(db('farmer').doc('orders/o1/private/contact').get());
+    await assertFails(db('agent').doc('orders/o1/private/contact').get());
+    await assertFails(db('farmer').doc('orders/o1/private/buyer').get());
+    await assertFails(db('otherFarmer').doc('orders/o1/private/buyer').get());
+  });
+  it('a rung seller loses sight of the order once someone else accepts', async () => {
+    await seed({ status: 'accepted', sellerFarmerId: 'f9', offeredTo: ['f1', 'f9'] });
+    await assertFails(db('farmer').doc('orders/o1').get());
   });
 });
