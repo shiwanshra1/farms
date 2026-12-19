@@ -572,9 +572,14 @@ service cloud.firestore {
     // the others still go by message); approvers work them. No personal data in the doc.
     match /dataRequests/{id} {
       allow read: if (signedIn() && myFarmerId() != '' && existing().farmerId == myFarmerId()) || isApprover();
-      allow create: if isFarmer(incoming().farmerId) && hasMeta()
+      // The farmer files a nomination (A35); approvers log any request received by phone or
+      // WhatsApp (K2, C23). Ids, type and dates only: no names or phones.
+      allow create: if hasMeta()
         && incoming().keys().hasOnly(['farmerId', 'type', 'dueAt', 'status', 'createdAt', 'updatedAt', 'schemaVersion'])
-        && incoming().type == 'nomination' && incoming().status == 'open' && isLocalDate(incoming().dueAt);
+        && incoming().status == 'open' && isLocalDate(incoming().dueAt)
+        && ((isFarmer(incoming().farmerId) && incoming().type == 'nomination')
+          || (isApprover() && incoming().farmerId is string
+            && incoming().type in ['access', 'correction', 'erasure', 'nomination', 'grievance']));
       allow update: if isApprover() && hasMeta()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'outcome', 'updatedAt'])
         && incoming().status in ['open', 'done', 'closed']

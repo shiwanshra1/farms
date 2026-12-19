@@ -516,3 +516,20 @@ export const landAnswerReq = z.object({ accept: z.boolean() });
 /** POST /v1/admin/land/:id/verify (zone manager / admin) after checking the land record. */
 export const landVerifyReq = z.object({ status: z.enum(['verified', 'rejected']), note: z.string().trim().max(500).optional() });
 export type LandVerifyReq = z.infer<typeof landVerifyReq>;
+
+/**
+ * K2 (C25): GET /v1/admin/audit?before=<cursor>&action=<prefix> (admin only), newest first, 50 a
+ * page. Rows hold ids, roles and counts only (TRD §12). `next` is the cursor for the page after.
+ */
+export const AUDIT_PAGE_SIZE = 50;
+export const auditRow = z.object({
+  id: z.string(),
+  actorUid: z.string(),
+  action: z.string(),
+  target: z.string(),
+  at: z.string(),
+  meta: z.record(z.string(), z.unknown()),
+});
+export const auditListRes = z.object({ rows: z.array(auditRow), next: z.string().nullable() });
+export type AuditRow = z.infer<typeof auditRow>;
+export type AuditListRes = z.infer<typeof auditListRes>;

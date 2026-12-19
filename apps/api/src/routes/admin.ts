@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { setCustomClaims } from '@anvaddya/server';
 import {
+  AUDIT_PAGE_SIZE,
   D1_DAILY_WRITE_BUDGET,
   SCHEMA_VERSION,
   adminHealthRes,
@@ -212,4 +213,47 @@ admin.get('/health', requireAuth, requireStaff, async (c) => {
       .map(([id]) => id),
   };
   return c.json(adminHealthRes.parse(res));
+});
+
+const auditQuery = z.object({
+  before: z.string().regex(/^\d{4}-\d{2}-\d{2}T[0-9:.]+Z\|[A-Za-z0-9-]{1,64}$/).optional(),
+  action: z.string().regex(/^[a-z][a-z0-9_]{0,39}$/).optional(),
+});
+
+/**
+ * GET /v1/admin/audit (K2, C25): the audit log, newest first, 50 a page; `action` keeps rows whose
+ * action starts with it. Admin only. Cost: 1 D1 read of ≤ 51 rows (index on `at`), no writes.
+ */
+admin.get('/audit', requireAuth, requireAdmin, async (c) => {
+  const q = auditQuery.safeParse({ before: c.req.query('before') || undefined, action: c.req.query('action') || undefined });
+  if (!q.success) throw new ApiError(400, 'bad_query', 'Check the cursor and action filter.');
+  const where: string[] = [];
+  const args: unknown[] = [];
+  if (q.data.before) {
+    const [at, id] = q.data.before.split('|') as [string, string];
+    where.push('(at < ? OR (at = ? AND id < ?))');
+    args.push(at, at, id);
+  }
+  if (q.data.action) {
+    // substr, not LIKE: an underscore in the action must match itself.
+    where.push('substr(action, 1, ?) = ?');
+    args.push(q.data.action.length, q.data.action);
+  }
+  const sql = `SELECT id, actor_uid, action, target, at, meta FROM audit_log${where.length ? ` WHERE ${where.join(' AND ')}` : ''} ORDER BY at DESC, id DESC LIMIT ?`;
+  type Row = { id: string; actor_uid: string; action: string; target: string; at: string; meta: string | null };
+  const { results } = await c.env.DB.prepare(sql).bind(...args, AUDIT_PAGE_SIZE + 1).all<Row>();
+  const page = results.slice(0, AUDIT_PAGE_SIZE);
+  const parseMeta = (m: string | null): Record<string, unknown> => {
+    try {
+      const v: unknown = m ? JSON.parse(m) : {};
+      return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
+    } catch {
+      return {};
+    }
+  };
+  const last = page[page.length - 1];
+  return c.json({
+    rows: page.map((r) => ({ id: r.id, actorUid: r.actor_uid, action: r.action, target: r.target, at: r.at, meta: parseMeta(r.meta) })),
+    next: results.length > AUDIT_PAGE_SIZE && last ? `${last.at}|${last.id}` : null,
+  });
 });
