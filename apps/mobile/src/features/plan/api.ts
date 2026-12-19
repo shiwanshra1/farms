@@ -11,12 +11,13 @@ const API = process.env.EXPO_PUBLIC_API_BASE_URL ?? 'http://10.0.2.2:8787';
 const planRes = z.object({ id: z.string(), status: z.string() });
 
 /** F15 Ask for a plan: POST /v1/plans/request. The Worker runs the engine and stores a draft. */
-export async function requestPlan(user: User, plotId: string, named?: string): Promise<string> {
+export async function requestPlan(user: User, plotId: string, named?: string, targetSowDate?: string): Promise<string> {
   const token = await getIdToken(user);
   const res = await fetch(`${API}/v1/plans/request`, {
     method: 'POST',
     headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-    body: JSON.stringify(named ? { plotId, named } : { plotId }),
+    // A25: Plan next season sends the next season's first sowing day.
+    body: JSON.stringify({ plotId, ...(named ? { named } : {}), ...(targetSowDate ? { targetSowDate } : {}) }),
   });
   if (!res.ok) throw new Error(`plans/request ${res.status}`);
   return planRes.parse(await res.json()).id;

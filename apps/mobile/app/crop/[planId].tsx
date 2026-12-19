@@ -277,6 +277,14 @@ export default function CropDetailScreen() {
               onPress={() => router.push({ pathname: '/log/[planId]', params: { planId: data.plan.id, kind: k, crop: data.cropName } })}
             />
           ))}
+          {data.plan.status === 'harvested' ? (
+            <BigButton
+              testID="crop-next-season"
+              label={t('next.title')}
+              icon="calendar-arrow-right"
+              onPress={() => router.push({ pathname: '/plan/next/[plotId]', params: { plotId: data.plan.plotId } })}
+            />
+          ) : null}
         </View>
         <BigButton testID="crop-back" label={t('crop.back')} icon="arrow-left" variant="secondary" onPress={() => router.back()} />
       </ScrollView>

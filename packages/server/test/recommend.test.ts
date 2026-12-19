@@ -246,6 +246,37 @@ describe('B5 recommendation engine', () => {
     expect(a.score).toBeLessThan(out.ranked.find((r) => r.cropId === 'b')!.score);
   });
 
+  it('B16 M-NEXT: after wheat, a pulse then an oilseed move up and a second cereal moves down', () => {
+    const crops = [
+      mkCrop('wheat', { family: 'cereal' }),
+      mkCrop('maize', { family: 'cereal' }),
+      mkCrop('moong', { family: 'pulse' }),
+      mkCrop('mustard', { family: 'oilseed' }),
+    ];
+    const reason = { hi: 'x', en: 'x' };
+    const rotations = [
+      { id: 'cereal-then-pulse', after: { family: 'cereal' }, next: [{ family: 'pulse' }], kind: 'prefer' as const, bonus: 0.3, reason },
+      { id: 'cereal-then-oilseed', after: { family: 'cereal' }, next: [{ family: 'oilseed' }], kind: 'prefer' as const, bonus: 0.15, reason },
+      { id: 'no-cereal-twice', after: { family: 'cereal' }, next: [{ family: 'cereal' }], kind: 'avoid' as const, bonus: -0.2, reason },
+    ];
+    const content = {
+      crops,
+      variants: crops.map((c) => mkVariant(c.id)),
+      riskCalendar: [],
+      medianRsPerQtl: { wheat: 2000, maize: 2000, moong: 2000, mustard: 2000 },
+    };
+    const history = [{ cropId: 'wheat', season: 'rabi' as const, year: 2026, problems: [] }];
+    const without = recommend(base({ content, history }));
+    const out = recommend(base({ content: { ...content, rotations }, history }));
+    const score = (o: typeof out, id: string) => o.ranked.find((r) => r.cropId === id)!.score;
+    expect(out.ranked[0]!.cropId).toBe('moong');
+    expect(out.ranked[1]!.cropId).toBe('mustard');
+    expect(score(out, 'moong')).toBe(Math.min(100, score(without, 'moong') + 6));
+    expect(score(out, 'maize')).toBeLessThan(score(without, 'maize'));
+    expect(out.ranked.find((r) => r.cropId === 'moong')!.reasons).toContain('rotation_good');
+    expect(out.ranked.find((r) => r.cropId === 'maize')!.reasons).toContain('rotation_avoid');
+  });
+
   it('dates: windows that wrap the year end, and growing periods into next year', () => {
     expect(dayOfYear('01-01')).toBe(0);
     expect(dayOfYear('12-31')).toBe(364);

@@ -123,6 +123,15 @@ describe('F15 Plan this season', () => {
     expect(screen.queryByTestId('plan-ask')).toBeNull();
   });
 
+  it('A25: from Plan next season, the crop and the season come filled in', async () => {
+    mockParams = { plotId: 'p1', named: 'maize', sow: '2027-03-01' };
+    await wrap(<PlanScreen />);
+    await screen.findByTestId('plan-ask');
+    expect(screen.getByTestId('plan-sow')).toHaveTextContent('Season starts 2027-03-01');
+    await press('plan-ask');
+    expect(requestPlan).toHaveBeenCalledWith({ uid: 'u1' }, 'p1', 'maize', '2027-03-01');
+  });
+
   it('after approval: cards with fit, risk, money, care, verdict and reasons (flood and dry spell too)', async () => {
     mockRec = approved();
     await wrap(<PlanScreen />);

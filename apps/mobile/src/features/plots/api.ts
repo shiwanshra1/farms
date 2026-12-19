@@ -87,3 +87,18 @@ export function saveSoilWater(farmerId: string, plotId: string, v: SoilWater): P
 export function savePlotBoundary(farmerId: string, plotId: string, patch: Record<string, unknown>): Promise<void> {
   return updateDoc(doc(firestore(), path.plot(farmerId, plotId)), { ...patch, updatedAt: serverTimestamp() });
 }
+
+/** A25: this plot's harvested crop plans, newest sowing first (1 query; a few plans a year). */
+export async function harvestedPlans(farmerId: string, plotId: string): Promise<{ cropId: string; sowDate: string; endDate?: string }[]> {
+  const snap = await getDocs(
+    query(collection(firestore(), path.cropPlans(farmerId)), where('plotId', '==', plotId), where('status', '==', 'harvested')),
+  );
+  return snap.docs
+    .map((d) => d.data() as { cropId?: unknown; sowDate?: unknown; endDate?: unknown })
+    .flatMap((p) =>
+      typeof p.cropId === 'string' && typeof p.sowDate === 'string'
+        ? [{ cropId: p.cropId, sowDate: p.sowDate, ...(typeof p.endDate === 'string' ? { endDate: p.endDate } : {}) }]
+        : [],
+    )
+    .sort((a, b) => b.sowDate.localeCompare(a.sowDate));
+}
