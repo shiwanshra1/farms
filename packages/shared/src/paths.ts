@@ -28,6 +28,7 @@ export const col = {
   tickets: 'tickets',
   zones: 'zones',
   agentTasks: 'agentTasks',
+  dataRequests: 'dataRequests',
 } as const;
 
 export const sub = {
@@ -74,6 +75,8 @@ export const path = {
   buyer: (id: string) => `${col.buyers}/${id}`,
   landListing: (id: string) => `${col.landListings}/${id}`,
   landInterest: (id: string) => `${col.landInterests}/${id}`,
+  dataRequest: (id: string) => `${col.dataRequests}/${id}`,
+  policy: (farmerId: string, policyId: string) => `${farmerSub(farmerId, sub.policies)}/${policyId}`,
   subscription: (uid: string) => `${col.subscriptions}/${uid}`,
   ledgerEntry: (id: string) => `${col.ledger}/${id}`,
   ticket: (id: string) => `${col.tickets}/${id}`,

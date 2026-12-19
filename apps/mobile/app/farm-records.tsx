@@ -5,7 +5,9 @@ import { useT } from '@/i18n/context';
 import { AppText, BigButton, Card, ChoiceRow, Skeleton, TextField } from '@/components';
 import { useSession } from '@/features/auth/session';
 import { currentFarmerId } from '@/features/auth/api';
-import { loadRecords, recordsPatch, saveRecords, type FarmRecords } from '@/features/me/api';
+import { NOMINEE_RELATIONS } from '@anvaddya/shared';
+import { fileNomination, loadRecords, nomineeChanged, recordsPatch, saveRecords, type FarmRecords } from '@/features/me/api';
+import { istToday } from '@/features/plan/plan';
 import { toE164 } from '@/features/requests/requests';
 
 type Problem = 'badUpi' | 'badKisanId' | 'badNomineePhone' | 'failed';
@@ -21,6 +23,7 @@ export default function FarmRecordsScreen() {
   const uid = user?.uid;
   const [farmerId, setFarmerId] = useState<string | null>(null);
   const [r, setR] = useState<FarmRecords | null>(null);
+  const [saved, setSaved] = useState<FarmRecords | null>(null);
   const [state, setState] = useState<'idle' | 'saving' | 'saved' | Problem>('idle');
 
   useEffect(() => {
@@ -29,15 +32,18 @@ export default function FarmRecordsScreen() {
       const id = await currentFarmerId(user);
       if (!id) return;
       setFarmerId(id);
+      const loaded = await loadRecords(id).catch(() => null);
+      setSaved(loaded);
       setR(
-        await loadRecords(id).catch(() => ({
+        loaded ?? ({
           kisanId: '',
           kccHolder: null,
           pmKisan: null,
           upiId: '',
           nomineeName: '',
           nomineePhone: '',
-        })),
+          nomineeRelation: '',
+        } satisfies FarmRecords),
       );
     })();
     // Only a new sign-in should reload; the user object changes on token refresh.
@@ -54,6 +60,9 @@ export default function FarmRecordsScreen() {
     setState('saving');
     try {
       await saveRecords(farmerId, patch);
+      // A35: a new or changed nominee is a DPDP nomination, tracked to its due date.
+      if (nomineeChanged(saved, r)) await fileNomination(farmerId, istToday());
+      setSaved(r);
       setState('saved');
     } catch {
       setState('failed');
@@ -121,6 +130,15 @@ export default function FarmRecordsScreen() {
                 maxLength={16}
                 error={state === 'badNomineePhone' ? t('records.badNomineePhone') : undefined}
               />
+              <AppText weight="medium">{t('records.nomineeRelation')}</AppText>
+              <View className="flex-row flex-wrap gap-2">
+                {NOMINEE_RELATIONS.map((rel) => (
+                  <View key={rel} className="min-w-[45%] flex-1">
+                    <ChoiceRow testID={`records-relation-${rel}`} label={t(`records.relation.${rel}`)} selected={r.nomineeRelation === rel} onPress={() => set({ nomineeRelation: rel })} />
+                  </View>
+                ))}
+              </View>
+              <AppText tone="muted">{t('records.nominationNote')}</AppText>
             </Card>
             <Card title={t('records.upi')} speak={`${t('records.upi')}. ${t('records.bankSoon')}`}>
               <TextField

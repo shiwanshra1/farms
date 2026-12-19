@@ -18,6 +18,8 @@ export const channel = z.enum(CHANNELS);
 export type Channel = z.infer<typeof channel>;
 
 /** farmers/{farmerId} */
+export const NOMINEE_RELATIONS = ['spouse', 'son', 'daughter', 'father', 'mother', 'brother', 'sister', 'other'] as const;
+
 export const farmer = z.object({
   farmerId: id,
   /** Empty for a farmer an agent created who has not signed in yet. */
@@ -47,6 +49,8 @@ export const farmer = z.object({
   createdBy: z.object({ uid: id, role }),
   nomineeName: z.string().trim().max(80).optional(),
   nomineePhone: e164.optional(),
+  /** A35 (DPDP nomination): who the nominee is to the farmer. */
+  nomineeRelation: z.enum(NOMINEE_RELATIONS).optional(),
   lastActiveAt: instant.optional(),
   /** Set when erasure is requested; the retention job removes the data. */
   deletedAt: instant.optional(),

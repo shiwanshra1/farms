@@ -368,6 +368,25 @@ export const policy = z.object({
 });
 export type Policy = z.infer<typeof policy>;
 
+// ------------------------------------------------------------------ DPDP data requests (TRD §5, A35)
+
+export const DATA_REQUEST_TYPES = ['access', 'correction', 'erasure', 'nomination', 'grievance'] as const;
+export const DATA_REQUEST_STATUSES = ['open', 'done', 'closed'] as const;
+
+/**
+ * dataRequests/{id}: a rights request tracked to its due date (90 days, aim 7). No personal data
+ * beyond the farmer id: the nominee's name and phone stay on the farmer doc.
+ */
+export const dataRequest = z.object({
+  farmerId: id,
+  type: z.enum(DATA_REQUEST_TYPES),
+  dueAt: localDate,
+  status: z.enum(DATA_REQUEST_STATUSES),
+  outcome: z.string().trim().max(500).optional(),
+  ...docMeta,
+});
+export type DataRequest = z.infer<typeof dataRequest>;
+
 // ------------------------------------------------------------------ Money (§12)
 
 /** Features a subscription unlocks. Safety features (alerts, weather, care tasks) never appear here. */

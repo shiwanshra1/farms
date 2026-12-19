@@ -1009,3 +1009,39 @@ describe('B19 land: pending listings, interests and the contact after accept', (
     await assertFails(db('farmer').doc('landInterests/I1/private/interested').get());
   });
 });
+
+describe('A35 policies, nominee relation and nomination requests', () => {
+  const pol = (p: Doc = {}): Doc => ({ scheme: 'pmfby', policyNo: 'PM-2026-123', insurer: 'AIC', cropId: 'wheat', season: 'rabi', year: 2026, sumInsuredRs: 60000, premiumRs: 900, expiry: '2027-04-30', ...meta, ...p });
+  const req = (p: Doc = {}): Doc => ({ farmerId: 'f1', type: 'nomination', dueAt: '2027-03-19', status: 'open', ...meta, ...p });
+
+  it('the farmer adds, edits and deletes their own policies; others cannot', async () => {
+    await assertSucceeds(db('farmer').doc('farmers/f1/policies/P1').set(pol()));
+    await assertSucceeds(db('farmer').doc('farmers/f1/policies/P1').update({ premiumRs: 950, updatedAt: AT }));
+    await assertFails(db('farmer').doc('farmers/f1/policies/P2').set(pol({ season: 'monsoon' })));
+    await assertFails(db('farmer').doc('farmers/f1/policies/P3').set(pol({ claimPhoto: 'x' })));
+    await assertFails(db('farmer').doc('farmers/f1/policies/P4').set(pol({ expiry: '30/04/2027' })));
+    await assertFails(db('otherFarmer').doc('farmers/f1/policies/P5').set(pol()));
+    await assertFails(db('otherFarmer').doc('farmers/f1/policies/P1').get());
+    await assertSucceeds(db('agent').doc('farmers/f1/policies/P1').get());
+    await assertFails(db('agent').doc('farmers/f1/policies/P6').set(pol()));
+    await assertSucceeds(db('farmer').doc('farmers/f1/policies/P1').delete());
+  });
+  it('nominee relation must be a listed one', async () => {
+    await assertSucceeds(db('farmer').doc('farmers/f1').update({ nomineeName: 'Sita', nomineePhone: '+919800000009', nomineeRelation: 'spouse', updatedAt: AT }));
+    await assertFails(db('farmer').doc('farmers/f1').update({ nomineeRelation: 'neighbour', updatedAt: AT }));
+  });
+  it('a nomination request: the farmer files their own, open; approvers close it', async () => {
+    await assertSucceeds(db('farmer').doc('dataRequests/D1').set(req()));
+    await assertFails(db('farmer').doc('dataRequests/D2').set(req({ farmerId: 'f2' })));
+    await assertFails(db('farmer').doc('dataRequests/D3').set(req({ status: 'done' })));
+    await assertFails(db('farmer').doc('dataRequests/D4').set(req({ type: 'erasure' })));
+    await assertFails(db('farmer').doc('dataRequests/D5').set(req({ nomineePhone: '+919800000009' })));
+    await assertSucceeds(db('farmer').doc('dataRequests/D1').get());
+    await assertFails(db('otherFarmer').doc('dataRequests/D1').get());
+    await assertFails(db('agent').doc('dataRequests/D1').get());
+    await assertFails(db('farmer').doc('dataRequests/D1').update({ status: 'done', updatedAt: AT }));
+    await assertSucceeds(db('zoneManager').doc('dataRequests/D1').update({ status: 'done', outcome: 'Nominee recorded', updatedAt: AT }));
+    await assertFails(db('zoneManager').doc('dataRequests/D1').update({ farmerId: 'f2', updatedAt: AT }));
+    await assertFails(db('admin').doc('dataRequests/D1').delete());
+  });
+});
