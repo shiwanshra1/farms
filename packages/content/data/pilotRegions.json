@@ -391,7 +391,7 @@
    "mr",
    "hi"
   ],
-  "status": "next"
+  "status": "live"
  },
  {
   "districtLgd": "490",
@@ -403,7 +403,7 @@
    "mr",
    "hi"
   ],
-  "status": "next"
+  "status": "live"
  },
  {
   "districtLgd": "478",
@@ -415,7 +415,7 @@
    "mr",
    "hi"
   ],
-  "status": "next"
+  "status": "live"
  },
  {
   "districtLgd": "480",
@@ -427,7 +427,7 @@
    "mr",
    "hi"
   ],
-  "status": "next"
+  "status": "live"
  },
  {
   "districtLgd": "493",
@@ -439,7 +439,7 @@
    "mr",
    "hi"
   ],
-  "status": "next"
+  "status": "live"
  },
  {
   "districtLgd": "484",
@@ -451,7 +451,7 @@
    "mr",
    "hi"
   ],
-  "status": "next",
+  "status": "live",
   "districtId": "mh-nagpur"
  },
  {
@@ -464,7 +464,7 @@
    "pa",
    "hi"
   ],
-  "status": "planned"
+  "status": "live"
  },
  {
   "districtLgd": "41",
@@ -476,7 +476,7 @@
    "pa",
    "hi"
   ],
-  "status": "planned"
+  "status": "live"
  },
  {
   "districtLgd": "457",
@@ -488,7 +488,7 @@
    "gu",
    "hi"
   ],
-  "status": "planned"
+  "status": "live"
  },
  {
   "districtLgd": "440",
@@ -500,7 +500,7 @@
    "gu",
    "hi"
   ],
-  "status": "planned"
+  "status": "live"
  },
  {
   "districtLgd": "506",
@@ -512,7 +512,7 @@
    "te",
    "en"
   ],
-  "status": "planned"
+  "status": "live"
  },
  {
   "districtLgd": "510",
@@ -524,7 +524,7 @@
    "te",
    "en"
   ],
-  "status": "planned"
+  "status": "live"
  },
  {
   "districtLgd": "749",
@@ -536,7 +536,7 @@
    "te",
    "en"
   ],
-  "status": "planned"
+  "status": "live"
  },
  {
   "districtLgd": "527",
@@ -548,7 +548,7 @@
    "kn",
    "en"
   ],
-  "status": "planned"
+  "status": "live"
  },
  {
   "districtLgd": "536",
@@ -560,7 +560,7 @@
    "kn",
    "en"
   ],
-  "status": "planned"
+  "status": "live"
  },
  {
   "districtLgd": "566",
@@ -572,7 +572,7 @@
    "ml",
    "en"
   ],
-  "status": "planned"
+  "status": "live"
  },
  {
   "districtLgd": "563",
@@ -584,7 +584,7 @@
    "ml",
    "en"
   ],
-  "status": "planned"
+  "status": "live"
  },
  {
   "districtLgd": "555",
@@ -596,7 +596,7 @@
    "ml",
    "en"
   ],
-  "status": "planned"
+  "status": "live"
  },
  {
   "districtLgd": "291",
@@ -608,7 +608,7 @@
    "as",
    "en"
   ],
-  "status": "planned"
+  "status": "live"
  },
  {
   "districtLgd": "297",
@@ -620,7 +620,7 @@
    "as",
    "en"
   ],
-  "status": "planned"
+  "status": "live"
  },
  {
   "districtLgd": "290",
@@ -632,6 +632,6 @@
    "as",
    "en"
   ],
-  "status": "planned"
+  "status": "live"
  }
 ]

@@ -84,8 +84,8 @@ it('M01 says when no mandi in the district has reported', async () => {
 });
 
 it('M01 outside the pilot districts says the area is coming soon (D14)', async () => {
-  (farmerDistrict as jest.Mock).mockResolvedValueOnce('566'); // Thrissur: wave 4, not loading data yet
-  (loadMarkets as jest.Mock).mockResolvedValue({ districtLgd: '566', markets: [] });
+  (farmerDistrict as jest.Mock).mockResolvedValueOnce('599'); // Kasaragod: not a pilot district
+  (loadMarkets as jest.Mock).mockResolvedValue({ districtLgd: '599', markets: [] });
   await wrap(<MandiScreen />);
   expect(await screen.findByTestId('mandi-area-soon')).toHaveTextContent(/Coming soon in your area/);
   expect(screen.queryByTestId('mandi-no-mandis')).toBeNull();
