@@ -21,6 +21,11 @@ import {
   ScrollText,
   ShieldCheck,
   Users,
+  LifeBuoy,
+  PhoneCall,
+  ShoppingBasket,
+  Landmark,
+  Umbrella,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -48,6 +53,11 @@ const PHASE1_ICONS = {
   privacy: ShieldCheck,
   audit: ScrollText,
   zones: MapPinned,
+  support: LifeBuoy,
+  callList: PhoneCall,
+  marketplace: ShoppingBasket,
+  schemesDesk: Landmark,
+  insuranceDesk: Umbrella,
 } as const;
 
 export function ConsoleShell({ children }: { children: React.ReactNode }) {

@@ -1,7 +1,7 @@
 export interface Phase1NavItem {
   id: string;
   href: string;
-  titleKey: 'dashboard' | 'approvals' | 'farmers' | 'requests' | 'bookingsDispatch' | 'partners' | 'landVerify' | 'rateCards' | 'setupPipeline' | 'content' | 'health' | 'ml' | 'privacyOperations' | 'auditLog' | 'zonesStaff';
+  titleKey: 'dashboard' | 'approvals' | 'farmers' | 'requests' | 'bookingsDispatch' | 'partners' | 'landVerify' | 'rateCards' | 'setupPipeline' | 'content' | 'health' | 'ml' | 'privacyOperations' | 'auditLog' | 'zonesStaff' | 'supportInbox' | 'schemesDesk' | 'insuranceDesk' | 'marketplace' | 'callList';
   screenId: string;
 }
 
@@ -32,7 +32,12 @@ export const PHASE1_NAV_ITEMS: readonly Phase1NavItem[] = [
   { id: 'approvals', href: '/approvals', titleKey: 'approvals', screenId: 'C03' },
   { id: 'farmers', href: '/farmers', titleKey: 'farmers', screenId: 'C05' },
   { id: 'requests', href: '/requests', titleKey: 'requests', screenId: 'C11' },
+  { id: 'support', href: '/support', titleKey: 'supportInbox', screenId: 'C04' },
+  { id: 'callList', href: '/call-list', titleKey: 'callList', screenId: 'K4' },
   // A29: Phase 2 operations (C16–C19).
+  { id: 'marketplace', href: '/marketplace', titleKey: 'marketplace', screenId: 'K4' },
+  { id: 'schemesDesk', href: '/schemes-desk', titleKey: 'schemesDesk', screenId: 'C21' },
+  { id: 'insuranceDesk', href: '/insurance-desk', titleKey: 'insuranceDesk', screenId: 'C22' },
   { id: 'bookings', href: '/bookings', titleKey: 'bookingsDispatch', screenId: 'C16' },
   { id: 'partners', href: '/partners', titleKey: 'partners', screenId: 'C17' },
   // B19: land listings to verify.
@@ -62,7 +67,6 @@ export function canOpenPage(role: 'admin' | 'zone_manager', id: string): boolean
  * in the interface as Coming soon") + §7 settings & audit log.
  */
 export const LATER_NAV_ITEMS: readonly LaterNavItem[] = [
-  { slug: 'support-inbox', titleKey: 'supportInbox', screenId: 'C04', phase: 'phase2' },
   { slug: 'plots-map', titleKey: 'plotsMap', screenId: 'C07', phase: 'phase2' },
   { slug: 'crop-library', titleKey: 'cropLibrary', screenId: 'C09', phase: 'phase2' },
   { slug: 'care-builder', titleKey: 'careBuilder', screenId: 'C10', phase: 'phase2' },
@@ -72,8 +76,6 @@ export const LATER_NAV_ITEMS: readonly LaterNavItem[] = [
   { slug: 'broadcasts', titleKey: 'broadcasts', screenId: 'C14', phase: 'phase2' },
   { slug: 'templates-voice', titleKey: 'templatesVoice', screenId: 'C15', phase: 'phase2' },
   { slug: 'mandi-buyers', titleKey: 'mandiBuyers', screenId: 'C20', phase: 'phase3' },
-  { slug: 'schemes-desk', titleKey: 'schemesDesk', screenId: 'C21', phase: 'phase3' },
-  { slug: 'insurance-desk', titleKey: 'insuranceDesk', screenId: 'C22', phase: 'phase3' },
   { slug: 'translations', titleKey: 'translations', screenId: 'C24', phase: 'phase2' },
   { slug: 'settings-audit', titleKey: 'settingsAudit', screenId: 'C25', phase: 'phase2' },
   { slug: 'crop-doctor', titleKey: 'cropDoctor', screenId: 'C26', phase: 'later' },
