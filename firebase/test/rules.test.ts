@@ -1141,3 +1141,17 @@ describe('A39 buyer profiles', () => {
     await assertFails(buyerDb().doc('buyerProfiles/u-buyer').delete());
   });
 });
+
+describe('K6 buyers directory', () => {
+  const biz = (extra: Doc = {}): Doc => ({ name: 'Ballia Traders', kind: 'trader', cropIds: ['wheat'], districtId: 'up-ballia', stateId: 'UP', phone: '+919800000021', whatsapp: true, verified: false, ...meta, ...extra });
+  it('approvers write checked entries; agents and farmers cannot; everyone signed in reads', async () => {
+    await assertSucceeds(db('zoneManager').doc('buyers/b1').set(biz()));
+    await assertFails(db('zoneManager').doc('buyers/b2').set(biz({ kind: 'bank' })));
+    await assertFails(db('zoneManager').doc('buyers/b2').set(biz({ phone: '12345' })));
+    await assertFails(db('zoneManager').doc('buyers/b2').set(biz({ secret: 1 })));
+    await assertFails(db('agent').doc('buyers/b3').set(biz()));
+    await assertFails(db('farmer').doc('buyers/b3').set(biz()));
+    await assertSucceeds(db('farmer').doc('buyers/b1').get());
+    await assertSucceeds(db('admin').doc('buyers/b1').delete());
+  });
+});

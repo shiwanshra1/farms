@@ -617,7 +617,16 @@ service cloud.firestore {
     // A31 §9.2: buyers directory (business names and numbers, kept by staff).
     match /buyers/{id} {
       allow read: if signedIn();
-      allow write: if isApprover();
+      // K6 (C20): approvers keep the directory; shape checked (business contacts, not farmers).
+      allow create, update: if isApprover() && hasMeta()
+        && incoming().keys().hasOnly(['name', 'kind', 'cropIds', 'districtId', 'stateId', 'location', 'phone', 'whatsapp', 'verified', 'note', 'createdAt', 'updatedAt', 'schemaVersion'])
+        && incoming().name is string && incoming().name.size() >= 1 && incoming().name.size() <= 120
+        && incoming().kind in ['trader', 'fpo', 'processor', 'cold_store', 'exporter', 'other']
+        && incoming().cropIds is list && incoming().cropIds.size() <= 40
+        && incoming().districtId is string && incoming().stateId is string
+        && isE164(incoming().phone) && incoming().whatsapp is bool && incoming().verified is bool
+        && optString('note', 300);
+      allow delete: if isApprover();
     }
     match /listings/{id} {
       allow read: if (signedIn() && myFarmerId() != '' && existing().sellerFarmerId == myFarmerId()) || isApprover();
