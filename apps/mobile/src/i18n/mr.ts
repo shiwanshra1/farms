@@ -70,6 +70,8 @@ export const mr: Messages = {
     CT: 'छत्तीसगड',
   },
   land: {
+    editSaved: '{{name}} ची हद्द जतन झाली: {{acres}} एकर.',
+    editFailed: 'हद्द जतन झाली नाही. पुन्हा प्रयत्न करा.',
     title: 'तुमची जमीन चिन्हांकित करा',
     hint: 'नकाशावर शेताच्या प्रत्येक कोपऱ्यावर टॅप करा, किंवा फोन घेऊन शेताच्या बांधावरून चाला.',
     useLocation: 'माझे ठिकाण दाखवा',
@@ -165,6 +167,7 @@ export const mr: Messages = {
     missingProfile: 'तुमची प्रोफाइल उघडली नाही. इंटरनेटशी जोडून पुन्हा प्रयत्न करा.',
   },
   plots: {
+    editBoundary: 'हद्द बदला',
     hint: 'तुमची शेते. माती, पाणी आणि मागचे हंगाम पाहण्यासाठी एखादे शेत उघडा.',
     addPlot: 'शेत जोडा',
     open: 'उघडा',
@@ -387,6 +390,13 @@ export const mr: Messages = {
     reason_loss_likely: 'वाईट वर्षी याचा खर्चही निघणार नाही, असे होऊ शकते.',
   },
   crop: {
+    variety: 'बियाण्याची जात',
+    varietyLabel: 'जातीचे नाव (हवे असल्यास)',
+    varietyHint: 'उदा. HD 2967',
+    varietyNone: 'भरलेले नाही',
+    varietySave: 'जात जतन करा',
+    varietySaved: 'जात जतन झाली.',
+    varietyFailed: 'जतन झाले नाही. पुन्हा प्रयत्न करा.',
     // U5 crop detail 1.1
     nextTasksTitle: 'पुढची कामे',
     noNextTasks: 'निगा योजनेत कोणतेही काम बाकी नाही.',

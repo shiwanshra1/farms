@@ -62,6 +62,7 @@ jest.mock('@/features/crops/api', () => ({
   loadPlan: jest.fn(async () => ({ id: 'cp1', plotId: 'p1', cropId: 'wheat', variantId: 'wheat-up-east-rabi', contentVersion: 'cv1', sowDate: mockSowDate(), areaAcres: 1.65, status: 'active', schemaVersion: 1 })),
   doneTaskKeys: jest.fn(async () => new Set(mockDone)),
   saveTaskDone: jest.fn(() => ({ id: 'log1', written: Promise.resolve() })),
+  saveVariety: jest.fn(async () => undefined),
   saveRunningCrop: jest.fn(() => ({ id: 'cpNew', written: Promise.resolve() })),
 }));
 
@@ -104,6 +105,12 @@ describe('F19 Crop timeline', () => {
     await press('crop-log-harvest');
     expect(router.push).toHaveBeenCalledWith({ pathname: '/log/[planId]', params: { planId: 'cp1', kind: 'harvest', crop: expect.any(String) } });
     expect(screen.queryByTestId('crop-log-feedback')).toBeNull();
+    // A34: the variety is saved on the running crop.
+    expect(screen.getByTestId('crop-variety-save').props.accessibilityState).toMatchObject({ disabled: true });
+    await fireEvent.changeText(screen.getByTestId('crop-variety'), ' HD 2967 ');
+    await press('crop-variety-save');
+    expect(jest.requireMock('@/features/crops/api').saveVariety).toHaveBeenCalledWith('f1', 'cp1', ' HD 2967 ');
+    expect(await screen.findByTestId('crop-variety-msg')).toHaveTextContent('Variety saved.');
     await press('crop-care');
     expect(router.push).toHaveBeenCalledWith({ pathname: '/crop/care', params: { planId: 'cp1' } });
   });

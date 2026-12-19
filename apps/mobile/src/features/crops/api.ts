@@ -45,6 +45,12 @@ export async function saveCosts(farmerId: string, planId: string, costs: Partial
   await updateDoc(ref, { costs: Object.keys(costs).length ? costs : deleteField(), updatedAt: serverTimestamp() });
 }
 
+/** A34: 1 write. The seed variety of a running crop (free text, ≤ 60); empty removes it. */
+export async function saveVariety(farmerId: string, planId: string, variety: string): Promise<void> {
+  const v = variety.trim().slice(0, 60);
+  await updateDoc(doc(firestore(), path.cropPlan(farmerId, planId)), { variety: v || deleteField(), updatedAt: serverTimestamp() });
+}
+
 /**
  * A24 logs: exactly one `logs` doc per log. The last picking of a harvest also closes the plan
  * (`status: 'harvested'`) in the same batch. Queued offline like every write here.

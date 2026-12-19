@@ -5,9 +5,19 @@ import { router } from 'expo-router';
 import LandScreen from '../land';
 import { I18nProvider } from '@/i18n/context';
 import { loadDrafts } from '@/features/plots/drafts';
+import { savePlotBoundary } from '@/features/plots/api';
+import { boundaryPatch, checkPlot } from '@/features/plots/draw';
 
 let mockParams: Record<string, string> = {};
-jest.mock('expo-router', () => ({ router: { replace: jest.fn(), push: jest.fn() }, useLocalSearchParams: () => mockParams }));
+jest.mock('expo-router', () => ({ router: { replace: jest.fn(), push: jest.fn(), back: jest.fn() }, useLocalSearchParams: () => mockParams }));
+jest.mock('@/features/plots/api', () => ({
+  loadPlotCached: jest.fn(async () => ({
+    id: 'p1', name: 'North field', stateId: 'UP',
+    boundary: [{ lat: 25.76, lng: 84.15 }, { lat: 25.76, lng: 84.1508 }, { lat: 25.7606, lng: 84.1508 }, { lat: 25.7606, lng: 84.15 }],
+    centroid: { lat: 25.7603, lng: 84.1504 },
+  })),
+  savePlotBoundary: jest.fn(async () => undefined),
+}));
 jest.mock('@/features/auth/session', () => ({ useSession: () => ({ status: 'signedIn', user: { uid: 'u1' } }) }));
 jest.mock('@/features/auth/api', () => ({ currentFarmerId: jest.fn(async () => 'f1') }));
 jest.mock('@/features/profile/api', () => ({ farmerState: jest.fn(async () => 'UP') }));
@@ -124,5 +134,29 @@ describe('F05 Mark land screen', () => {
     expect((await loadDrafts('u1'))[0]!.name).toBe('Field 3');
     await fireEvent.press(screen.getByTestId('land-next'));
     expect(router.replace).toHaveBeenCalledWith({ pathname: '/onboarding/farm', params: { add: '1' } });
+  });
+});
+
+describe('A34 Edit boundary', () => {
+  it('starts from the saved corners; Save writes the new boundary with everything derived from it', async () => {
+    mockParams = { edit: 'p1' };
+    await open();
+    expect(await screen.findByTestId('land-points')).toHaveTextContent(/4 corners$/);
+    expect(Location.getCurrentPositionAsync).not.toHaveBeenCalled();
+    // Undo one corner and add a farther one: the plot grows.
+    await fireEvent.press(screen.getByTestId('land-undo'));
+    await tapMap([LNG, LAT + 0.0012]);
+    await fireEvent.press(screen.getByTestId('land-save'));
+    expect(savePlotBoundary).toHaveBeenCalledTimes(1);
+    const [fid, pid, patch] = (savePlotBoundary as jest.Mock).mock.calls[0];
+    expect([fid, pid]).toEqual(['f1', 'p1']);
+    const check = checkPlot(patch.boundary, 'UP');
+    if (!check.ok) throw new Error('bad plot');
+    expect(patch).toEqual({ ...boundaryPatch(patch.boundary, check.geometry), name: 'North field' });
+    expect(patch.areaAcres).toBeGreaterThan(1.2);
+    expect(patch.h3Cell).toMatch(/^87/);
+    expect(await loadDrafts('u1')).toEqual([]);
+    expect(router.back).toHaveBeenCalled();
+    expect(screen.queryByTestId('land-next')).toBeNull();
   });
 });

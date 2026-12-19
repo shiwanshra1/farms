@@ -131,3 +131,19 @@ export function backAtStart(points: LatLng[], here: LatLng): boolean {
   const wentAway = points.some((p) => metresBetween(start, p) >= LEFT_START_M);
   return wentAway && metresBetween(start, here) <= CLOSE_M;
 }
+
+/**
+ * A34 Edit boundary: the fields a plot doc derives from its boundary, recomputed together so area,
+ * local area, centroid, H3 cell and geohash never disagree with the new shape.
+ */
+export function boundaryPatch(points: LatLng[], g: PlotGeometry) {
+  return {
+    boundary: points,
+    areaAcres: g.areaAcres,
+    areaLocal: g.areaLocal,
+    localUnit: g.localUnit,
+    centroid: g.centroid,
+    h3Cell: g.h3Cell,
+    geohash: g.geohash,
+  };
+}

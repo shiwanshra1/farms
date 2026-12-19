@@ -66,6 +66,8 @@ export const hi: Messages = {
     CT: 'छत्तीसगढ़',
   },
   land: {
+    editSaved: '{{name}} की सीमा सेव हुई: {{acres}} एकड़।',
+    editFailed: 'सीमा सेव नहीं हुई। फिर कोशिश करें।',
     title: 'अपनी ज़मीन चिह्नित करें',
     hint: 'नक्शे पर खेत के हर कोने पर टैप करें, या फ़ोन लेकर खेत की मेड़ पर चलें।',
     useLocation: 'मेरी जगह दिखाएँ',
@@ -160,6 +162,7 @@ export const hi: Messages = {
     missingProfile: 'आपकी प्रोफ़ाइल नहीं खुल सकी। इंटरनेट से जुड़कर फिर कोशिश करें।',
   },
   plots: {
+    editBoundary: 'सीमा बदलें',
     hint: 'आपके खेत। मिट्टी, पानी और पिछले मौसम देखने के लिए कोई खेत खोलें।',
     addPlot: 'खेत जोड़ें',
     open: 'खोलें',
@@ -382,6 +385,13 @@ export const hi: Messages = {
     reason_loss_likely: 'बुरे साल में इसकी लागत भी न निकले, ऐसा हो सकता है।',
   },
   crop: {
+    variety: 'बीज की किस्म',
+    varietyLabel: 'किस्म का नाम (चाहें तो)',
+    varietyHint: 'जैसे HD 2967',
+    varietyNone: 'नहीं भरी',
+    varietySave: 'किस्म सेव करें',
+    varietySaved: 'किस्म सेव हुई।',
+    varietyFailed: 'सेव नहीं हुआ। फिर कोशिश करें।',
     // U5 crop detail 1.1
     nextTasksTitle: 'आगे के काम',
     noNextTasks: 'देखभाल योजना में कोई काम बाकी नहीं।',
