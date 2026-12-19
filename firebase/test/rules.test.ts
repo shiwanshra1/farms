@@ -1125,3 +1125,19 @@ describe('K3 zones: staff read, admins write', () => {
     await assertSucceeds(db('admin').doc('zones/ballia-east').delete());
   });
 });
+
+describe('A39 buyer profiles', () => {
+  const prof = (extra: Doc = {}): Doc => ({ name: 'Asha', phone: '+919800000011', villageName: 'Rampur', districtId: 'up-ballia', stateId: 'UP', cell: '873da1b2bffffff', consent: { noticeVersion: 'v1', at: AT, language: 'hi' }, ...meta, ...extra });
+  const buyerDb = () => env.authenticatedContext('u-buyer', { role: 'buyer' }).firestore();
+  it('the buyer writes and reads their own; shape checked; farmers and others cannot; approvers read', async () => {
+    await assertSucceeds(buyerDb().doc('buyerProfiles/u-buyer').set(prof()));
+    await assertSucceeds(buyerDb().doc('buyerProfiles/u-buyer').get());
+    await assertFails(buyerDb().doc('buyerProfiles/u-other').set(prof()));
+    await assertFails(buyerDb().doc('buyerProfiles/u-buyer').set(prof({ phone: '98000' })));
+    await assertFails(buyerDb().doc('buyerProfiles/u-buyer').set(prof({ lat: 25.7 })));
+    await assertFails(db('farmer').doc('buyerProfiles/u-farmer').set(prof()));
+    await assertFails(db('agent').doc('buyerProfiles/u-buyer').get());
+    await assertSucceeds(db('zoneManager').doc('buyerProfiles/u-buyer').get());
+    await assertFails(buyerDb().doc('buyerProfiles/u-buyer').delete());
+  });
+});

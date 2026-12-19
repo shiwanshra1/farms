@@ -459,3 +459,21 @@ export const agentTask = z.object({
   ...docMeta,
 });
 export type AgentTask = z.infer<typeof agentTask>;
+
+/**
+ * buyerProfiles/{uid} (A39, §9.1): a buyer login's light profile. Personal data (name, phone,
+ * village), kept in Firestore only, in export and erasure. The cell is the H3 res-7 cell of the
+ * village or the phone's location, never the exact point. Consent is recorded on the profile.
+ */
+export const buyerProfile = z.object({
+  name: shortText(80).min(1),
+  phone: e164,
+  villageName: shortText(80).min(1),
+  villageId: id.optional(),
+  districtId: id,
+  stateId,
+  cell: h3Cell,
+  consent: z.object({ noticeVersion: z.string().min(1), at: instant, language: z.string().min(2).max(5) }),
+  ...docMeta,
+});
+export type BuyerProfile = z.infer<typeof buyerProfile>;

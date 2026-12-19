@@ -18,6 +18,7 @@ import { health } from './routes/health';
 import { risk, weather } from './routes/risk';
 import { home } from './routes/home';
 import { places } from './routes/places';
+import { me } from './routes/me';
 import { waAuth, whatsapp } from './routes/whatsapp';
 
 export function createApp(): Hono<AppEnv> {
@@ -61,6 +62,7 @@ export function createApp(): Hono<AppEnv> {
   app.route('/v1/weather', weather);
   app.route('/v1/home', home);
   app.route('/v1/places', places);
+  app.route('/v1/me', me);
 
   app.notFound((c) => c.json(errorBody('not_found', 'No such route.'), 404));
   app.onError((err, c) => {

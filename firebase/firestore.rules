@@ -582,6 +582,22 @@ service cloud.firestore {
         && incoming().managerUids is list && incoming().managerUids.size() <= 20;
       allow delete: if isAdmin();
     }
+    // A39: a buyer login's own light profile (name, phone, village, cell, consent). Only that
+    // login writes it (role buyer); staff read it for order support. Deleted by /v1/me/erase.
+    match /buyerProfiles/{uid} {
+      allow read: if (signedIn() && request.auth.uid == uid) || isApprover();
+      allow create, update: if signedIn() && request.auth.uid == uid && claims().get('role', '') == 'buyer' && hasMeta()
+        && incoming().keys().hasOnly(['name', 'phone', 'villageName', 'villageId', 'districtId', 'stateId', 'cell', 'consent', 'createdAt', 'updatedAt', 'schemaVersion'])
+        && incoming().name is string && incoming().name.size() >= 1 && incoming().name.size() <= 80
+        && isE164(incoming().phone)
+        && incoming().villageName is string && incoming().villageName.size() >= 1 && incoming().villageName.size() <= 80
+        && optString('villageId', 128)
+        && incoming().districtId is string && incoming().stateId is string
+        && incoming().cell is string && incoming().cell.size() <= 20
+        && incoming().consent is map && incoming().consent.keys().hasOnly(['noticeVersion', 'at', 'language'])
+        && incoming().consent.noticeVersion is string;
+      allow delete: if false;
+    }
     match /dataRequests/{id} {
       allow read: if (signedIn() && myFarmerId() != '' && existing().farmerId == myFarmerId()) || isApprover();
       // The farmer files a nomination (A35); approvers log any request received by phone or

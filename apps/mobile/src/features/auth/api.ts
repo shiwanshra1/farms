@@ -13,6 +13,7 @@ import { addDoc, collection, doc, getDoc, getDocs, limit, orderBy, query, server
 import { bootstrapRes, consentRecord, needsConsent, path, type BootstrapRes, type LanguageCode } from '@anvaddya/shared';
 import { auth, firestore, usingEmulators } from '@/lib/firebase';
 import { consentDoc, NOTICE_VERSION, type PendingConsent } from '@/features/onboarding/consent';
+import { loadSignUpAs } from '@/features/onboarding/storage';
 import { en } from '@/i18n/en';
 import { resetWidget } from '@/features/widget/publish';
 import { settle } from '@/lib/offline';
@@ -57,10 +58,12 @@ async function googleCredential() {
 /** POST /v1/auth/bootstrap: users doc, role and farmerId claims (B2). */
 export async function bootstrap(user: User, language: LanguageCode): Promise<BootstrapRes> {
   const token = await getIdToken(user);
+  const signUpAs = await loadSignUpAs();
   const res = await fetch(`${API}/v1/auth/bootstrap`, {
     method: 'POST',
     headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ language }),
+    // A39: the sign-up choice counts only for a brand-new login (the Worker ignores it otherwise).
+    body: JSON.stringify({ language, ...(signUpAs ? { as: signUpAs } : {}) }),
   });
   if (!res.ok) throw new SignInFailure('failed');
   const out = bootstrapRes.parse(await res.json());
@@ -94,15 +97,24 @@ export async function currentFarmerId(user: User): Promise<string | null> {
   return typeof claims.farmerId === 'string' ? claims.farmerId : null;
 }
 
+/** A39: the role on this login's token (no read), or null. */
+export async function loginRole(user: User): Promise<string | null> {
+  const { claims } = await getIdTokenResult(user);
+  return typeof claims.role === 'string' ? claims.role : null;
+}
+
 /** A36: the zones of a field agent's login, or null for anyone else (token claims, no read). */
 export async function agentZones(user: User): Promise<string[] | null> {
   const { claims } = await getIdTokenResult(user);
   return claims.role === 'agent' ? (Array.isArray(claims.zones) ? claims.zones.filter((z): z is string => typeof z === 'string') : []) : null;
 }
 
-/** A team login with no farm: a field agent may use agent mode (A36); others use the console. */
+/**
+ * A login with no farm: a field agent (A36), a buyer or a farm worker (A39) uses the app; other
+ * team logins use the console.
+ */
 async function noFarm(boot: { role: string }): Promise<null> {
-  if (boot.role === 'agent') return null;
+  if (boot.role === 'agent' || boot.role === 'buyer' || boot.role === 'partner') return null;
   await signOut();
   throw new SignInFailure('staffAccount');
 }

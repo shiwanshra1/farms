@@ -35,7 +35,8 @@ export default function SignInScreen() {
         await writeConsent(farmerId, agreed);
         await markConsented(uid);
       }
-      await clearPending();
+      // A39: a buyer's consent goes on their profile at sign-up, so keep it until then.
+      if (farmerId) await clearPending();
       router.replace('/');
     } catch (e) {
       setError(e instanceof SignInFailure ? e.reason : 'failed');

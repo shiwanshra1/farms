@@ -10,6 +10,7 @@ import { currentFarmerId } from '@/features/auth/api';
 import { loadCatalogue, loadMyPlace, MarketCallError, placeOrder, type MyPlace } from '@/features/market/api';
 import { groupCatalogue, itemName, ringKm } from '@/features/market/market';
 import { useCropNames } from '@/features/market/useCropNames';
+import { buyerPlace } from '@/features/buyer/api';
 
 /**
  * A31 Buy near me (§9.1): produce and byproducts on offer around my field, from the Worker's D1
@@ -31,7 +32,8 @@ export default function BuyScreen() {
     if (!user) return;
     void (async () => {
       const fid = await currentFarmerId(user);
-      const p = fid ? await loadMyPlace(fid).catch(() => null) : null;
+      // A39: a buyer login has no farm; its place comes from the buyer profile.
+      const p = fid ? await loadMyPlace(fid).catch(() => null) : await buyerPlace(user.uid).catch(() => null);
       setPlace(p);
       if (p?.cell) setItems(await loadCatalogue(p.cell).catch(() => []));
     })();

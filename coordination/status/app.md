@@ -530,3 +530,15 @@ Spec `docs/PHASE_2_SPEC.md`, plan `docs/PHASE_2_ROADMAP.md` (44 steps, pilot reg
   - Zones: name + districts (map cells come with the plots map page); create and delete, audited. Rules: `zones` read by staff, written by admins (id and shape checked); 1 rules test (11 asserts). Cost: ≤ 100 reads per visit.
   - Staff: users with staff roles (≤ 25 reads a page). Role and zones go through the existing audited Worker route; "Remove access" sets the farmer role. Add a new staff member by id: the console's no-access screen now shows the person's id.
   - Verified: rules 678; console 47 (+4: zone id and shape, role change bodies, uid check, role guard).
+- [x] **A39 Buyer and farm worker sign-up** (branch `phase2-a39`; added 19 Dec on the founder's request; spec §9.1 buyer role and §10.2 partner sign-up).
+  - New first-run screen **Who are you?** (Farmer / I want to buy / I work on farms) before the notice. Google and WhatsApp sign-in are unchanged. The choice counts only for a brand-new login: existing users keep their role (emulator test).
+  - Worker: `bootstrap {as}` gives buyer → role `buyer` (no farm), worker → role `partner` with no partnerId until staff verify (C17). `GET /v1/me/export` and `POST /v1/me/erase {confirm:'DELETE'}` cover logins without a farm (buyer profile, partner doc, the buyer copies on orders, land interests sent, email index, users doc, Auth user). Each writes an audit row (uid only).
+  - Buyer: sign-up (name, phone, village, district, Use my location; only the H3 res-7 cell is kept), stored in `buyerProfiles/{uid}` with the consent agreed before sign-in. Buyer home: Buy near me (the A31 catalogue, placed from the profile), My orders, My data (download, delete), Edit, Sign out.
+  - Farm worker: opens partner mode (Become a partner → pending → jobs). A worker without a farm sees My data and Sign out on the partner screen.
+  - Rules: `buyerProfiles/{uid}` written only by that buyer login (shape checked), read by them and approvers, never deleted from the app. 1 rules test (9 asserts).
+  - Cost: buyer home 1 read + 1 orders query (≤ 20); sign-up 1 write; no listeners.
+  - Verified: shared 187 (+2); rules 679 (+1); api emulator 50 (+2: sign-up roles, existing role kept, self export without tokens, erase); mobile 449 (+3).
+  - **Founder:** add a PRD §10 row for buyer profiles (name, phone, village, map cell; purpose: marketplace orders; kept until deleted).
+- **Decisions 19 Dec (founder, in chat):**
+  - Keep the Who are you? screen before sign-in. The founder's other idea (choose and switch role after sign-in, from Me, with one person able to be farmer, buyer and worker) is **for a later version**.
+  - **Razorpay is out.** Step 40 (B20 + A38) is dropped: premium, if it comes later, should use Google Play Billing. Orders and services keep UPI intent.

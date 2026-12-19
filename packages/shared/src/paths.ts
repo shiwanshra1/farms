@@ -29,6 +29,8 @@ export const col = {
   zones: 'zones',
   agentTasks: 'agentTasks',
   dataRequests: 'dataRequests',
+  // A39: profiles of buyer logins (one per uid).
+  buyerProfiles: 'buyerProfiles',
 } as const;
 
 export const sub = {
@@ -66,6 +68,7 @@ export const path = {
   // Phase 2
   policies: (farmerId: string) => farmerSub(farmerId, sub.policies),
   partner: (id: string) => `${col.partners}/${id}`,
+  buyerProfile: (uid: string) => `${col.buyerProfiles}/${uid}`,
   rateCard: (zoneId: string, service: string, unit: string) => `${col.rateCards}/${zoneId}_${service}_${unit}`,
   booking: (id: string) => `${col.bookings}/${id}`,
   setupProject: (id: string) => `${col.setupProjects}/${id}`,
