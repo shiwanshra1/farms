@@ -2,6 +2,7 @@ export { AppText, fontFor } from './AppText';
 export { Badge, type BadgeTone } from './Badge';
 export { BigButton } from './BigButton';
 export { Card } from './Card';
+export { Chip } from './Chip';
 export { ChoiceRow } from './ChoiceRow';
 export { ComingSoon } from './ComingSoon';
 export { EmptyState } from './EmptyState';
